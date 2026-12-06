@@ -1,0 +1,427 @@
+/*
+ * 插件页面主题令牌。
+ * 变量名与控制台 jarboot-ui2/src/styles/theme.scss 保持一致（--jb-*），
+ * 这样从控制台页面抄样式过来基本不用改，也能保证亮暗两套配色一致。
+ */
+:root {
+    color-scheme: light;
+
+    --jb-font: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --jb-mono: "JetBrains Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+
+    --jb-bg: #f3f5f9;
+    --jb-bg-glow: radial-gradient(1000px 520px at 82% -14%, rgba(124, 92, 255, 0.16), transparent 62%),
+        radial-gradient(760px 420px at 4% -6%, rgba(52, 211, 255, 0.14), transparent 58%);
+    --jb-panel: #ffffff;
+    --jb-panel-2: #f8f9fc;
+    --jb-panel-3: #eef1f7;
+    --jb-line: #e2e6ef;
+    --jb-line-soft: #eaeef5;
+    --jb-text: #1e2430;
+    --jb-text-2: #5b6474;
+    --jb-text-3: #8d95a4;
+    --jb-fill: #f0f3f9;
+    --jb-fill-hover: #e8ecf4;
+    --jb-shadow: 0 18px 44px rgba(23, 33, 54, 0.14);
+    --jb-card-grad: linear-gradient(180deg, #ffffff, #fbfcff);
+
+    --jb-brand-1: #6a49f5;
+    --jb-brand-2: #34d3ff;
+    --jb-gradient: linear-gradient(120deg, #7c5cff, #34d3ff);
+    --jb-server: #2b7fff;
+    --jb-server-bg: rgba(43, 127, 255, 0.1);
+    --jb-ok: #12a45c;
+    --jb-danger: #e03a52;
+}
+
+html[data-theme="dark"] {
+    color-scheme: dark;
+
+    --jb-bg: #14161b;
+    --jb-bg-glow: radial-gradient(1200px 600px at 78% -12%, rgba(124, 92, 255, 0.2), transparent 60%),
+        radial-gradient(900px 480px at 8% 0%, rgba(52, 211, 255, 0.1), transparent 55%);
+    --jb-panel: #1c1f27;
+    --jb-panel-2: #21252f;
+    --jb-panel-3: #272c38;
+    --jb-line: #2c313c;
+    --jb-line-soft: #252a34;
+    --jb-text: #e8eaf0;
+    --jb-text-2: #a2a9b8;
+    --jb-text-3: #6f7787;
+    --jb-fill: #232833;
+    --jb-fill-hover: #2b3140;
+    --jb-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+    --jb-card-grad: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012));
+
+    --jb-brand-1: #7c5cff;
+    --jb-brand-2: #34d3ff;
+    --jb-gradient: linear-gradient(120deg, #7c5cff, #34d3ff);
+    --jb-server: #4a9bff;
+    --jb-server-bg: rgba(74, 155, 255, 0.13);
+    --jb-ok: #38c976;
+    --jb-danger: #ff6b81;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    min-height: 100%;
+}
+
+body {
+    min-height: 100vh;
+    padding: 34px clamp(18px, 4vw, 40px) 48px;
+    background: var(--jb-bg-glow), var(--jb-bg);
+    background-attachment: fixed;
+    color: var(--jb-text);
+    font: 14px/1.7 var(--jb-font);
+    -webkit-font-smoothing: antialiased;
+}
+
+.page {
+    max-width: 1040px;
+    margin: 0 auto;
+}
+
+/* ---------- 顶部标题 ---------- */
+.hero {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 26px;
+}
+
+.eyebrow {
+    margin: 0 0 8px;
+    color: var(--jb-brand-2);
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+h1 {
+    margin: 0 0 10px;
+    font-size: clamp(24px, 3vw, 30px);
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    background: var(--jb-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.lead {
+    max-width: 720px;
+    margin: 0;
+    color: var(--jb-text-2);
+    font-size: 13.5px;
+}
+
+.badge {
+    flex: none;
+    margin-top: 22px;
+    padding: 4px 12px;
+    border: 1px solid color-mix(in srgb, var(--jb-server) 45%, transparent);
+    border-radius: 999px;
+    background: var(--jb-server-bg);
+    color: var(--jb-server);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+}
+
+/* ---------- 卡片 ---------- */
+.grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+}
+
+.card {
+    margin-bottom: 18px;
+    padding: 20px 22px;
+    border: 1px solid var(--jb-line);
+    border-radius: 16px;
+    background: var(--jb-card-grad), var(--jb-panel);
+    box-shadow: var(--jb-shadow);
+}
+
+.grid .card {
+    margin-bottom: 0;
+}
+
+.card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.hint {
+    margin: 0 0 14px;
+    color: var(--jb-text-3);
+    font-size: 12.5px;
+}
+
+/* ---------- 信息列表 ---------- */
+.meta {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+}
+
+.meta > div {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 12px;
+    padding: 8px 0;
+    border-top: 1px solid var(--jb-line-soft);
+}
+
+.meta > div:first-child {
+    padding-top: 0;
+    border-top: none;
+}
+
+.meta dt {
+    color: var(--jb-text-3);
+    font-size: 12.5px;
+}
+
+.meta dd {
+    margin: 0;
+    overflow: hidden;
+    color: var(--jb-text);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.meta dd.is-error {
+    color: var(--jb-danger);
+    white-space: normal;
+}
+
+/* ---------- 接口调试 ---------- */
+.endpoint {
+    overflow: hidden;
+    padding: 3px 8px;
+    border: 1px solid var(--jb-line);
+    border-radius: 7px;
+    background: var(--jb-fill);
+    color: var(--jb-text-2);
+    font-family: var(--jb-mono);
+    font-size: 11.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.form {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+}
+
+.field {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.field span {
+    color: var(--jb-text-3);
+    font-family: var(--jb-mono);
+    font-size: 11.5px;
+}
+
+.field input {
+    width: 100%;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--jb-line);
+    border-radius: 9px;
+    outline: none;
+    background: var(--jb-fill);
+    color: var(--jb-text);
+    font: inherit;
+    font-size: 13px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.field input:focus {
+    border-color: var(--jb-brand-1);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--jb-brand-1) 22%, transparent);
+}
+
+button {
+    font: inherit;
+    cursor: pointer;
+}
+
+.primary,
+.ghost {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 9px;
+    font-size: 13px;
+    transition: filter 0.15s, background-color 0.15s, border-color 0.15s;
+}
+
+.primary {
+    border: none;
+    background: var(--jb-gradient);
+    color: #fff;
+    font-weight: 600;
+}
+
+.primary:hover {
+    filter: brightness(1.06);
+}
+
+.primary:disabled {
+    cursor: default;
+    filter: grayscale(0.4);
+    opacity: 0.7;
+}
+
+.ghost {
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--jb-line);
+    background: transparent;
+    color: var(--jb-text-2);
+}
+
+.ghost:hover {
+    background: var(--jb-fill-hover);
+    color: var(--jb-text);
+}
+
+.result {
+    min-height: 104px;
+    max-height: 260px;
+    margin: 14px 0 0;
+    padding: 12px 14px;
+    overflow: auto;
+    border: 1px solid var(--jb-line-soft);
+    border-radius: 10px;
+    background: var(--jb-fill);
+    color: var(--jb-text-2);
+    font-family: var(--jb-mono);
+    font-size: 12px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.result.is-ok {
+    border-color: color-mix(in srgb, var(--jb-ok) 45%, transparent);
+}
+
+.result.is-error {
+    border-color: color-mix(in srgb, var(--jb-danger) 45%, transparent);
+    color: var(--jb-danger);
+}
+
+/* ---------- 开发步骤 ---------- */
+.steps {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.steps li {
+    padding: 5px 0;
+    color: var(--jb-text-2);
+    font-size: 13px;
+}
+
+.steps li::marker {
+    color: var(--jb-brand-2);
+    font-family: var(--jb-mono);
+    font-size: 12px;
+}
+
+.steps b {
+    color: var(--jb-text);
+    font-weight: 600;
+}
+
+code {
+    font-family: var(--jb-mono);
+    font-size: 0.92em;
+}
+
+.steps code,
+.hint-box code,
+.note code {
+    padding: 1px 5px;
+    border: 1px solid var(--jb-line-soft);
+    border-radius: 5px;
+    background: var(--jb-fill);
+    color: var(--jb-text);
+}
+
+.hint-box {
+    margin: 16px 0 0;
+    padding: 10px 12px;
+    border: 1px dashed var(--jb-line);
+    border-radius: 10px;
+    color: var(--jb-text-3);
+    font-size: 12.5px;
+}
+
+.note {
+    margin: 20px 0 0;
+    color: var(--jb-text-3);
+    font-size: 12px;
+    text-align: center;
+}
+
+.mono {
+    font-family: var(--jb-mono);
+    font-size: 12px;
+}
+
+:focus-visible {
+    outline: 2px solid var(--jb-brand-1);
+    outline-offset: 2px;
+}
+
+@media (max-width: 860px) {
+    .grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .grid .card {
+        margin-bottom: 18px;
+    }
+
+    .hero {
+        flex-direction: column;
+    }
+
+    .badge {
+        margin-top: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+    }
+}

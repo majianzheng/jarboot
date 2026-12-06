@@ -4,6 +4,7 @@ import {
   PAGE_JVM,
   PAGE_MONITOR,
   PAGE_OPEN_API,
+  PAGE_PLUGINS,
   PAGE_PREFERENCES,
   PAGE_PRIVILEGE,
   PAGE_ROLE,
@@ -11,6 +12,7 @@ import {
   PAGE_SETTING,
   PAGE_TRUST_HOSTS,
   PAGE_USER,
+  PLUGIN_PAGE,
   TERM,
   TOOLS,
 } from '@/common/route-name-constants';
@@ -86,12 +88,35 @@ export default [
     ],
   },
   {
+    path: '/plugins',
+    name: PAGE_PLUGINS,
+    component: () => import('@/views/plugins/plugin-manager.vue'),
+    meta: {
+      keepAlive: true,
+      module: 'PLUGINS',
+      code: 'PLUGINS',
+      icon: 'icon-plugin',
+    },
+  },
+  {
+    path: '/plugins/page/:type/:name',
+    name: PLUGIN_PAGE,
+    component: () => import('@/views/plugins/plugin-page.vue'),
+    meta: {
+      keepAlive: false,
+      module: 'PLUGINS_PAGE',
+      code: 'PLUGINS_PAGE',
+      icon: 'icon-plugin',
+      hideMenu: true,
+    },
+  },
+  {
     path: '/setting',
     name: PAGE_SETTING,
     component: () => import('@/views/setting/setting.vue'),
     meta: {
       keepAlive: true,
-      menu: true,
+      // menu: true,
       module: 'SETTING',
       code: 'SETTING',
       icon: 'Setting',

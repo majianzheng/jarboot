@@ -9,43 +9,51 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.io.OutputStream;
 
 /**
- * 插件界面静态资源访问
+ * 插件界面旧地址迁移：插件前端资源已解包到 fe/ 下，由静态资源处理器直接提供
  * @author majianzheng
  */
 @RequestMapping(value = "/jarboot/plugins")
 @Controller
 public class PluginsStaticController {
-    private final Logger logger = LoggerFactory.getLogger(getClass());
+    private static final Logger logger = LoggerFactory.getLogger(PluginsStaticController.class);
+
     @Resource
     private PluginsService pluginsService;
 
     /**
-     * 加载插件页面
+     * 旧地址跳转到 /{feDir}/{file}
      * @param type 类型
      * @param plugin 插件
-     * @param file 文件
+     * @param file 文件，多级路径时使用{*file}捕获剩余部分
+     * @param request 请求
      * @param response 响应
      */
-    @GetMapping("/page/{type}/{plugin}/{file}")
+    @GetMapping("/page/{type}/{plugin}/{*file}")
     public void page(@PathVariable("type") String type,
                      @PathVariable("plugin") String plugin,
                      @PathVariable("file") String file,
+                     HttpServletRequest request,
                      HttpServletResponse response) {
-        try (OutputStream outputStream = response.getOutputStream()) {
-            pluginsService.readPluginStatic(type, plugin, file, outputStream);
+        String location = null;
+        try {
+            location = pluginsService.getPluginPageLocation(type, plugin, file);
         } catch (Exception e) {
             logger.warn(e.getMessage(), e);
-            try {
-                response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
-                        "Read plugin resource failed!");
-            } catch (IOException exception) {
-                //ignore
-            }
         }
+        if (null == location) {
+            try {
+                response.sendError(HttpServletResponse.SC_NOT_FOUND, "Plugin page not found!");
+            } catch (IOException e) {
+                logger.warn(e.getMessage(), e);
+            }
+            return;
+        }
+        response.setStatus(HttpServletResponse.SC_MOVED_PERMANENTLY);
+        response.setHeader("Location", request.getContextPath() + location);
     }
 }

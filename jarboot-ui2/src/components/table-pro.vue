@@ -356,7 +356,7 @@ onMounted(() => {
   }
   .el-pagination.is-background .btn-prev:not(:disabled):hover,
   .el-pagination.is-background .btn-next:not(:disabled):hover {
-    color: #409eff;
+    color: var(--el-color-primary);
   }
   .el-pagination.is-background .btn-prev:disabled,
   .el-pagination.is-background .btn-next:disabled {

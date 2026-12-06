@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>jarboot-all</artifactId>
+        <groupId>io.github.majianzheng</groupId>
+        <version>${revision}</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>demo-server-plugin</artifactId>
+    <name>Jarboot demo server plugin</name>
+    <description>server 类型插件模板：演示后端接口、插件页面、主题适配与打包方式</description>
+
+    <properties>
+        <maven.deploy.skip>true</maven.deploy.skip>
+    </properties>
+
+    <dependencies>
+        <!--
+            插件运行在 Jarboot Server 的进程和 Spring 容器里，API/Common/Spring 均由宿主提供，
+            必须使用 provided，避免把宿主已有的类打进插件 jar 造成类冲突。
+        -->
+        <dependency>
+            <groupId>io.github.majianzheng</groupId>
+            <artifactId>jarboot-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.github.majianzheng</groupId>
+            <artifactId>jarboot-common</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>demo-server-plugin</finalName>
+        <resources>
+            <!-- 元数据需要做变量替换，父 POM 的资源分隔符是 @，例如 version=@revision@ -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes>
+                    <include>META-INF/jarboot-plugin.properties</include>
+                </includes>
+            </resource>
+            <!-- 前端资源原样拷贝，禁止 filtering，否则页面里的 ${} 会被 Maven 当成变量替换掉 -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <excludes>
+                    <exclude>META-INF/jarboot-plugin.properties</exclude>
+                </excludes>
+            </resource>
+        </resources>
+    </build>
+</project>

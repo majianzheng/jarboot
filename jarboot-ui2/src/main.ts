@@ -6,6 +6,7 @@ import IconLoading from '@/components/icon-loading.vue';
 import 'element-plus/dist/index.css';
 import 'element-plus/theme-chalk/dark/css-vars.css';
 import '@/styles/index.scss';
+import '@/styles/theme.scss';
 import 'uno.css';
 import { createI18n } from 'vue-i18n';
 

@@ -120,7 +120,11 @@ public class CustomAspect {
 		//请求的参数
 		Object[] args = joinPoint.getArgs();
 		String arg = formatArgs(args, syslog.argsFormat());
-		sysLog.setArgument(arg);
+
+		if (syslog.show_param()) {
+			sysLog.setArgument(arg);
+		}
+
 		RequestAttributes requestAttr = RequestContextHolder.getRequestAttributes();
 		if (requestAttr instanceof ServletRequestAttributes) {
 			//获取request
