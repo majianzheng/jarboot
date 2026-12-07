@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kafka 生产消费监控 · 插件原型</title>
+    <script>
+        (function () {
+            var params = new URLSearchParams(window.location.search);
+            var theme = params.get('theme');
+            var explicit = theme === 'dark' || theme === 'light';
+            if (!explicit) {
+                theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            document.documentElement.setAttribute('data-theme', theme);
+            window.__jarbootExplicitTheme = explicit;
+        })();
+    </script>
+    <link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body>
+<main class="page">
+    <header class="hero">
+        <div>
+            <p class="eyebrow">kafka plugin · monitor &amp; admin</p>
+            <h1>Kafka 监控与集群管理</h1>
+            <p class="lead">
+                按分钟汇总 Topic 生产 / 消费速率与失败数，支持按节点切换统计视角；<br>
+                Kafka Admin 查看多集群的 Broker、Topic、分区副本与消费者组，页面激活时每 60 秒刷新。
+            </p>
+        </div>
+        <div class="hero-side">
+            <div class="status-pill"><span class="dot"></span>采集正常</div>
+            <div class="hero-time">最后更新 <b>14:34:02</b></div>
+        </div>
+    </header>
+
+    <div class="page-bar">
+        <nav class="tabs">
+            <button class="tab is-active" type="button" data-tab="overview">概览</button>
+            <button class="tab" type="button" data-tab="admin">Kafka Admin</button>
+            <button class="tab" type="button" data-tab="config">采集配置</button>
+        </nav>
+        <div class="bar-right">
+            <span class="sync"><span class="count">58</span>秒后刷新</span>
+            <button class="btn ghost sm" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>
+                </svg>
+                立即刷新
+            </button>
+        </div>
+    </div>
+
+    <!-- ======================= 概览 ======================= -->
+    <section class="view" id="view-overview">
+        <div class="toolbar">
+            <div class="seg" data-range-group>
+                <button class="is-active" type="button" data-range="hour">近 1 小时</button>
+                <button type="button" data-range="six">近 6 小时</button>
+                <button type="button" data-range="today">今日</button>
+            </div>
+            <label class="mini-select">
+                节点
+                <select data-node-select>
+                    <option value="all">全部节点（2 台）</option>
+                    <option value="node-1">node-1 · 10.20.8.31</option>
+                    <option value="node-2">node-2 · 10.20.8.42</option>
+                </select>
+            </label>
+            <span class="flex"></span>
+            <span class="hint-inline" id="window-hint">统计窗口 13:35 – 14:34 · 60 个采样点</span>
+        </div>
+
+        <div class="kpis" id="kpis-overview"></div>
+
+        <article class="card chart-card">
+            <div class="card-head">
+                <div>
+                    <h2>速率曲线</h2>
+                    <p class="hint" id="chart-hint-overview">每分钟一个采样点 · 速率 = 该分钟增量 ÷ 60 秒</p>
+                </div>
+                <div class="chart-stats" data-chart-stats>
+                    <div><span>当前</span><b data-stat="current">—</b><i>条/s</i></div>
+                    <div><span>均值</span><b data-stat="mean">—</b></div>
+                    <div><span>峰值</span><b data-stat="peak">—</b></div>
+                </div>
+            </div>
+            <div class="chart-switch" role="tablist" aria-label="曲线指标">
+                <button class="is-active" type="button" data-series="produce">生产速率</button>
+                <button type="button" data-series="consume">消费速率</button>
+            </div>
+            <div class="chart-box" id="chart"></div>
+            <div class="chart-note">
+                <span id="note-overview">数据源：<b>stats-2026-12-04.json</b> · 入库时间 14:31:56</span>
+                <span>纵轴单位：条/秒</span>
+            </div>
+        </article>
+
+        <article class="card table-card">
+            <div class="table-head">
+                <h2>Topic 明细</h2>
+                <span class="count-pill">6</span>
+                <span class="flex"></span>
+                <label class="search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                        <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.4-3.4"/>
+                    </svg>
+                    <input type="text" placeholder="搜索 Topic">
+                </label>
+                <button class="filter-pill" type="button"><i class="box"></i>仅看失败</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <colgroup>
+                        <col style="width:28%"><col style="width:14%"><col style="width:14%">
+                        <col style="width:12%"><col style="width:12%"><col style="width:7%">
+                        <col style="width:9%"><col style="width:14%">
+                    </colgroup>
+                    <thead>
+                    <tr>
+                        <th>Topic</th>
+                        <th>生产成功</th>
+                        <th>消费成功</th>
+                        <th class="is-sorted">生产速率<span class="arrow">▼</span></th>
+                        <th>消费速率</th>
+                        <th>失败</th>
+                        <th style="text-align:center">趋势</th>
+                        <th>更新时间</th>
+                    </tr>
+                    </thead>
+                    <tbody id="topic-body"></tbody>
+                    <tfoot class="tfoot">
+                    <tr>
+                        <td>合计 · 6 个 Topic</td>
+                        <td><b data-total="produce">—</b></td>
+                        <td><b data-total="consume">—</b></td>
+                        <td><b data-total="prate">—</b> 条/s</td>
+                        <td><b data-total="crate">—</b> 条/s</td>
+                        <td><b data-total="fail">—</b></td>
+                        <td style="text-align:center">—</td>
+                        <td data-total="time">14:31:54</td>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </article>
+    </section>
+
+    <!-- ======================= Topic 明细 ======================= -->
+    <section class="view" id="view-topic" hidden>
+        <div class="crumb">
+            <a href="?theme=dark" data-back-overview>概览</a>
+            <span>/</span>
+            <b id="crumb-topic">order-events</b>
+        </div>
+
+        <div class="section-head">
+            <div>
+                <div class="topic-title">
+                    <span class="topic-ico lg" id="topic-avatar">OE</span>
+                    <h2 id="topic-name">order-events</h2>
+                    <span class="topic-tag" id="topic-parts">12 分区</span>
+                    <span class="state" id="topic-state">消费正常</span>
+                </div>
+                <p class="hint" id="topic-sub">统计粒度：单个 Topic · 时间范围与概览页联动</p>
+            </div>
+            <div class="head-actions">
+                <span class="sync"><span class="count">42</span>秒后刷新</span>
+                <button class="btn ghost sm" type="button" data-back-overview>返回概览</button>
+            </div>
+        </div>
+
+        <div class="toolbar">
+            <div class="seg" data-range-group>
+                <button class="is-active" type="button" data-range="hour">近 1 小时</button>
+                <button type="button" data-range="six">近 6 小时</button>
+                <button type="button" data-range="today">今日</button>
+            </div>
+            <label class="mini-select">
+                节点
+                <select data-node-select>
+                    <option value="all">全部节点（2 台）</option>
+                    <option value="node-1">node-1 · 10.20.8.31</option>
+                    <option value="node-2">node-2 · 10.20.8.42</option>
+                </select>
+            </label>
+            <span class="flex"></span>
+            <span class="hint-inline" id="window-hint-topic">统计窗口 13:35 – 14:34 · 60 个采样点</span>
+        </div>
+
+        <div class="node-bar">
+            <span class="node-bar-title">节点消费分布</span>
+            <div class="node-track" id="node-track"></div>
+            <button class="node-all" type="button" data-node="all">全部</button>
+        </div>
+
+        <div class="kpis" id="kpis-topic"></div>
+
+        <article class="card chart-card">
+            <div class="card-head">
+                <div>
+                    <h2>Topic 速率曲线</h2>
+                    <p class="hint" id="chart-hint-topic">每分钟一个采样点 · 速率 = 该分钟增量 ÷ 60 秒</p>
+                </div>
+                <div class="chart-stats" data-chart-stats>
+                    <div><span>当前</span><b data-stat="current">—</b><i>条/s</i></div>
+                    <div><span>均值</span><b data-stat="mean">—</b></div>
+                    <div><span>峰值</span><b data-stat="peak">—</b></div>
+                </div>
+            </div>
+            <div class="chart-switch" role="tablist" aria-label="曲线指标">
+                <button class="is-active" type="button" data-series="produce">生产速率</button>
+                <button type="button" data-series="consume">消费速率</button>
+            </div>
+            <div class="chart-box" id="chart-topic"></div>
+            <div class="chart-note">
+                <span id="note-topic">数据源：stats-2026-12-04.json · 已按 Topic 过滤</span>
+                <span>纵轴单位：条/秒</span>
+            </div>
+        </article>
+
+        <article class="card table-card">
+            <div class="table-head">
+                <h2>每分钟明细</h2>
+                <span class="count-pill" id="minute-count">12</span>
+                <span class="flex"></span>
+                <span class="hint-inline">粒度为 1 分钟 · 展示最近 12 分钟</span>
+                <div class="pager">
+                    <button type="button" aria-label="上一页">‹</button><b id="minute-pager">1</b><button type="button" aria-label="下一页">›</button>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <colgroup>
+                        <col style="width:14%"><col style="width:18%"><col style="width:18%">
+                        <col style="width:15%"><col style="width:15%"><col style="width:8%"><col style="width:12%">
+                    </colgroup>
+                    <thead>
+                    <tr>
+                        <th>时间</th>
+                        <th>生产条数</th>
+                        <th>消费条数</th>
+                        <th>生产速率</th>
+                        <th>消费速率</th>
+                        <th>失败</th>
+                        <th id="topic-extra-head">消费延迟</th>
+                    </tr>
+                    </thead>
+                    <tbody id="topic-rows"></tbody>
+                    <tfoot class="tfoot">
+                    <tr>
+                        <td id="topic-total-label">窗口合计</td>
+                        <td><b data-topic-total="produce">—</b></td>
+                        <td><b data-topic-total="consume">—</b></td>
+                        <td><b data-topic-total="prate">—</b> 条/s</td>
+                        <td><b data-topic-total="crate">—</b> 条/s</td>
+                        <td><b data-topic-total="fail">—</b></td>
+                        <td>—</td>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </article>
+    </section>
+
+    <!-- ======================= Kafka Admin ======================= -->
+    <section class="view" id="view-admin" hidden>
+        <div class="admin-shell">
+            <aside class="cluster-rail card">
+                <div class="rail-head">
+                    <h3>Kafka 集群</h3>
+                    <button class="icon-btn" type="button" data-open-cluster aria-label="添加集群">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                            <path d="M12 5v14"/><path d="M5 12h14"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="cluster-list" id="cluster-list"></div>
+                <button class="cluster-add" type="button" data-open-cluster>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M12 5v14"/><path d="M5 12h14"/>
+                    </svg>
+                    添加集群
+                </button>
+                <p class="rail-foot">通过 Kafka Admin API 只读获取集群元数据</p>
+            </aside>
+
+            <div class="admin-main">
+                <div class="admin-head card">
+                    <div class="admin-title">
+                        <span class="cluster-logo">K</span>
+                        <div class="admin-title-text">
+                            <div class="admin-name-line">
+                                <span class="admin-name" id="admin-name">prod-east</span>
+                                <span class="tag node" id="admin-env">生产</span>
+                                <span class="state" id="admin-state">健康</span>
+                            </div>
+                            <div class="admin-sub" id="admin-sub">—</div>
+                        </div>
+                    </div>
+                    <div class="admin-actions">
+                        <span class="hint-inline" id="admin-sync">15 秒前同步</span>
+                        <button class="btn ghost sm" type="button">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>
+                            </svg>
+                            刷新
+                        </button>
+                        <button class="btn ghost sm" type="button" id="admin-edit">编辑</button>
+                        <button class="btn ghost sm danger-ghost" type="button" id="admin-delete">删除</button>
+                    </div>
+                </div>
+
+                <div class="sub-tabs">
+                    <button class="is-active" type="button" data-admin-tab="overview">集群概览</button>
+                    <button type="button" data-admin-tab="topics">Topics <span class="count-pill" id="admin-topic-pill">128</span></button>
+                    <button type="button" data-admin-tab="groups">消费者组 <span class="count-pill" id="admin-group-pill">24</span></button>
+                    <button type="button" data-admin-tab="consumption">Topic 消费情况</button>
+                </div>
+
+                <div class="admin-panel" id="admin-panel-overview"></div>
+                <div class="admin-panel" id="admin-panel-topics" hidden></div>
+                <div class="admin-panel" id="admin-panel-groups" hidden></div>
+                <div class="admin-panel" id="admin-panel-consumption" hidden></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================= 采集配置 ======================= -->
+    <section class="view" id="view-config" hidden>
+        <div class="section-head">
+            <div>
+                <h2>监控目录</h2>
+                <p class="hint">后台线程按扫描间隔发现新文件，解析 JSON 后增量入库；默认走 SFTP 拉取，也支持本机、共享挂载与集群节点。</p>
+            </div>
+            <button class="btn primary" type="button" data-open-dialog>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M12 5v14"/><path d="M5 12h14"/>
+                </svg>
+                添加目录
+            </button>
+        </div>
+
+        <div class="config-grid">
+            <article class="card dirs-card">
+                <div class="card-head">
+                    <div>
+                        <h2 style="font-size:14px">已配置目录</h2>
+                        <p class="hint">4 个目录 · 3 个监听中 · 1 个已暂停</p>
+                    </div>
+                    <span class="state">扫描线程运行中</span>
+                </div>
+
+                <div class="dir-list">
+                    <div class="dir">
+                        <span class="dir-ico">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                            </svg>
+                        </span>
+                        <div>
+                            <div class="dir-name">
+                                <b>生产集群 A · 主目录</b>
+                                <span class="tag local">本地目录</span>
+                            </div>
+                            <div class="dir-path">/data/kafka-stats/prod</div>
+                            <div class="dir-meta">
+                                <span class="state">监听中</span>
+                                <span>最新文件 <b>14:31:54</b></span>
+                                <span>今日入库 <b>1,286</b> 条</span>
+                            </div>
+                        </div>
+                        <div class="dir-side">
+                            <span class="dir-stat">42.6 MB<br>1,284 个文件</span>
+                            <button class="icon-btn" type="button" title="编辑">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>
+                                </svg>
+                            </button>
+                            <button class="icon-btn" type="button" title="暂停">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                                    <path d="M9 5v14"/><path d="M15 5v14"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="dir">
+                        <span class="dir-ico">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/>
+                            </svg>
+                        </span>
+                        <div>
+                            <div class="dir-name">
+                                <b>Kafka 共享盘</b>
+                                <span class="tag mount">共享挂载</span>
+                            </div>
+                            <div class="dir-path">/mnt/nfs/kafka-stats</div>
+                            <div class="dir-meta">
+                                <span class="state">监听中</span>
+                                <span>最新文件 <b>14:31:54</b></span>
+                                <span>今日入库 <b>142</b> 条</span>
+                            </div>
+                        </div>
+                        <div class="dir-side">
+                            <span class="dir-stat">8.1 MB<br>142 个文件</span>
+                            <button class="icon-btn" type="button" title="编辑">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>
+                                </svg>
+                            </button>
+                            <button class="icon-btn" type="button" title="暂停">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                                    <path d="M9 5v14"/><path d="M15 5v14"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="dir">
+                        <span class="dir-ico">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/>
+                            </svg>
+                        </span>
+                        <div>
+                            <div class="dir-name">
+                                <b>结算集群统计</b>
+                                <span class="tag sftp">SFTP 拉取</span>
+                            </div>
+                            <div class="dir-path">10.20.8.31:/opt/kafka/stats</div>
+                            <div class="dir-meta">
+                                <span class="state warn">延迟 3 分钟</span>
+                                <span>最新文件 <b>14:29:02</b></span>
+                                <span>今日入库 <b>10</b> 条</span>
+                            </div>
+                        </div>
+                        <div class="dir-side">
+                            <span class="dir-stat">2.4 MB<br>36 个文件</span>
+                            <button class="icon-btn" type="button" title="编辑">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>
+                                </svg>
+                            </button>
+                            <button class="icon-btn" type="button" title="暂停">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                                    <path d="M9 5v14"/><path d="M15 5v14"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="dir is-off">
+                        <span class="dir-ico">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="7" rx="2"/><path d="M8 7h.01M8 17h.01"/>
+                            </svg>
+                        </span>
+                        <div>
+                            <div class="dir-name">
+                                <b>日志集群 · node-2</b>
+                                <span class="tag node">Jarboot 节点</span>
+                            </div>
+                            <div class="dir-path">node-2 · /opt/kafka/stats</div>
+                            <div class="dir-meta">
+                                <span class="state off">已暂停</span>
+                                <span>最新文件 <b>13:58:40</b></span>
+                                <span>今日入库 <b>0</b> 条</span>
+                            </div>
+                        </div>
+                        <div class="dir-side">
+                            <span class="dir-stat">—<br>等待启用</span>
+                            <button class="icon-btn" type="button" title="编辑">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>
+                                </svg>
+                            </button>
+                            <button class="icon-btn" type="button" title="启用">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M8 5l11 7-11 7z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="add-dir" type="button" data-open-dialog>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M12 5v14"/><path d="M5 12h14"/>
+                    </svg>
+                    添加监控目录
+                </button>
+            </article>
+
+            <div class="config-side">
+                <article class="card side-card">
+                    <div class="card-head" style="margin-bottom:2px">
+                        <h2>采集运行状态</h2>
+                        <span class="state">正常</span>
+                    </div>
+                    <dl class="kv">
+                        <div><dt>扫描间隔</dt><dd>5 秒（可配置）</dd></div>
+                        <div><dt>文件游标</dt><dd>1,284 个文件 / 42.6 MB</dd></div>
+                        <div><dt>今日入库</dt><dd>1,438 行</dd></div>
+                        <div><dt>最近写入</dt><dd>14:31:56</dd></div>
+                        <div><dt>解析失败</dt><dd class="ok">0</dd></div>
+                        <div><dt>数据库</dt><dd>Derby · 本地</dd></div>
+                    </dl>
+                    <div class="storage">
+                        <div class="storage-row"><span>明细存储</span><b>12.4 MB / 512 MB</b></div>
+                        <div class="bar"><span></span></div>
+                    </div>
+                </article>
+
+                <article class="card side-card">
+                    <div class="card-head" style="margin-bottom:2px">
+                        <h2>分区消费进度采集</h2>
+                        <span class="state">运行中</span>
+                    </div>
+                    <p class="hint">按固定频率抓取各分区的 current offset、log end 与 lag 写入数据库，供「Topic 消费情况」查询趋势。</p>
+                    <label class="side-field">
+                        <span>抓取频率</span>
+                        <select class="inline-select">
+                            <option>30 秒</option>
+                            <option selected>1 分钟</option>
+                            <option>2 分钟</option>
+                            <option>5 分钟</option>
+                        </select>
+                    </label>
+                    <dl class="kv">
+                        <div><dt>覆盖范围</dt><dd>3 个集群 · 2,820 个分区</dd></div>
+                        <div><dt>每次写入</dt><dd>2,820 行</dd></div>
+                        <div><dt>保留</dt><dd>7 天（可配置）</dd></div>
+                        <div><dt>历史归档</dt><dd>超 7 天按小时降采样</dd></div>
+                        <div><dt>最近抓取</dt><dd>14:34:00</dd></div>
+                        <div><dt>写入表</dt><dd class="mono">kafka_partition_offset</dd></div>
+                    </dl>
+                </article>
+
+                <article class="card side-card">
+                    <h2>跨机器采集</h2>
+                    <p class="hint">按机房条件选择，同一页面可混用。</p>
+                    <ul class="modes">
+                        <li>
+                            <span class="n">01</span>
+                            <div><b>SFTP 拉取（默认）</b><span>按文件游标从远程主机增量拉取，不要求共享存储，跨机房可用。</span></div>
+                        </li>
+                        <li>
+                            <span class="n">02</span>
+                            <div><b>共享挂载</b><span>NFS / SMB 挂到本机后按本地目录读取，延迟最低，适合同机房。</span></div>
+                        </li>
+                        <li>
+                            <span class="n">03</span>
+                            <div><b>Jarboot 节点</b><span>目标机部署 Server 与本插件，节点采集后经集群接口上报。</span></div>
+                        </li>
+                    </ul>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <footer class="page-foot">
+        <span>页面激活时每 60 秒增量刷新；首次进入或重新激活时从数据库读取一次全量快照。</span>
+        <span>接口前缀 <code>/api/jarboot/plugin-kafka</code></span>
+    </footer>
+</main>
+
+<!-- ======================= 添加目录弹窗 ======================= -->
+<div class="mask" id="mask" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-head">
+            <div>
+                <h2 id="modal-title">添加监控目录</h2>
+                <p class="hint">目录内每个 JSON 文件按行解析，重复文件按游标跳过。</p>
+            </div>
+            <button class="modal-close" type="button" data-close-dialog aria-label="关闭">×</button>
+        </div>
+        <div class="modal-body">
+            <label class="field">
+                <span>目录名称<em>*</em></span>
+                <input type="text" value="生产集群 B 统计">
+            </label>
+
+            <p class="mode-label">采集方式</p>
+            <div class="modes-grid">
+                <div class="mode is-active">
+                    <b><i class="radio"></i>SFTP 拉取</b>
+                    <span>远程主机，按文件游标增量拉取</span>
+                    <span class="reco">推荐</span>
+                </div>
+                <div class="mode">
+                    <b><i class="radio"></i>本地目录</b>
+                    <span>本机路径，轮询扫描发现新文件</span>
+                </div>
+                <div class="mode">
+                    <b><i class="radio"></i>共享挂载</b>
+                    <span>NFS / SMB 挂载点，按本地目录读取</span>
+                </div>
+                <div class="mode">
+                    <b><i class="radio"></i>Jarboot 节点</b>
+                    <span>集群节点采集后上报，需节点安装插件</span>
+                </div>
+            </div>
+
+            <label class="field">
+                <span>目录路径<em>*</em></span>
+                <input type="text" value="/opt/kafka/stats">
+            </label>
+
+            <div class="field-row">
+                <label class="field">
+                    <span>主机<em>*</em></span>
+                    <input type="text" value="10.20.8.42">
+                </label>
+                <label class="field">
+                    <span>端口</span>
+                    <input type="text" value="22">
+                </label>
+            </div>
+
+            <div class="field-row">
+                <label class="field">
+                    <span>用户名<em>*</em></span>
+                    <input type="text" value="kafka">
+                </label>
+                <label class="field">
+                    <span>认证方式</span>
+                    <select>
+                        <option>私钥（推荐）</option>
+                        <option>密码</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="field-row">
+                <label class="field">
+                    <span>扫描间隔</span>
+                    <select>
+                        <option>5 秒</option>
+                        <option>15 秒</option>
+                        <option>60 秒</option>
+                    </select>
+                </label>
+                <label class="field">
+                    <span>文件匹配</span>
+                    <input type="text" value="*.json">
+                </label>
+            </div>
+
+            <div class="test-result">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6L9 17l-5-5"/>
+                </svg>
+                连接成功 · 发现 1,284 个文件 · 最新文件 14:31:54
+            </div>
+        </div>
+        <div class="modal-foot">
+            <span class="left">凭据加密保存，接口返回时脱敏</span>
+            <button class="btn ghost" type="button" data-close-dialog>取消</button>
+            <button class="btn primary" type="button" data-close-dialog>保存并开始采集</button>
+        </div>
+    </div>
+</div>
+
+<!-- ======================= 右侧明细抽屉 ======================= -->
+<div class="drawer-mask" id="drawer-mask" hidden>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+        <div class="drawer-head">
+            <div>
+                <p class="drawer-eyebrow" id="drawer-eyebrow">TOPIC</p>
+                <h2 id="drawer-title">—</h2>
+                <div class="drawer-meta" id="drawer-meta"></div>
+            </div>
+            <button class="modal-close" type="button" data-close-drawer aria-label="关闭">×</button>
+        </div>
+        <div class="drawer-body" id="drawer-body"></div>
+    </aside>
+</div>
+
+<!-- ======================= 添加 Kafka 集群弹窗 ======================= -->
+<div class="mask" id="cluster-mask" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cluster-modal-title">
+        <div class="modal-head">
+            <div>
+                <h2 id="cluster-modal-title">添加 Kafka 集群</h2>
+                <p class="hint" id="cluster-modal-hint">连接信息加密保存；保存后通过 Admin API 拉取集群、Topic 与消费者组元数据。</p>
+            </div>
+            <button class="modal-close" type="button" data-close-cluster aria-label="关闭">×</button>
+        </div>
+        <div class="modal-body">
+            <label class="field">
+                <span>集群名称<em>*</em></span>
+                <input type="text" id="cluster-name" value="生产集群 B">
+            </label>
+
+            <label class="field">
+                <span>Bootstrap Servers<em>*</em></span>
+                <input type="text" id="cluster-bootstrap" value="b-1.kafka.prod:9092,b-2.kafka.prod:9092,b-3.kafka.prod:9092">
+            </label>
+
+            <div class="field-row">
+                <label class="field">
+                    <span>环境</span>
+                    <select id="cluster-env">
+                        <option>生产</option>
+                        <option>预发</option>
+                        <option>测试</option>
+                    </select>
+                </label>
+                <label class="field">
+                    <span>安全协议<em>*</em></span>
+                    <select id="cluster-protocol">
+                        <option>SASL_SSL</option>
+                        <option>SASL_PLAINTEXT</option>
+                        <option>SSL</option>
+                        <option>PLAINTEXT</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="field-row" data-auth-row>
+                <label class="field">
+                    <span>SASL 机制</span>
+                    <select id="cluster-mechanism">
+                        <option>SCRAM-SHA-512</option>
+                        <option>SCRAM-SHA-256</option>
+                        <option>PLAIN</option>
+                    </select>
+                </label>
+                <label class="field">
+                    <span>用户名</span>
+                    <input type="text" id="cluster-username" value="jarboot_admin">
+                </label>
+            </div>
+
+            <div class="field-row" data-auth-row>
+                <label class="field">
+                    <span>密码</span>
+                    <input type="password" id="cluster-password" value="••••••••••">
+                </label>
+                <label class="field">
+                    <span>Truststore 路径</span>
+                    <input type="text" id="cluster-truststore" value="/opt/kafka/certs/kafka.truststore.jks">
+                </label>
+            </div>
+
+            <div class="field-row" data-auth-row>
+                <label class="field">
+                    <span>Truststore 密码</span>
+                    <input type="password" id="cluster-truststore-pass" value="••••••••">
+                </label>
+                <label class="field">
+                    <span>连接超时</span>
+                    <select id="cluster-timeout">
+                        <option>5 秒</option>
+                        <option>10 秒</option>
+                        <option>30 秒</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="test-result" id="cluster-test">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6L9 17l-5-5"/>
+                </svg>
+                连接成功 · 3 brokers · 128 topics · 24 consumer groups
+            </div>
+        </div>
+        <div class="modal-foot">
+            <span class="left">只读接入，不会修改集群元数据</span>
+            <button class="btn ghost" type="button" data-close-cluster>取消</button>
+            <button class="btn primary" type="button" id="cluster-submit">保存并连接</button>
+        </div>
+    </div>
+</div>
+
+<!-- ======================= 删除 Kafka 集群确认 ======================= -->
+<div class="mask" id="delete-mask" hidden>
+    <div class="modal sm" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+        <div class="modal-head">
+            <div>
+                <h2 id="delete-modal-title">删除 Kafka 集群</h2>
+                <p class="hint">仅移除本地保存的连接配置，不会修改 Kafka 集群本身。</p>
+            </div>
+            <button class="modal-close" type="button" data-close-delete aria-label="关闭">×</button>
+        </div>
+        <div class="modal-body">
+            <p class="delete-copy">确认删除 <b class="mono" id="delete-cluster-name">prod-east</b>？</p>
+            <ul class="delete-list">
+                <li>该集群在 Admin 中的 Broker、Topic 与消费者组视图将不可见</li>
+                <li>已配置的监控目录与历史统计不受影响，可重新接入</li>
+            </ul>
+        </div>
+        <div class="modal-foot">
+            <span class="left">此操作不可撤销</span>
+            <button class="btn ghost" type="button" data-close-delete>取消</button>
+            <button class="btn danger" type="button" id="delete-confirm">删除集群</button>
+        </div>
+    </div>
+</div>
+
+<script src="assets/prototype.js"></script>
+</body>
+</html>

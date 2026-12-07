@@ -15,5 +15,6 @@ import java.lang.annotation.*;
 @Documented
 public @interface EnableAuditLog {
 	String value() default "";
+	boolean show_param() default true;
 	Class<? extends AuditArgsFormat> argsFormat() default DefaultAuditArgsFormat.class;
 }

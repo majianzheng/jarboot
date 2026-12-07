@@ -49,6 +49,10 @@ function checkPermission(config: any): boolean {
 }
 
 const filterMenu = (config: any): boolean => {
+  // 带路径参数的是详情页/子页面，不能作为一级菜单入口
+  if (config.meta.hideMenu === true) {
+    return false;
+  }
   const permission = checkPermission(config);
   if (!permission) {
     return false;
@@ -56,6 +60,7 @@ const filterMenu = (config: any): boolean => {
 
   const children = config.children?.filter((c: any) => checkPermission(c));
   if (config.meta.menu && !children?.length) {
+    console.log(config.meta.module + '页面配置了menu却没用子路由');
     return false;
   }
   return StringUtil.isNotEmpty(config.meta.module);
@@ -146,6 +151,11 @@ const isActive = (menu: MenuItem): boolean => {
 };
 
 const goTo = (menu: any) => {
+  // 仅用于高亮的菜单项：路由本身需要动态参数，菜单却没带参数时不跳转，
+  // 否则 router 会抛 Missing required param 错误
+  if (String(menu.path ?? '').includes(':') && !menu.params) {
+    return;
+  }
   if (route.name !== menu.name && !isActive(menu)) {
     router.push({ name: menu.subName || menu.name, params: menu.params, query: menu.query });
   }
@@ -241,38 +251,68 @@ onMounted(() => {
 </template>
 <style lang="less" scoped>
 header {
+  position: sticky;
+  top: 0;
   display: flex;
-  height: 50px;
-  border-bottom: 1px solid var(--el-border-color);
+  align-items: center;
+  height: 52px;
+  padding: 0 18px 0 16px;
+  background: color-mix(in srgb, var(--jb-panel) 88%, transparent);
+  /* backdrop-filter 会让 header 成为 fixed 子元素的包含块，
+     头部组件里的 el-dialog/el-drawer 必须加 append-to-body，否则弹层只会盖住这条 52px 的头部 */
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--jb-line-soft);
   z-index: 1000;
   .logo {
-    height: 38px;
-    margin: 6px 15px;
+    height: 34px;
+    margin: 0 10px 0 2px;
     &.mobile {
       margin: 6px 0 6px 5px;
     }
   }
   nav {
-    font-size: 16px;
-    font-weight: 500;
-    text-align: center;
-    line-height: 46px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
+    font-size: 13.5px;
+    font-weight: 400;
     a {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+      padding: 0 14px;
+      border-radius: 8px;
       text-decoration: none;
-      color: var(--el-text-color-regular);
-      padding: 2px 16px;
-      display: inline-block;
+      color: var(--jb-text-2);
       cursor: pointer;
+      transition:
+        color 0.15s,
+        background-color 0.15s;
       &:hover {
-        color: var(--el-color-primary-light-3);
+        color: var(--el-text-color-primary);
+        background: var(--jb-fill);
       }
       &.router-link-exact-active {
-        color: var(--el-color-primary);
-        border-bottom: 2px solid var(--el-color-primary);
+        color: var(--el-text-color-primary);
+        font-weight: 600;
+        background: transparent;
         cursor: default;
+        &::after {
+          content: '';
+          position: absolute;
+          left: 14px;
+          right: 14px;
+          bottom: -1px;
+          height: 2px;
+          border-radius: 2px;
+          background: var(--jb-gradient);
+        }
       }
       &:first-of-type {
-        margin-left: 28px;
+        margin-left: 8px;
       }
     }
   }
@@ -281,7 +321,7 @@ header {
     .tools-box {
       display: flex;
       margin: auto 5px;
-      border-right: var(--el-border);
+      border-right: 1px solid var(--jb-line-soft);
     }
     .menu-button {
       margin-right: 15px;

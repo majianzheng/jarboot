@@ -6,9 +6,15 @@ package io.github.majianzheng.jarboot.api.pojo;
 public class PluginInfo {
     private Integer id;
     private String name;
+    private String showName;
     private String fileName;
     private String type;
     private Long lastModified;
+    private Long size;
+    private Boolean hasPage;
+    private String description;
+    /** 前端资源落盘目录名，插件页面地址为 /{feDir}/index.html */
+    private String feDir;
 
     public Integer getId() {
         return id;
@@ -50,14 +56,58 @@ public class PluginInfo {
         this.lastModified = lastModified;
     }
 
+    public String getShowName() {
+        return showName;
+    }
+
+    public void setShowName(String showName) {
+        this.showName = showName;
+    }
+
+    public Long getSize() {
+        return size;
+    }
+
+    public void setSize(Long size) {
+        this.size = size;
+    }
+
+    public Boolean getHasPage() {
+        return hasPage;
+    }
+
+    public void setHasPage(Boolean hasPage) {
+        this.hasPage = hasPage;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public String getFeDir() {
+        return feDir;
+    }
+
+    public void setFeDir(String feDir) {
+        this.feDir = feDir;
+    }
+
     @Override
     public String toString() {
         return "PluginInfo{" +
                 "id=" + id +
                 ", name='" + name + '\'' +
+                ", showName='" + showName + '\'' +
                 ", fileName='" + fileName + '\'' +
                 ", type='" + type + '\'' +
                 ", lastModified=" + lastModified +
+                ", size=" + size +
+                ", hasPage=" + hasPage +
+                ", description='" + description + '\'' +
                 '}';
     }
 }

@@ -1,0 +1,1461 @@
+/**
+ * 插件页面视觉，严格对齐 doc/Jarboot 插件页面原型.html
+ * 类名统一加 jp- 前缀，避免与全局样式/Element Plus 冲突
+ */
+.jp-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 22px 26px 40px;
+}
+
+/* 插件界面页：整屏铺满，不参与外层滚动 */
+.jp-page_detail {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--jb-header-h, 52px));
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+
+  .jp-frame-body {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
+/* ---------- 页头 ---------- */
+.jp-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+
+  h1 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    color: var(--jb-text);
+    font-size: 22px;
+    font-weight: 650;
+    letter-spacing: -0.2px;
+  }
+
+  .jp-tag-soft {
+    padding: 2px 8px;
+    border: 1px solid rgba(124, 92, 255, 0.28);
+    border-radius: 20px;
+    color: var(--jb-brand-soft);
+    background: rgba(124, 92, 255, 0.14);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  p {
+    max-width: 640px;
+    margin: 6px 0 0;
+    color: var(--jb-text-2);
+    font-size: 12.5px;
+    line-height: 1.7;
+
+    code {
+      padding: 1px 5px;
+      border: 1px solid var(--jb-line);
+      border-radius: 5px;
+      background: var(--jb-fill);
+      color: var(--jb-text);
+      font-family: var(--jp-mono);
+      font-size: 11.5px;
+    }
+  }
+
+  .jp-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+}
+
+/* ---------- 按钮 ---------- */
+.jp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 13px;
+  border: 1px solid var(--jb-line);
+  border-radius: 8px;
+  background: var(--jb-panel-2);
+  color: var(--jb-text);
+  font-size: 12.5px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: 0.15s;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--jb-text-3);
+    background: var(--jb-fill-hover);
+  }
+
+  &.jp-primary {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--jb-brand-1), #6647f0);
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 6px 18px rgba(124, 92, 255, 0.34);
+
+    &:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+  }
+
+  &.jp-ghost {
+    background: transparent;
+  }
+
+  &.jp-danger {
+    border-color: rgba(255, 107, 129, 0.35);
+    background: rgba(255, 107, 129, 0.08);
+    color: var(--jb-danger);
+
+    &:hover:not(:disabled) {
+      background: rgba(255, 107, 129, 0.16);
+    }
+  }
+
+  &.jp-sm {
+    height: 27px;
+    padding: 0 10px;
+    border-radius: 7px;
+    font-size: 12px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+}
+
+/* ---------- 统计 ---------- */
+.jp-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.jp-stat {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 16px;
+  border: 1px solid var(--jb-line);
+  border-radius: 12px;
+  background: var(--jb-card-grad), var(--jb-panel);
+
+  .jp-k {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--jb-text-2);
+    font-size: 12px;
+
+    i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--jb-brand-2);
+    }
+  }
+
+  .jp-v {
+    margin-top: 8px;
+    color: var(--jb-text);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    line-height: 1;
+
+    em {
+      margin-left: 5px;
+      color: var(--jb-text-3);
+      font-size: 12px;
+      font-style: normal;
+      font-weight: 500;
+    }
+  }
+
+  .jp-bar {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 26px;
+    opacity: 0.5;
+
+    b {
+      display: block;
+      width: 3px;
+      border-radius: 2px;
+      background: linear-gradient(180deg, var(--jb-brand-1), transparent);
+    }
+  }
+
+  &.jp-s1 .jp-v {
+    color: var(--jb-brand-soft);
+  }
+  &.jp-s2 .jp-v {
+    color: var(--jb-server);
+  }
+  &.jp-s3 .jp-v {
+    color: var(--jb-agent);
+  }
+}
+
+/* ---------- 工具栏 ---------- */
+.jp-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--jb-line);
+  border-radius: 12px;
+  background: var(--jb-panel);
+
+  .jp-spacer {
+    flex: 1;
+  }
+}
+
+.jp-search {
+  position: relative;
+  flex: 1;
+  min-width: 180px;
+  max-width: 320px;
+  display: flex;
+  align-items: center;
+
+  svg {
+    position: absolute;
+    left: 10px;
+    width: 14px;
+    height: 14px;
+    color: var(--jb-text-3);
+    pointer-events: none;
+  }
+
+  input {
+    width: 100%;
+    height: 31px;
+    padding: 0 10px 0 30px;
+    border: 1px solid var(--jb-line);
+    border-radius: 8px;
+    background: var(--jb-panel-2);
+    color: var(--jb-text);
+    font-family: inherit;
+    font-size: 12.5px;
+    outline: none;
+    transition: 0.15s;
+
+    &::placeholder {
+      color: var(--jb-text-3);
+    }
+
+    &:focus {
+      border-color: var(--jb-brand-1);
+      background: var(--jb-panel-3);
+    }
+  }
+}
+
+.jp-seg,
+.jp-view {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--jb-line);
+  border-radius: 9px;
+  background: var(--jb-panel-2);
+}
+
+.jp-seg button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 25px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  color: var(--jb-text-2);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--jb-text);
+  }
+
+  &.jp-on {
+    background: var(--jb-fill-hover);
+    color: var(--jb-text);
+    font-weight: 600;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+  }
+
+  .jp-n {
+    color: var(--jb-text-3);
+    font-size: 10.5px;
+  }
+
+  &.jp-on .jp-n {
+    color: var(--jb-brand-2);
+  }
+}
+
+.jp-view button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 25px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--jb-text-3);
+  cursor: pointer;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  &.jp-on {
+    background: var(--jb-fill-hover);
+    color: var(--jb-text);
+  }
+}
+
+/* ---------- 卡片 ---------- */
+.jp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 14px;
+}
+
+.jp-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--jb-line);
+  border-radius: 12px;
+  background: var(--jb-card-grad), var(--jb-panel);
+  cursor: pointer;
+  transition:
+    transform 0.18s,
+    border-color 0.18s,
+    box-shadow 0.18s;
+  animation: jp-rise 0.32s ease both;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: rgba(124, 92, 255, 0.45);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.24);
+  }
+}
+
+html:not(.dark) .jp-card:hover {
+  box-shadow: 0 14px 30px rgba(23, 33, 54, 0.14);
+}
+
+@keyframes jp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.jp-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.jp-plogo {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  &.jp-srv {
+    border: 1px solid rgba(74, 155, 255, 0.28);
+    background: var(--jb-server-bg);
+    color: var(--jb-server);
+  }
+
+  &.jp-agt {
+    border: 1px solid rgba(43, 214, 164, 0.28);
+    background: var(--jb-agent-bg);
+    color: var(--jb-agent);
+  }
+}
+
+.jp-ident {
+  flex: 1;
+  min-width: 0;
+}
+
+.jp-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jp-name {
+  color: var(--jb-text);
+  font-size: 14.5px;
+  font-weight: 650;
+  letter-spacing: 0.1px;
+  word-break: break-all;
+}
+
+.jp-tag {
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+
+  &.jp-srv {
+    background: var(--jb-server-bg);
+    color: var(--jb-server);
+  }
+
+  &.jp-agt {
+    background: var(--jb-agent-bg);
+    color: var(--jb-agent);
+  }
+
+  &.jp-nopage {
+    background: var(--jb-fill);
+    color: var(--jb-text-3);
+  }
+}
+
+.jp-fileline {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 5px;
+  color: var(--jb-text-3);
+  font-size: 11.5px;
+
+  .jp-dot {
+    opacity: 0.6;
+  }
+}
+
+.jp-desc {
+  display: -webkit-box;
+  min-height: 43px;
+  margin: 0;
+  overflow: hidden;
+  color: var(--jb-text-2);
+  font-size: 12.3px;
+  line-height: 1.75;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.jp-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 11px;
+  border-top: 1px solid var(--jb-line-soft);
+
+  .jp-time {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--jb-text-3);
+    font-size: 11.5px;
+
+    svg {
+      width: 12px;
+      height: 12px;
+    }
+  }
+
+  .jp-acts {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+}
+
+.jp-icon-act {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: none;
+  color: var(--jb-text-2);
+  opacity: 0.8;
+  cursor: pointer;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  &:hover {
+    border-color: var(--jb-line);
+    background: var(--jb-fill);
+    color: var(--jb-text);
+    opacity: 1;
+  }
+
+  &.jp-danger:hover {
+    border-color: rgba(255, 107, 129, 0.3);
+    background: rgba(255, 107, 129, 0.1);
+    color: var(--jb-danger);
+  }
+}
+
+/* ---------- 列表 ---------- */
+.jp-list {
+  overflow: hidden;
+  border: 1px solid var(--jb-line);
+  border-radius: 12px;
+  background: var(--jb-panel);
+}
+
+.jp-lrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--jb-line-soft);
+  cursor: pointer;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background: var(--jb-panel-2);
+  }
+
+  .jp-plogo {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  .jp-lname {
+    display: flex;
+    flex: 0 0 190px;
+    flex-direction: column;
+    gap: 3px;
+    width: 190px;
+    min-width: 0;
+
+    b {
+      overflow: hidden;
+      color: var(--jb-text);
+      font-size: 13px;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    span {
+      color: var(--jb-text-3);
+      font-size: 11px;
+    }
+  }
+
+  .jp-ldesc {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--jb-text-2);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .jp-lmeta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--jb-text-3);
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .jp-acts {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 6px;
+  }
+}
+
+/* ---------- 空态 ---------- */
+.jp-empty {
+  padding: 56px 20px;
+  border: 1px dashed var(--jb-line);
+  border-radius: 12px;
+  background: var(--jb-panel);
+  color: var(--jb-text-3);
+  font-size: 12.5px;
+  text-align: center;
+
+  b {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--jb-text-2);
+    font-size: 14px;
+  }
+}
+
+/* ---------- 脚注 ---------- */
+.jp-footnote {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--jb-line);
+  border-radius: 10px;
+  background: var(--jb-panel);
+  color: var(--jb-text-2);
+  font-size: 12px;
+  line-height: 1.8;
+
+  svg {
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
+    margin-top: 2px;
+    color: var(--jb-brand-2);
+  }
+
+  code {
+    padding: 1px 5px;
+    border: 1px solid var(--jb-line);
+    border-radius: 5px;
+    background: var(--jb-fill);
+    color: var(--jb-text);
+    font-family: var(--jp-mono);
+    font-size: 11.5px;
+  }
+}
+
+/* ---------- 抽屉 ---------- */
+.jp-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  background: rgba(6, 8, 12, 0.55);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transition: 0.2s;
+
+  &.jp-on {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.jp-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1501;
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 92vw);
+  border-left: 1px solid var(--jb-line);
+  background: var(--jb-panel);
+  box-shadow: var(--jb-shadow);
+  transform: translateX(102%);
+  transition: transform 0.26s cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  &.jp-on {
+    transform: none;
+  }
+}
+
+.jp-drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--jb-line-soft);
+
+  h3 {
+    margin: 0;
+    color: var(--jb-text);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .jp-x {
+    margin-left: auto;
+  }
+}
+
+.jp-x {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--jb-text-2);
+  cursor: pointer;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover {
+    background: var(--jb-fill);
+    color: var(--jb-text);
+  }
+}
+
+.jp-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px;
+}
+
+.jp-dp-top {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 14px;
+
+  .jp-plogo {
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+  }
+
+  h2 {
+    margin: 0;
+    color: var(--jb-text);
+    font-size: 16px;
+    font-weight: 700;
+    word-break: break-all;
+  }
+
+  .jp-sub {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 5px;
+    color: var(--jb-text-3);
+    font-size: 11.5px;
+  }
+}
+
+.jp-dp-desc {
+  margin: 0 0 16px;
+  color: var(--jb-text-2);
+  font-size: 12.5px;
+  line-height: 1.85;
+}
+
+.jp-dp-sec {
+  margin-bottom: 16px;
+
+  .jp-st {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 8px;
+    color: var(--jb-text-3);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+
+    &::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--jb-line-soft);
+    }
+  }
+}
+
+.jp-kv {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 9px 12px;
+  margin: 0;
+  font-size: 12.3px;
+
+  dt {
+    margin: 0;
+    color: var(--jb-text-3);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--jb-text);
+    word-break: break-all;
+  }
+
+  code {
+    color: var(--jb-brand-2);
+    font-family: var(--jp-mono);
+    font-size: 11.5px;
+  }
+}
+
+.jp-mini-frame {
+  overflow: hidden;
+  border: 1px solid var(--jb-line);
+  border-radius: 10px;
+  background: var(--jb-panel-2);
+}
+
+.jp-mini-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--jb-line-soft);
+  background: var(--jb-panel-3);
+
+  .jp-d {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--jb-line);
+  }
+
+  .jp-u {
+    margin-left: 6px;
+    overflow: hidden;
+    color: var(--jb-text-3);
+    font-family: var(--jp-mono);
+    font-size: 10.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.jp-mini-body {
+  min-height: 88px;
+  padding: 14px;
+  background:
+    radial-gradient(240px 90px at 20% 0%, rgba(124, 92, 255, 0.18), transparent 70%),
+    var(--jb-panel-2);
+
+  h4 {
+    margin: 0 0 6px;
+    color: var(--jb-text);
+    font-size: 12.5px;
+  }
+
+  p {
+    margin: 0;
+    color: var(--jb-text-2);
+    font-size: 11.5px;
+    line-height: 1.7;
+  }
+}
+
+.jp-entry-line {
+  margin-top: 9px;
+  color: var(--jb-text-3);
+  font-size: 11.5px;
+  word-break: break-all;
+
+  code {
+    color: var(--jb-brand-2);
+    font-family: var(--jp-mono);
+  }
+}
+
+.jp-drawer-foot {
+  display: flex;
+  gap: 9px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--jb-line-soft);
+}
+
+/* ---------- 弹窗 ---------- */
+.jp-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1520;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 94vw);
+  max-height: 88vh;
+  border: 1px solid var(--jb-line);
+  border-radius: 16px;
+  background: var(--jb-panel);
+  box-shadow: var(--jb-shadow);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -46%) scale(0.98);
+  transition: 0.2s;
+
+  &.jp-on {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.jp-dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 17px 20px 12px;
+
+  h3 {
+    margin: 0;
+    color: var(--jb-text);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .jp-x {
+    margin-left: auto;
+  }
+}
+
+.jp-dialog-body {
+  padding: 6px 20px 18px;
+  overflow-y: auto;
+}
+
+.jp-dialog-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 13px 20px;
+  border-top: 1px solid var(--jb-line-soft);
+}
+
+.jp-drop {
+  padding: 26px 18px;
+  border: 1.5px dashed var(--jb-line);
+  border-radius: 12px;
+  background: var(--jb-panel-2);
+  text-align: center;
+  cursor: pointer;
+  transition: 0.18s;
+
+  &:hover,
+  &.jp-over {
+    border-color: var(--jb-brand-1);
+    background: rgba(124, 92, 255, 0.07);
+  }
+
+  .jp-ico {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 10px;
+    border-radius: 12px;
+    background: rgba(124, 92, 255, 0.14);
+    color: var(--jb-brand-soft);
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  b {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--jb-text);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+    color: var(--jb-text-3);
+    font-size: 11.5px;
+    line-height: 1.7;
+  }
+}
+
+.jp-picked {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--jb-line);
+  border-radius: 10px;
+  background: var(--jb-panel-2);
+
+  .jp-fico {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: rgba(74, 155, 255, 0.14);
+    color: var(--jb-server);
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  .jp-pinfo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+
+    b {
+      overflow: hidden;
+      color: var(--jb-text);
+      font-size: 12.3px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    span {
+      color: var(--jb-text-3);
+      font-size: 11px;
+    }
+  }
+}
+
+.jp-field-label {
+  display: block;
+  margin: 16px 0 8px;
+  color: var(--jb-text-2);
+  font-size: 12px;
+}
+
+.jp-type-pick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.jp-type-opt {
+  display: flex;
+  gap: 10px;
+  padding: 12px 13px;
+  border: 1px solid var(--jb-line);
+  border-radius: 10px;
+  background: var(--jb-panel-2);
+  text-align: left;
+  cursor: pointer;
+  transition: 0.15s;
+
+  &:hover {
+    border-color: var(--jb-text-3);
+  }
+
+  &.jp-on {
+    border-color: var(--jb-brand-1);
+    background: rgba(124, 92, 255, 0.1);
+    box-shadow: 0 0 0 1px rgba(124, 92, 255, 0.28) inset;
+  }
+
+  .jp-t {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+
+    b {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--jb-text);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    span {
+      color: var(--jb-text-3);
+      font-size: 11px;
+      line-height: 1.6;
+    }
+  }
+
+  .jp-radio {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
+    margin-top: 2px;
+    border: 1px solid var(--jb-text-3);
+    border-radius: 50%;
+  }
+
+  &.jp-on .jp-radio {
+    border-color: var(--jb-brand-1);
+    background: var(--jb-brand-1);
+
+    &::after {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #fff;
+    }
+  }
+}
+
+.jp-hint {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid rgba(240, 180, 41, 0.25);
+  border-radius: 9px;
+  background: rgba(240, 180, 41, 0.09);
+  color: var(--jb-text-2);
+  font-size: 11.5px;
+  line-height: 1.8;
+
+  svg {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+    color: var(--jb-warn);
+  }
+
+  code {
+    font-family: var(--jp-mono);
+  }
+}
+
+.jp-progress {
+  height: 4px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--jb-fill);
+
+  i {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--jb-brand-1), var(--jb-brand-2));
+    transition: width 0.3s;
+  }
+}
+
+/* ---------- 插件界面预览 ---------- */
+.jp-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  color: var(--jb-text-3);
+  font-size: 12px;
+
+  button {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--jb-brand-2);
+    }
+  }
+
+  .jp-sep {
+    opacity: 0.5;
+  }
+
+  .jp-cur {
+    color: var(--jb-text-2);
+  }
+}
+
+.jp-pp-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+
+  h1 {
+    margin: 0;
+    color: var(--jb-text);
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -0.2px;
+  }
+
+  .jp-acts {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+  }
+}
+
+.jp-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 420px;
+  overflow: hidden;
+  border: 1px solid var(--jb-line);
+  border-radius: 16px;
+  background: var(--jb-panel);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+}
+
+.jp-frame-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--jb-line-soft);
+  background: var(--jb-panel-3);
+
+  .jp-d {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+  }
+
+  .jp-d1 {
+    background: #ff5f57;
+  }
+  .jp-d2 {
+    background: #febc2e;
+  }
+  .jp-d3 {
+    background: #28c840;
+  }
+
+  .jp-url {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 7px;
+    height: 24px;
+    margin-left: 10px;
+    padding: 0 10px;
+    overflow: hidden;
+    border: 1px solid var(--jb-line);
+    border-radius: 6px;
+    background: var(--jb-panel);
+    color: var(--jb-text-2);
+    font-family: var(--jp-mono);
+    font-size: 11px;
+    white-space: nowrap;
+
+    svg {
+      flex: 0 0 auto;
+      width: 11px;
+      height: 11px;
+      color: var(--jb-ok);
+    }
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+.jp-frame-body {
+  position: relative;
+  flex: 1;
+  min-height: 380px;
+  background: var(--jb-panel);
+
+  iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: var(--jb-bg);
+  }
+}
+
+.jp-frame-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  background: var(--jb-panel);
+  color: var(--jb-text-2);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 1000px) {
+  .jp-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  .jp-page {
+    padding: 16px 14px 32px;
+  }
+  .jp-grid {
+    grid-template-columns: 1fr;
+  }
+  .jp-head .jp-head-actions {
+    width: 100%;
+    margin-left: 0;
+
+    .jp-btn {
+      flex: 1;
+      justify-content: center;
+    }
+  }
+  .jp-type-pick {
+    grid-template-columns: 1fr;
+  }
+  .jp-lrow .jp-lname {
+    flex: 1 1 auto;
+    width: auto;
+  }
+  .jp-lrow .jp-ldesc {
+    display: none;
+  }
+  .jp-lrow .jp-lmeta {
+    display: none;
+  }
+  .jp-search {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .jp-toolbar {
+    padding: 10px;
+  }
+  .jp-seg {
+    flex: 1 1 auto;
+    justify-content: space-between;
+  }
+}
+/* ---------- 重命名 ---------- */
+.jp-rename-input {
+  flex: 1 1 120px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--jb-line);
+  border-radius: 7px;
+  background: var(--jb-panel-2);
+  color: var(--jb-text);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+
+  &:focus {
+    border-color: var(--jb-brand-1);
+  }
+
+  &::placeholder {
+    color: var(--jb-text-3);
+  }
+}
+
+.jp-dp-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.jp-dp-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  h2 {
+    min-width: 0;
+  }
+
+  .jp-icon-act {
+    flex: none;
+  }
+}
+
+.jp-dp-note {
+  margin: -8px 0 14px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 107, 129, 0.08);
+  color: var(--jb-danger);
+  font-size: 11.5px;
+  line-height: 1.7;
+  word-break: break-all;
+}

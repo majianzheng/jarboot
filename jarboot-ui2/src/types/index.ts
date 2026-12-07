@@ -189,3 +189,57 @@ export type MenuItem = {
   subName?: string;
   children?: MenuItem[];
 };
+
+/**
+ * 插件信息，字段与后端 PluginInfo 对齐
+ * showName 为用户可修改的展示名称，界面一律优先取它；name 是插件代号，用于页面路径，不可改
+ */
+export interface PluginInfo {
+  id?: number;
+  name: string;
+  /** 展示名称，默认与 name 相同，用户可修改 */
+  showName?: string;
+  fileName: string;
+  type: 'server' | 'agent';
+  lastModified?: number;
+  /** jar 文件大小，单位字节 */
+  size?: number;
+  /** 插件版本号 */
+  version?: string;
+  /** 插件作者 */
+  author?: string;
+  /** 插件描述 */
+  description?: string;
+  /** 是否提供 page/index.html */
+  hasPage?: boolean;
+  /** 前端资源落盘目录名，插件页面地址为 /{feDir}/index.html */
+  feDir?: string;
+}
+
+/**
+ * 插件详情，对应 GET /api/jarboot/plugins/detail
+ */
+export interface PluginDetail {
+  type: 'server' | 'agent';
+  /** 插件代号，页面路径使用 */
+  name: string;
+  showName?: string;
+  fileName: string;
+  size?: number;
+  lastModified?: number;
+  version?: string;
+  author?: string;
+  description?: string;
+  hasPage?: boolean;
+  /** 插件页面入口相对地址，无页面时为 null */
+  pageEntry?: string | null;
+  /** 前端资源落盘目录名，插件页面地址为 /{feDir}/index.html */
+  feDir?: string;
+  /** jar 内 page 目录下文件数 */
+  pageFiles?: number;
+  /** LOADED / PENDING_RESTART / UNKNOWN */
+  loadState?: 'LOADED' | 'PENDING_RESTART' | 'UNKNOWN';
+  loadStateText?: string;
+  /** 元数据解析异常信息 */
+  metaError?: string | null;
+}

@@ -5,7 +5,7 @@
       {{ $t('UPGRADE') }}
     </el-button>
     <el-button link icon="Service" type="primary" @click="state.dialog = true">{{ $t('HELP') }}</el-button>
-    <el-dialog v-model="state.dialog" :title="$t('HELP')" width="680px">
+    <el-dialog v-model="state.dialog" :title="$t('HELP')" width="680px" append-to-body>
       <el-form label-suffix=":" label-width="auto">
         <el-form-item :label="$t('SYS_VER')">
           <span>{{ formatVerTitle() }}</span>
@@ -49,6 +49,7 @@
       :show-close="false"
       :title="$t('UPGRADE_OR_RESET')"
       width="680px"
+      append-to-body
       @closed="clearForm"
       destroy-on-close>
       <el-form label-suffix=":" label-width="auto" :model="state.upgradeForm">
@@ -138,6 +139,7 @@
       :show-close="false"
       :title="$t('UPGRADE_OR_RESET')"
       width="600px"
+      append-to-body
       destroy-on-close>
       <el-result icon="success" title="Success Tip" sub-title="Please follow the instructions">
         <template #sub-title>

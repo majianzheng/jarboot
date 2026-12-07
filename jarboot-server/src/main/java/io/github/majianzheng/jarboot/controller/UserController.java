@@ -61,7 +61,7 @@ public class UserController {
      */
     @PostMapping
     @PrivilegeCheck(value = "USER_LIST")
-    @EnableAuditLog(value = "创建用户", argsFormat = UpdateUserFormat.class)
+    @EnableAuditLog(value = "创建用户", show_param = false, argsFormat = UpdateUserFormat.class)
     public ResponseSimple createUser(String username, String fullName, String password, String roles, @RequestParam(required = false) String userDir, @RequestParam(required = false) String avatar) {
         userService.createUser(username, fullName, password, roles, userDir, avatar);
         return HttpResponseUtils.success();
@@ -105,7 +105,7 @@ public class UserController {
      * @return 执行结果
      */
     @PutMapping
-    @EnableAuditLog("修改密码")
+    @EnableAuditLog(value = "修改密码", show_param = false)
     public ResponseSimple updateUserPassword(String username, String oldPassword, String password, HttpServletRequest request) {
         String currentLoginUser = getCurrentLoginName(request);
         //只有ADMIN和自己可修改

@@ -3,6 +3,7 @@ spring:
   web:
     resources:
       static-locations:
+        - file:${JARBOOT_HOME}/fe/
         - file:jarboot-server/target/smart-doc/
         - classpath:/resources/
         - classpath:/static/

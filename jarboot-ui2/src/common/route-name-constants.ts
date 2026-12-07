@@ -36,3 +36,9 @@ export const PAGE_OPEN_API = 'open-api';
 
 /** 信任主机 */
 export const PAGE_TRUST_HOSTS = 'trust-hosts';
+
+/** 插件管理 */
+export const PAGE_PLUGINS = 'plugins';
+
+/** 插件页面 */
+export const PLUGIN_PAGE = 'plugin-page';

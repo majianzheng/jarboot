@@ -48,7 +48,9 @@ public class JarbootAuthConfig {
     @Bean
     public WebSecurityCustomizer webSecurityCustomizer() {
         return web -> web.ignoring().requestMatchers(
-                Stream.of( "/**/*.png", "/**/*.ico", "/**/*.html", "/**/*.js", "/**/*.css", "/**/*.md", "/**/*.map", "/**/*.svg", "/**/*.woff2", "/jarboot/preferences/productName")
+                Stream.of( "/**/*.png", "/**/*.ico", "/**/*.html", "/**/*.js", "/**/*.css", "/**/*.md", "/**/*.map", "/**/*.svg",
+                        "/**/*.woff", "/**/*.woff2", "/**/*.ttf", "/**/*.eot", "/**/*.wasm", "/**/*.txt", "/**/*.json",
+                        "/jarboot/preferences/productName")
                         .map(this::createStaticMatcher).toArray(RequestMatcher[]::new)
         ).requestMatchers(
                 new AntPathRequestMatcher("/api/jarboot/auth/login"),

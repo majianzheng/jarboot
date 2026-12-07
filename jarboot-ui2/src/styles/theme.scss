@@ -1,0 +1,230 @@
+/**
+ * Jarboot 主题令牌
+ * 与「插件页面原型」保持同一套视觉：品牌紫、类型色、深色为底。
+ * 这里同时覆盖 Element Plus 的运行时变量，使既有页面同步换肤。
+ */
+
+:root {
+  --jp-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
+  /* 顶部导航栏高度，插件界面等整屏页面据此计算可视高度 */
+  --jb-header-h: 52px;
+
+  /* 品牌与语义色 */
+  --jb-brand-1: #6a49f5;
+  --jb-brand-2: #34d3ff;
+  --jb-brand-soft: #6a49f5;
+  --jb-gradient: linear-gradient(120deg, #7c5cff, #34d3ff);
+  --jb-server: #2b7fff;
+  --jb-server-bg: rgba(43, 127, 255, 0.1);
+  --jb-agent: #0aa87c;
+  --jb-agent-bg: rgba(10, 168, 124, 0.1);
+  --jb-ok: #12a45c;
+  --jb-warn: #c98a06;
+  --jb-danger: #e03a52;
+
+  /* 页面级令牌 */
+  --jb-bg: #f3f5f9;
+  --jb-bg-glow: radial-gradient(1000px 520px at 82% -14%, rgba(124, 92, 255, 0.16), transparent 62%),
+    radial-gradient(760px 420px at 4% -6%, rgba(52, 211, 255, 0.14), transparent 58%);
+  --jb-panel: #ffffff;
+  --jb-panel-2: #f8f9fc;
+  --jb-panel-3: #eef1f7;
+  --jb-line: #e2e6ef;
+  --jb-line-soft: #eaeef5;
+  --jb-text: #1e2430;
+  --jb-text-2: #5b6474;
+  --jb-text-3: #8d95a4;
+  --jb-fill: #f0f3f9;
+  --jb-fill-hover: #e8ecf4;
+  --jb-shadow: 0 18px 44px rgba(23, 33, 54, 0.14);
+  --jb-card-grad: linear-gradient(180deg, #ffffff, #fbfcff);
+
+  /* Element Plus 覆盖 */
+  --el-color-primary: #6a49f5;
+  --el-color-primary-light-3: #977ff8;
+  --el-color-primary-light-5: #b5a4fa;
+  --el-color-primary-light-7: #d2c8fc;
+  --el-color-primary-light-8: #e1dafd;
+  --el-color-primary-light-9: #f0ecfe;
+  --el-color-primary-dark-2: #553ac4;
+
+  --el-color-success: #12a45c;
+  --el-color-success-light-9: #e7f6ee;
+  --el-color-warning: #c98a06;
+  --el-color-warning-light-9: #fbf3e3;
+  --el-color-danger: #e03a52;
+  --el-color-danger-light-9: #fcebed;
+  --el-color-error: #e03a52;
+  --el-color-info: #2b7fff;
+  --el-color-info-light-9: #eaf2ff;
+
+  --el-bg-color: #ffffff;
+  --el-bg-color-page: #f3f5f9;
+  --el-bg-color-overlay: #ffffff;
+
+  --el-text-color-primary: #1e2430;
+  --el-text-color-regular: #3c4453;
+  --el-text-color-secondary: #5b6474;
+  --el-text-color-placeholder: #8d95a4;
+  --el-text-color-disabled: #b3b9c5;
+
+  --el-border-color: #e2e6ef;
+  --el-border-color-light: #e8ecf3;
+  --el-border-color-lighter: #eef1f7;
+  --el-border-color-extra-light: #f4f6fa;
+  --el-border-color-dark: #d3d9e4;
+
+  --el-fill-color: #f0f3f9;
+  --el-fill-color-light: #f5f7fb;
+  --el-fill-color-lighter: #f9fafd;
+  --el-fill-color-extra-light: #fcfdff;
+  --el-fill-color-dark: #e6eaf2;
+  --el-fill-color-darker: #dde3ed;
+  --el-fill-color-blank: #ffffff;
+
+  --el-mask-color: rgba(15, 20, 30, 0.45);
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 6px;
+
+  /* 原有页面自定义变量 */
+  --color-hight: #000;
+  --toolbar-bg-color: #f5f7fb;
+  --side-bg-color: #ffffff;
+  --tool-button-hover-color: #e6eaf2;
+  --tool-button-active-color: #d8deea;
+  --panel-header-bg-color: rgba(226, 230, 239, 0.6);
+  --board-panel-body-color: #ffffff;
+  --bottom-nav-color: #2f2d31;
+}
+
+html.dark {
+  --jb-brand-1: #7c5cff;
+  --jb-brand-2: #34d3ff;
+  --jb-brand-soft: #b9a9ff;
+  --jb-server: #4a9bff;
+  --jb-server-bg: rgba(74, 155, 255, 0.13);
+  --jb-agent: #2bd6a4;
+  --jb-agent-bg: rgba(43, 214, 164, 0.13);
+  --jb-ok: #38c976;
+  --jb-warn: #f0b429;
+  --jb-danger: #ff6b81;
+
+  --jb-bg: #14161b;
+  --jb-bg-glow: radial-gradient(1200px 600px at 78% -12%, rgba(124, 92, 255, 0.2), transparent 60%),
+    radial-gradient(900px 480px at 8% 0%, rgba(52, 211, 255, 0.1), transparent 55%);
+  --jb-panel: #1c1f27;
+  --jb-panel-2: #21252f;
+  --jb-panel-3: #272c38;
+  --jb-line: #2c313c;
+  --jb-line-soft: #252a34;
+  --jb-text: #e8eaf0;
+  --jb-text-2: #a2a9b8;
+  --jb-text-3: #6f7787;
+  --jb-fill: #232833;
+  --jb-fill-hover: #2b3140;
+  --jb-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+  --jb-card-grad: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012));
+
+  --el-color-primary: #7c5cff;
+  --el-color-primary-light-3: #8f7bff;
+  --el-color-primary-light-5: #6b57c9;
+  --el-color-primary-light-7: #3a3163;
+  --el-color-primary-light-8: #2f2850;
+  --el-color-primary-light-9: #262040;
+  --el-color-primary-dark-2: #634acc;
+
+  --el-color-success: #38c976;
+  --el-color-success-light-9: #1b2a24;
+  --el-color-warning: #f0b429;
+  --el-color-warning-light-9: #2f2a1c;
+  --el-color-danger: #ff6b81;
+  --el-color-danger-light-9: #2f1d22;
+  --el-color-error: #ff6b81;
+  --el-color-info: #4a9bff;
+  --el-color-info-light-9: #1a2431;
+
+  --el-bg-color: #1c1f27;
+  --el-bg-color-page: #14161b;
+  --el-bg-color-overlay: #232833;
+
+  --el-text-color-primary: #e8eaf0;
+  --el-text-color-regular: #c7ccd8;
+  --el-text-color-secondary: #a2a9b8;
+  --el-text-color-placeholder: #6f7787;
+  --el-text-color-disabled: #555c6b;
+
+  --el-border-color: #2c313c;
+  --el-border-color-light: #333947;
+  --el-border-color-lighter: #3a4150;
+  --el-border-color-extra-light: #262b36;
+  --el-border-color-dark: #242832;
+
+  --el-fill-color: #232833;
+  --el-fill-color-light: #262b36;
+  --el-fill-color-lighter: #2a303c;
+  --el-fill-color-extra-light: #2e3441;
+  --el-fill-color-dark: #1d2028;
+  --el-fill-color-darker: #191c23;
+  --el-fill-color-blank: #1c1f27;
+
+  --el-mask-color: rgba(0, 0, 0, 0.6);
+
+  --color-hight: #fff;
+  --toolbar-bg-color: #232833;
+  --side-bg-color: #1a1d24;
+  --tool-button-hover-color: #313846;
+  --tool-button-active-color: #3a4150;
+  --panel-header-bg-color: rgba(44, 49, 60, 0.7);
+  --board-panel-body-color: #1c1f27;
+  --bottom-nav-color: #f5f5f5;
+}
+
+html,
+body {
+  background-color: var(--jb-bg);
+  color: var(--el-text-color-primary);
+}
+
+/* 页面底色带原型同款的双色晕染 */
+body {
+  background-image: var(--jb-bg-glow);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+
+/* 顶栏、菜单等全局容器的皮肤 */
+.el-card,
+.el-drawer,
+.el-dialog,
+.el-popper,
+.el-message-box {
+  --el-card-bg-color: var(--jb-panel);
+}
+
+.el-table {
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: var(--jb-fill);
+  --el-table-border-color: var(--jb-line-soft);
+  --el-table-row-hover-bg-color: var(--jb-fill-hover);
+}
+
+.el-tabs__item {
+  color: var(--el-text-color-secondary);
+}
+
+/* 滚动条与原型保持一致 */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--jb-line);
+  border-radius: 8px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--jb-text-3);
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}

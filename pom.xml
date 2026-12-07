@@ -41,7 +41,7 @@
 		<module>spring-boot-starter-jarboot</module>
     </modules>
 	<properties>
-		<revision>3.3.0</revision>
+		<revision>3.4.0</revision>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 		<java.version>17</java.version>
@@ -496,6 +496,7 @@
 				<module>jarboot-agent</module>
 				<module>jarboot-server</module>
 				<module>plugins/shell-plugin</module>
+				<module>plugins/demo-server-plugin</module>
 				<module>demo-server</module>
 				<module>tools</module>
 			</modules>
@@ -515,6 +516,7 @@
 				<module>jarboot-agent</module>
 				<module>jarboot-server</module>
 				<module>plugins/shell-plugin</module>
+				<module>plugins/demo-server-plugin</module>
 				<module>demo-server</module>
 				<module>tools</module>
 				<module>packaging</module>

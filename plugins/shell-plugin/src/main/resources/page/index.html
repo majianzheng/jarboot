@@ -1,25 +1,252 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN" data-theme="dark">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Jarboot shell plugin</title>
+    <style>
+        :root {
+            --bg: #14161b;
+            --bg-glow-1: rgba(124, 92, 255, 0.16);
+            --bg-glow-2: rgba(52, 211, 255, 0.09);
+            --panel: #1c1f27;
+            --panel-2: #21252f;
+            --line: #2c313c;
+            --line-soft: #252a34;
+            --text: #e8eaf0;
+            --text-2: #a2a9b8;
+            --text-3: #6f7787;
+            --brand-1: #7c5cff;
+            --brand-2: #34d3ff;
+            --code-bg: #232833;
+            --code-text: #d9ddf5;
+            --shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+        }
+
+        html[data-theme="light"] {
+            --bg: #f3f5f9;
+            --bg-glow-1: rgba(124, 92, 255, 0.14);
+            --bg-glow-2: rgba(52, 211, 255, 0.12);
+            --panel: #ffffff;
+            --panel-2: #f8f9fc;
+            --line: #e2e6ef;
+            --line-soft: #eef1f7;
+            --text: #1e2430;
+            --text-2: #5b6474;
+            --text-3: #8d95a4;
+            --brand-1: #6a49f5;
+            --brand-2: #1fa7d8;
+            --code-bg: #f0f3f9;
+            --code-text: #3a3163;
+            --shadow: 0 18px 44px rgba(23, 33, 54, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 40px 32px 56px;
+            background:
+                radial-gradient(900px 420px at 88% -10%, var(--bg-glow-1), transparent 62%),
+                radial-gradient(700px 360px at 0% 0%, var(--bg-glow-2), transparent 58%),
+                var(--bg);
+            color: var(--text);
+            font: 14px/1.75 "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .page {
+            max-width: 920px;
+            margin: 0 auto;
+        }
+
+        .eyebrow {
+            margin: 0 0 10px;
+            font-size: 12px;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--brand-2);
+        }
+
+        h1 {
+            margin: 0 0 12px;
+            font-size: 28px;
+            line-height: 1.3;
+            letter-spacing: -0.01em;
+            background: linear-gradient(120deg, var(--brand-1), var(--brand-2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .lead {
+            margin: 0 0 28px;
+            max-width: 720px;
+            color: var(--text-2);
+            font-size: 14px;
+        }
+
+        .card {
+            margin-bottom: 18px;
+            padding: 22px 24px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: linear-gradient(180deg, var(--panel), var(--panel-2));
+            box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+        }
+
+        h2 {
+            margin: 0 0 14px;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .types {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 14px;
+            margin: 0;
+        }
+
+        .type {
+            padding: 14px 16px;
+            border: 1px solid var(--line-soft);
+            border-radius: 10px;
+            background: var(--code-bg);
+        }
+
+        .type b {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 13px;
+            letter-spacing: 0.04em;
+            color: var(--brand-2);
+        }
+
+        .type span {
+            display: block;
+            color: var(--text-2);
+            font-size: 13px;
+        }
+
+        .cmds {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .cmds li {
+            display: grid;
+            grid-template-columns: 92px 1fr;
+            gap: 14px;
+            padding: 11px 0;
+            border-top: 1px solid var(--line-soft);
+        }
+
+        .cmds li:first-child {
+            border-top: none;
+            padding-top: 0;
+        }
+
+        .cmds li:last-child {
+            padding-bottom: 0;
+        }
+
+        code {
+            font-family: "JetBrains Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+            font-size: 12.5px;
+            color: var(--code-text);
+        }
+
+        .cmds li > code {
+            align-self: start;
+            justify-self: start;
+            padding: 2px 8px;
+            border: 1px solid var(--line);
+            border-radius: 7px;
+            background: var(--code-bg);
+        }
+
+        .cmds p {
+            margin: 0;
+            color: var(--text-2);
+            font-size: 13px;
+        }
+
+        .cmds p code {
+            padding: 1px 5px;
+            border-radius: 5px;
+            background: var(--code-bg);
+        }
+
+        .note {
+            margin: 22px 0 0;
+            color: var(--text-3);
+            font-size: 12.5px;
+        }
+    </style>
 </head>
 <body>
-<h2>The Jarboot shell plugin UI view</h2>
-<div>插件分为agent和server两种</div>
-<p>agent类型的插件可用于扩充调试命令，例如当前插件就是agent类型的，扩充了部分shell命令</p>
-<p>server类型的插件可用于扩充jarboot server的能力，利用api中的service接口，实现自定逻辑、增加后端接口等</p>
-<p>每种类型的插件都可以实现个性化的插件界面（如当前的界面），在插件包里的resource/page下使用前端技术实现</p>
-<h3>当前扩展插件扩充了调试命令系统，新增了以下命令</h3>
-<p>
-    cat 查看文件内容，cat file；显示行数：cat -n file；查看前n行：cat -n file -h 10；查看后n行：cat -n file -t 10；
-    查看指定第10行：cat -n file -l 10；查看从第10行到第20行：cat -n file -l 10:20
-</p>
-<p>ls 查看文件夹、目录信息</p>
-<p>cd 切换工作目录，注意：会改变当前进程的user.dir系统属性，慎用！等同于sysprop user.dir xx目录</p>
-<p>pwd 获取当前路径</p>
-<p>sh 执行shell脚本，如sh xxx.sh、sh xxx.bat、sh echo Hello、sh ls</p>
-<!-- js脚本资源地址，对应page/index.js -->
-<script src="/jarboot/plugins/page/agent/shell-plugin/index.js"></script>
+<main class="page">
+    <p class="eyebrow">agent plugin</p>
+    <h1>Jarboot shell 插件</h1>
+    <p class="lead">插件分为 agent 和 server 两种。每种类型的插件都可以实现个性化的插件界面，在插件包里的 resource/page 下使用前端技术实现。</p>
+
+    <section class="card">
+        <h2>插件类型</h2>
+        <div class="types">
+            <div class="type">
+                <b>agent</b>
+                <span>用于扩充调试命令，例如当前插件就是 agent 类型，扩充了部分 shell 命令。</span>
+            </div>
+            <div class="type">
+                <b>server</b>
+                <span>用于扩充 Jarboot Server 的能力，利用 api 中的 service 接口，实现自定义逻辑、增加后端接口等。</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>当前扩展插件扩充了调试命令系统，新增了以下命令</h2>
+        <ul class="cmds">
+            <li>
+                <code>cat</code>
+                <p>查看文件内容：<code>cat file</code>；显示行数：<code>cat -n file</code>；查看前 n 行：<code>cat -n file -h 10</code>；查看后 n 行：<code>cat -n file -t 10</code>；查看指定第 10 行：<code>cat -n file -l 10</code>；查看第 10 行到第 20 行：<code>cat -n file -l 10:20</code>。</p>
+            </li>
+            <li>
+                <code>ls</code>
+                <p>查看文件夹、目录信息。</p>
+            </li>
+            <li>
+                <code>cd</code>
+                <p>切换工作目录。注意：会改变当前进程的 user.dir 系统属性，慎用，等同于 <code>sysprop user.dir xx目录</code>。</p>
+            </li>
+            <li>
+                <code>pwd</code>
+                <p>获取当前路径。</p>
+            </li>
+            <li>
+                <code>sh</code>
+                <p>执行 shell 脚本，如 <code>sh xxx.sh</code>、<code>sh xxx.bat</code>、<code>sh echo Hello</code>、<code>sh ls</code>。</p>
+            </li>
+        </ul>
+    </section>
+
+    <p class="note">页面主题跟随控制台：入口地址带 <code>?theme=dark</code> 或 <code>?theme=light</code>；未带参数时跟随系统配色。</p>
+</main>
+<script>
+    (function () {
+        var theme = new URLSearchParams(window.location.search).get('theme');
+        if (theme !== 'dark' && theme !== 'light') {
+            theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', theme);
+    })();
+</script>
+<script src="js/index.js"></script>
 </body>
 </html>

@@ -69,6 +69,10 @@
       <destName>plugins/agent/shell-plugin.jar</destName>
     </file>
     <file>
+      <source>../plugins/demo-server-plugin/target/demo-server-plugin.jar</source>
+      <destName>plugins/server/demo-server-plugin.jar</destName>
+    </file>
+    <file>
       <source>src/main/conf/cluster.conf</source>
       <destName>conf/cluster.conf</destName>
     </file>
