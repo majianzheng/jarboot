@@ -5,45 +5,47 @@ import io.github.majianzheng.jarboot.common.JarbootException;
 import io.github.majianzheng.jarboot.common.JarbootThreadFactory;
 import io.github.majianzheng.jarboot.common.utils.OSUtils;
 import io.github.majianzheng.jarboot.common.utils.StringUtils;
-import org.jline.reader.LineReader;
 
-import java.io.InputStream;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
-import java.util.HashMap;
-import java.util.Map;
+import java.io.PrintWriter;
+import java.nio.charset.Charset;
+import java.util.concurrent.TimeUnit;
 
 /**
- * 控制台终端
+ * 控制台终端：执行shell命令并回显输出（Windows: cmd /d，Linux: bash）
+ * 完成后通过随机标记判定，避免固定等待时机不准造成的乱串行
  * @author mazheng
  */
 @SuppressWarnings({"java:S106", "java:S2274", "java:S3776", "java:S1170"})
 public class InnerConsole {
     private static final InnerConsole CONSOLE = new InnerConsole();
+    private static final String DONE_PREFIX = "JB_DONE_";
+    private static final String DIR_PREFIX = "JB_DIR_";
+    /** 等待命令完成的最大时间(ms)，超时后认为命令可能在后台运行，不再阻塞 */
+    private static final long EXEC_TIMEOUT_MS = 600_000L;
     private Process process;
     private Thread readerThread;
     private Thread errorThread;
     private OutputStream outputStream;
     private volatile boolean running;
-    private LineReader lineReader;
     private volatile boolean getWorkDirRunning;
-    private String workDir;
-    private final String winEndFlag = ">";
+    private volatile String workDir;
+    private final Object monitor = new Object();
 
     public static InnerConsole getInstance() {
         return CONSOLE;
     }
 
-    public synchronized void init(LineReader lineReader) {
-        this.lineReader = lineReader;
+    public synchronized void init() {
         try {
-            String[] cmd = { "/bin/bash", "-l" };
+            String[] cmd = {"/bin/bash", "-l"};
             if (OSUtils.isWindows()) {
-                cmd = new String[]{"cmd"};
+                // /q 静默，/d 跳过AutoRun，保持shell稳定
+                cmd = new String[]{"cmd", "/d", "/q"};
             }
-            Map<String, String> env = new HashMap<>(System.getenv());
-            env.put("TERM", "xterm");
             process = new ProcessBuilder().command(cmd).start();
-
             outputStream = process.getOutputStream();
             readerThread = JarbootThreadFactory
                     .createThreadFactory("terminal-", true)
@@ -59,127 +61,153 @@ public class InnerConsole {
     }
 
     public boolean isAlive() {
-        return process.isAlive();
+        return null != process && process.isAlive();
     }
 
     public String getWordDir() {
         getWorkDirRunning = true;
         workDir = "";
-        String cmd = OSUtils.isWindows() ? "cd" : "pwd";
-        exec(cmd);
-        if (OSUtils.isWindows() && workDir.endsWith(winEndFlag)) {
-            workDir = workDir.substring(0, workDir.length() - 1);
-        }
-        return workDir;
+        exec(OSUtils.isWindows() ? "cd" : "pwd");
+        getWorkDirRunning = false;
+        return StringUtils.isEmpty(workDir) ? System.getProperty("user.dir") : workDir;
     }
 
     public synchronized void exec(String cmd) {
-        if (!process.isAlive()) {
+        if (null == process || !process.isAlive()) {
             return;
         }
-        if (!cmd.endsWith(StringUtils.LF)) {
-            cmd += StringUtils.LF;
+        if (StringUtils.isEmpty(cmd)) {
+            return;
         }
         if (running) {
-            final Character mask = OSUtils.isWindows() ? (char)0 : null;
-            String input = lineReader.readLine("Command is running cancel? Y/N: ", mask);
-            final String y = "Y";
-            final String yes = "yes";
-            if (input.equalsIgnoreCase(y) || input.equalsIgnoreCase(yes)) {
-                destroy();
-                init(lineReader);
-            } else {
-                return;
-            }
+            AnsiLog.println("Command is still running, will be interrupted...");
+            destroy();
+            init();
+        }
+        final String token = DONE_PREFIX + System.nanoTime() + "_" + Long.toHexString(System.nanoTime());
+        final String dirToken = DIR_PREFIX + token.substring(DONE_PREFIX.length());
+        StringBuilder sb = new StringBuilder();
+        if (OSUtils.isWindows()) {
+            sb.append(cmd).append("\r\n");
+            sb.append("echo ").append(dirToken).append(" %CD%\r\n");
+            sb.append("echo ").append(token).append(" %ERRORLEVEL%\r\n");
+        } else {
+            sb.append(cmd).append("\n");
+            sb.append("echo ").append(dirToken).append(" $PWD\n");
+            sb.append("echo ").append(token).append(" $?\n");
         }
         try {
             running = true;
-            outputStream.write(cmd.getBytes());
-            if (!OSUtils.isWindows()) {
-                outputStream.write("echo \"jarboot$>\"\n".getBytes());
-            }
+            Charset charset = OSUtils.isWindows() ? Charset.forName("GBK") : Charset.forName("UTF-8");
+            outputStream.write(sb.toString().getBytes(charset));
             outputStream.flush();
-            this.wait(5000);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
         } catch (Exception e) {
+            running = false;
             AnsiLog.error(e.getMessage(), e);
+            return;
+        }
+        // 等待完成标记或超时
+        synchronized (monitor) {
+            long deadline = System.currentTimeMillis() + EXEC_TIMEOUT_MS;
+            while (running && System.currentTimeMillis() < deadline) {
+                try {
+                    monitor.wait(500L);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        }
+        // 超时未完成：终止子进程，恢复正常交互
+        if (running) {
+            AnsiLog.println("Command timeout, terminal reset.");
+            destroy();
+            init();
         }
     }
 
     public synchronized void destroy() {
-        process.destroyForcibly();
+        if (null == process) {
+            return;
+        }
         try {
-            process.waitFor();
-            if (null != readerThread) {
-                readerThread.join();
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+            process.destroyForcibly();
+            process.waitFor(5, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            // ignore
         } finally {
-            AnsiLog.info("销毁终端");
+            process = null;
+        }
+        if (null != readerThread) {
+            try {
+                readerThread.join(2000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
         }
         readerThread = null;
         errorThread = null;
+        synchronized (monitor) {
+            running = false;
+            monitor.notifyAll();
+        }
     }
 
     private void runError() {
-        try (InputStream errorStream = process.getErrorStream()) {
-            int i = 0;
-            byte[] buffer = new byte[2048];
-            while ((i = errorStream.read(buffer)) != -1) {
-                String msg;
-                if (OSUtils.isWindows()) {
-                    msg = new String(buffer, 0, i, "GBK");
-                } else {
-                    msg = new String(buffer, 0, i);
+        Charset charset = OSUtils.isWindows() ? Charset.forName("GBK") : Charset.forName("UTF-8");
+        PrintWriter writer = new PrintWriter(System.out, true);
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(process.getErrorStream(), charset))) {
+            String line;
+            while (null != (line = reader.readLine())) {
+                if (line.contains(DIR_PREFIX) || line.contains(DONE_PREFIX)) {
+                    continue;
                 }
-                System.err.print(msg);
+                writer.println(line);
+                writer.flush();
             }
         } catch (Exception e) {
-            AnsiLog.error(e.getMessage(), e);
+            // ignore: process destroyed
         }
     }
+
     private void run() {
-        try (InputStream inputStream = process.getInputStream()) {
-            int i = 0;
-            byte[] buffer = new byte[2048];
-            while ((i = inputStream.read(buffer)) != -1) {
-                String msg;
-                if (OSUtils.isWindows()) {
-                    msg = new String(buffer, 0, i, "GBK");
-                    if (msg.endsWith(winEndFlag)) {
-                        System.out.println(msg);
-                        synchronized (this) {
-                            running = false;
-                            this.notifyAll();
-                        }
-                    } else {
-                        System.out.print(msg);
-                    }
-                } else {
-                    msg = new String(buffer, 0, i);
-                    int index = msg.indexOf("jarboot$>");
-                    if (index >= 0) {
-                        msg = msg.substring(0, index);
-                        if (index > 0) {
-                            System.out.print(msg);
-                        }
-                        synchronized (this) {
-                            running = false;
-                            this.notifyAll();
-                        }
-                    } else {
-                        System.out.print(msg);
-                    }
-                }
-                if (getWorkDirRunning && !running) {
-                    workDir = msg.trim();
+        Charset charset = OSUtils.isWindows() ? Charset.forName("GBK") : Charset.forName("UTF-8");
+        PrintWriter writer = new PrintWriter(System.out, true);
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(process.getInputStream(), charset))) {
+            String line;
+            while (null != (line = reader.readLine())) {
+                int dirIndex = line.indexOf(DIR_PREFIX);
+                if (dirIndex >= 0) {
+                    // 格式: <prompt>JB_DIR_<token> <working dir>
+                    String rest = line.substring(dirIndex + DIR_PREFIX.length()).trim();
+                    int p = rest.indexOf(' ');
+                    workDir = p > 0 ? rest.substring(p + 1).trim() : StringUtils.EMPTY;
                     getWorkDirRunning = false;
+                    continue;
+                }
+                if (line.contains(DONE_PREFIX)) {
+                    synchronized (monitor) {
+                        running = false;
+                        monitor.notifyAll();
+                    }
+                    continue;
+                }
+                if (null != writer) {
+                    writer.println(line);
+                    writer.flush();
+                } else {
+                    AnsiLog.println(line);
                 }
             }
         } catch (Exception e) {
-            AnsiLog.error(e.getMessage(), e);
+            // ignore: process destroyed
+        } finally {
+            synchronized (monitor) {
+                running = false;
+                monitor.notifyAll();
+            }
         }
     }
 }

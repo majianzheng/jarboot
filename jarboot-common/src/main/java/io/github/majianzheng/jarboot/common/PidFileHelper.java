@@ -123,5 +123,13 @@ public class PidFileHelper {
         return StringUtils.EMPTY;
     }
 
+    public static void deleteServerPidFile() {
+        FileUtils.deleteQuietly(CacheDirHelper.getServerPidFile());
+    }
+
+    public static void deleteDaemonPidFile() {
+        FileUtils.deleteQuietly(CacheDirHelper.getDaemonPidFile());
+    }
+
     private PidFileHelper() {}
 }

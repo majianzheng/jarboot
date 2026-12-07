@@ -1,57 +1,15 @@
 @echo off
-
-if not exist "%JAVA_HOME%\bin\java.exe" echo Please set the JAVA_HOME variable in your environment, We need java(x64)! jdk8 or later is better! & EXIT /B 1
-
-setlocal enabledelayedexpansion
+setlocal
 chcp 65001 >nul
-set JARBOOT_HOME=%~dp0
-set JARBOOT_HOME=%JARBOOT_HOME:~0,-13%
+if not exist "%JAVA_HOME%\bin\java.exe" echo Please set the JAVA_HOME variable in your environment, We need java(x64)! jdk8 or later is better! & exit /b 1
 set "JAVA=%JAVA_HOME%\bin\java.exe"
-
+for %%i in ("%~dp0..\..") do set "JARBOOT_HOME=%%~fi"
 pushd "%JARBOOT_HOME%"
+if not exist ".cache" mkdir ".cache"
 
-:init
-@REM Decide how to startup depending on the version of windows
+set "VM_OPTS=-Xms50m -Xmx100m -XX:+UseG1GC -XX:MaxGCPauseMillis=5000 -Dfile.encoding=UTF-8 -Djava.io.tmpdir=.cache"
 
-@REM -- Win98ME
-if NOT "%OS%"=="Windows_NT" goto Win9xArg
-
-@REM set local scope for the variables with windows NT shell
-if "%OS%"=="Windows_NT" @setlocal
-
-@REM -- 4NT shell
-if "%eval[2+2]" == "4" goto 4NTArgs
-
-@REM -- Regular WinNT shell
-set CMD_LINE_ARGS=%*
-goto endInit
-
-@REM The 4NT Shell from jp software
-:4NTArgs
-set CMD_LINE_ARGS=%$
-goto endInit
-
-:Win9xArg
-@REM Slurp the command line arguments.  This loop allows for an unlimited number
-@REM of arguments (up to the command line limit, anyway).
-set CMD_LINE_ARGS=
-:Win9xApp
-if %1a==a goto endInit
-set CMD_LINE_ARGS=%CMD_LINE_ARGS% %1
-shift
-goto Win9xApp
-
-:endInit
-
-if not exist ".cache" (
-  mkdir ".cache"
-)
-
-set CLASS_PATH=components\jarboot-tools.jar
-set "VM_OPT=-Xms50m -Xmx100m -XX:+UseG1GC -XX:MaxGCPauseMillis=5000 -Dfile.encoding=UTF-8 -Djava.io.tmpdir=.cache"
-
-set COMMAND="%JAVA%" %VM_OPT% -jar "%CLASS_PATH%" %CMD_LINE_ARGS%
-
-rem start jarboot command
-%COMMAND%
+"%JAVA%" %VM_OPTS% -cp "components\jarboot-tools.jar" io.github.majianzheng.jarboot.tools.shell.JarbootShell %*
+set "EXIT_CODE=%ERRORLEVEL%"
 popd
+exit /b %EXIT_CODE%

@@ -1,16 +1,16 @@
 @echo off
-
-if not exist "%JAVA_HOME%\bin\jps.exe" echo Please set the JAVA_HOME variable in your environment, We need java(x64)! jdk8 or later is better! & EXIT /B 1
-
 setlocal
+chcp 65001 >nul
+if not exist "%JAVA_HOME%\bin\java.exe" echo Please set the JAVA_HOME variable in your environment, We need java(x64)! jdk8 or later is better! & exit /b 1
+set "JAVA=%JAVA_HOME%\bin\java.exe"
+for %%i in ("%~dp0..\..") do set "JARBOOT_HOME=%%~fi"
+pushd "%JARBOOT_HOME%"
+if not exist ".cache" mkdir ".cache"
 
-set "PATH=%JAVA_HOME%\bin;%PATH%"
+set "VM_OPTS=-Xms50m -Xmx100m -XX:+UseG1GC -XX:MaxGCPauseMillis=5000 -Dfile.encoding=UTF-8 -Djava.io.tmpdir=.cache"
 
-for /f "tokens=1" %%i in ('jps -m ^| find "jarboot.daemon"') do ( taskkill /F /PID %%i )
-
-echo killing jarboot server
-
-for /f "tokens=1" %%i in ('jps -m ^| find "jarboot.jarboot"') do ( taskkill /F /PID %%i )
-
-echo Done!
-pause
+rem shutdown-all：终止daemon与server（含进程树），与shutdown.cmd行为一致
+"%JAVA%" %VM_OPTS% -cp "components\jarboot-tools.jar" io.github.majianzheng.jarboot.tools.shell.Shutdown %*
+set "EXIT_CODE=%ERRORLEVEL%"
+popd
+exit /b %EXIT_CODE%

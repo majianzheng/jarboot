@@ -45,6 +45,13 @@
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 		<java.version>17</java.version>
+		<!--
+			Lombok 版本。Spring Boot 2.7.x 管理的 1.18.30 最高仅支持 JDK 21，在 JDK 23+ 上注解处理器会失效，
+			导致 @Data/@Slf4j 等生成的 getter/setter/log 缺失而编译失败。
+			1.18.40+ 支持 JDK 25，且可在 JDK 17 上运行，保证 JDK 17 及以上版本均可构建。
+			注意：仅声明此属性无法覆盖以 import 方式导入的 BOM，需同时在 dependencyManagement 中显式声明。
+		-->
+		<lombok.version>1.18.48</lombok.version>
 		<sonar.java.coveragePlugin>jacoco</sonar.java.coveragePlugin>
 		<!-- Exclude all generated code -->
 		<sonar.jacoco.itReportPath>${project.basedir}/../test/target/jacoco-it.exec</sonar.jacoco.itReportPath>
@@ -61,7 +68,6 @@
 		<groovy.version>2.4.21</groovy.version>
 		<rsyntaxtextarea.version>3.3.1</rsyntaxtextarea.version>
 		<commons-logging.version>1.2</commons-logging.version>
-		<jline.version>3.25.1</jline.version>
 		<jansi.version>2.4.1</jansi.version>
 		<progressbar.version>0.10.0</progressbar.version>
 		<juniversalchardet.version>1.0.3</juniversalchardet.version>
@@ -106,6 +112,16 @@
 			</dependency>
 
 			<!-- Internal libs -->
+			<!--
+				显式管理 Lombok 版本。spring-boot-dependencies 以 import 方式导入，
+				其内部的 lombok.version 属性在导入时已定值，仅靠 <properties> 无法覆盖，
+				因此必须在此处直接声明（本项目的声明优先于导入的 BOM）。
+			-->
+			<dependency>
+				<groupId>org.projectlombok</groupId>
+				<artifactId>lombok</artifactId>
+				<version>${lombok.version}</version>
+			</dependency>
 			<dependency>
 				<groupId>${project.groupId}</groupId>
 				<artifactId>jarboot-common</artifactId>
@@ -226,11 +242,6 @@
 				<version>${rsyntaxtextarea.version}</version>
 			</dependency>
 			<dependency>
-				<groupId>org.jline</groupId>
-				<artifactId>jline</artifactId>
-				<version>${jline.version}</version>
-			</dependency>
-			<dependency>
 				<groupId>org.fusesource.jansi</groupId>
 				<artifactId>jansi</artifactId>
 				<version>${jansi.version}</version>
@@ -295,9 +306,25 @@
 					<artifactId>maven-compiler-plugin</artifactId>
 					<version>${maven-compiler-version}</version>
 					<configuration>
-						<source>${java.version}</source>
-						<target>${java.version}</target>
+						<!--
+							使用 release 而非 source/target：保证无论用哪个版本的 JDK 构建，
+							都严格按 Java 17 的 API 与字节码生成，且不会误用到高版本 JDK 才有的 API。
+						-->
+						<release>${java.version}</release>
 						<encoding>UTF-8</encoding>
+						<!--
+							显式声明注解处理器。JDK 23+ 起 javac 不再自动启用 classpath 上发现的注解处理器
+							（JDK-8306819），若不显式声明，Lombok 在新版 JDK 上会静默失效，
+							导致 @Data/@Slf4j 等生成的 getter/setter/log 缺失而编译失败。
+							显式声明后行为在 JDK 17 及以上各版本保持一致。
+						-->
+						<annotationProcessorPaths>
+							<path>
+								<groupId>org.projectlombok</groupId>
+								<artifactId>lombok</artifactId>
+								<version>${lombok.version}</version>
+							</path>
+						</annotationProcessorPaths>
 					</configuration>
 				</plugin>
 				<plugin>
@@ -450,9 +477,17 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
 				<configuration>
-					<source>${java.version}</source>
-					<target>${java.version}</target>
+					<!-- 同上：release 保证构建产物与构建所用 JDK 版本无关，统一面向 Java 17 -->
+					<release>${java.version}</release>
 					<encoding>UTF-8</encoding>
+					<!-- 同上：显式声明注解处理器，保证 JDK 23+ 上 Lombok 不静默失效 -->
+					<annotationProcessorPaths>
+						<path>
+							<groupId>org.projectlombok</groupId>
+							<artifactId>lombok</artifactId>
+							<version>${lombok.version}</version>
+						</path>
+					</annotationProcessorPaths>
 				</configuration>
 			</plugin>
 			<plugin>

@@ -9,35 +9,43 @@ import io.github.majianzheng.jarboot.api.event.TaskLifecycleEvent;
 import io.github.majianzheng.jarboot.api.pojo.ServiceInstance;
 import io.github.majianzheng.jarboot.common.utils.StringUtils;
 import io.github.majianzheng.jarboot.text.util.RenderUtil;
+import io.github.majianzheng.jarboot.tools.client.ClientCommandBuilder;
+import io.github.majianzheng.jarboot.tools.client.help.CliChoices;
+import io.github.majianzheng.jarboot.tools.client.help.CliExamples;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
- * list command
+ * 服务生命周期命令
  * @author majianzheng
  */
 @Name("service")
-@Summary("service operation. ig. service start demo-service")
-@Description("Usage:\n" +
-        "-a [flag, all service]\n" +
-        "arg1 [action start,stop,status or restart]\n" +
-        "arg2 [service name, use ',' split if multi service, cluster host can use '@' set host]\n" +
-        "Example:\n" +
-        "  service start demo-server@192.168.1.100:9899,test-server@192.168.1.101:9899,other\n" +
-        "  service stop demo-service\n" +
-        "  service status demo-service\n" +
-        "  service -a stop\n" +
-        "  service -a start\n" +
-        "  service restart demo-service\n")
+@Summary("启动、停止、重启服务，或查看服务状态")
+@Description("对 Jarboot 管理的服务执行生命周期操作。启动/停止/重启会等待各服务达到目标状态后返回，"
+        + "超过等待时间仍未达到则以失败结束。status 直接输出服务的当前状态。")
+@CliExamples({
+        "service status",
+        "service start demo-service",
+        "service stop demo-service",
+        "service restart demo-service",
+        "service start demo-a,demo-b",
+        "service -a stop",
+        "service status --json"
+})
 public class ServiceCommand extends AbstractClientCommand implements Subscriber<TaskLifecycleEvent> {
     private static final String ACTION_START = "start";
     private static final String ACTION_STOP = "stop";
     private static final String ACTION_RESTART = "restart";
     private static final String ACTION_STATUS = "status";
+    /** action 的全部合法取值 */
+    private static final List<String> ACTIONS = Arrays.asList(ACTION_START, ACTION_STOP, ACTION_RESTART, ACTION_STATUS);
+    /** 等待服务达到目标状态的时间（秒） */
+    private static final long WAIT_SECONDS = 30;
 
     private String action;
     private List<String> serviceNames;
@@ -45,26 +53,39 @@ public class ServiceCommand extends AbstractClientCommand implements Subscriber<
     private CountDownLatch latch;
 
     @Argument(argName = "action", index = 0)
-    @Description("action, input start stop restart or get.")
+    @CliChoices({ACTION_START, ACTION_STOP, ACTION_RESTART, ACTION_STATUS})
+    @Description("要执行的操作：start 启动，stop 停止，restart 重启，status 查看状态")
     public void setAction(String action) {
-        this.action = action;
+        // @CliChoices 是帮助中对外承诺的约束，在此真正校验，保证承诺与行为一致
+        if (null != action && !ACTIONS.contains(action.trim())) {
+            throw new ClientCommandBuilder.UsageException(
+                    "service 的参数 action 只能是 " + String.join(" | ", ACTIONS) + "，实际为：" + action, "service");
+        }
+        this.action = action.trim();
     }
 
     @Argument(argName = "name", index = 1, required = false)
-    @Description("service names")
+    @Description("服务名，多个用英文逗号分隔。集群模式下可在名字后用 @ 指定主机，如 demo@10.0.0.1:9899。"
+            + "使用 -a 或 action 为 status 时可省略")
     public void setServiceNames(String serviceNames) {
-        this.serviceNames = Arrays.asList(serviceNames.split(","));
+        this.serviceNames = Arrays.stream(serviceNames.split(",")).map(String::trim).collect(Collectors.toList());
     }
+
     @Option(longName = "all", shortName = "a", flag = true)
-    @Description("all service")
+    @Description("作用于全部服务，此时无需指定服务名")
     public void setAll(Boolean all) {
         this.all = all;
     }
+
     @Override
     public void run() {
-        List<ServiceInstance> service = getServiceList();
+        final List<ServiceInstance> service = getServiceList();
         if (null == service || service.isEmpty()) {
-            printHelp();
+            // 指定了服务名却一个都没匹配到：对调用方而言这是失败，而不是"需要看帮助"
+            throw failed("未找到匹配的服务：" + String.join(",", serviceNames));
+        }
+        if (ACTION_STATUS.equals(action)) {
+            echoServices();
             return;
         }
         client.registerSubscriber(this);
@@ -81,22 +102,18 @@ public class ServiceCommand extends AbstractClientCommand implements Subscriber<
                 case ACTION_RESTART:
                     client.restartService(service);
                     break;
-                case ACTION_STATUS:
-                    echoServices();
-                    break;
                 default:
-                    printHelp();
-                    return;
+                    // @CliChoices 已在参数解析阶段校验，此处仅为防御
+                    throw new ClientCommandBuilder.UsageException(
+                            "action 只能是 start、stop、restart 或 status，实际为：" + action, "service");
             }
-            final long timeout = 30;
-            if (latch.await(timeout, java.util.concurrent.TimeUnit.SECONDS)) {
-                println(tips + " success.");
-            } else {
-                println(tips + " timeout.");
+            if (!latch.await(WAIT_SECONDS, TimeUnit.SECONDS)) {
+                throw failed(tips + " 在 " + WAIT_SECONDS + " 秒内未达到目标状态（超时）");
             }
+            println(tips + " success.");
         } catch (InterruptedException e) {
-            println(tips + " interrupted.");
             Thread.currentThread().interrupt();
+            throw failed(tips + " 被中断");
         } finally {
             client.deregisterSubscriber(this);
         }
@@ -137,21 +154,34 @@ public class ServiceCommand extends AbstractClientCommand implements Subscriber<
     }
 
     private void echoServices() {
-        List<ServiceInstance> list = this.client.getServiceGroup();
-        List<String> header = Arrays.asList("SID", "NAME", "GROUP", "STATUS", "HOST");
-        List<List<String>> rows = new ArrayList<>();
-        wrapperRows(list, rows);
-        String out = RenderUtil.renderTable(header, rows, terminal.getWidth(), null);
-        println(out);
+        final List<ServiceInstance> matched = new ArrayList<>();
+        wrapperList(this.client.getServiceGroup(), matched);
+        final List<List<String>> rows = new ArrayList<>(matched.size());
+        matched.forEach(service -> rows.add(Arrays.asList(
+                StringUtils.isEmpty(service.getSid()) ? "-" : service.getSid(),
+                service.getName(),
+                withDefault(service.getGroup()),
+                withDefault(service.getStatus()),
+                withDefault(service.getHost()))));
+        println(RenderUtil.renderTable(HEADER, rows, tableWidth(), null));
     }
 
     private List<ServiceInstance> getServiceList() {
         if (Boolean.TRUE.equals(all)) {
+            final List<ServiceInstance> services = new ArrayList<>();
             this.serviceNames = new ArrayList<>();
-            List<ServiceInstance> list = this.client.getServiceGroup();
-            List<ServiceInstance> services = new ArrayList<>();
-            wrapperList(list, services);
+            wrapperList(this.client.getServiceGroup(), services);
             return services;
+        }
+        if (null == serviceNames || serviceNames.isEmpty()) {
+            if (ACTION_STATUS.equals(action)) {
+                // status 未指定服务名：查看全部
+                final List<ServiceInstance> services = new ArrayList<>();
+                this.serviceNames = new ArrayList<>();
+                wrapperList(this.client.getServiceGroup(), services);
+                return services;
+            }
+            throw new ClientCommandBuilder.UsageException("请指定服务名，或使用 -a 作用于全部服务", "service");
         }
         return serviceNames.stream().map(name -> {
             ServiceInstance instance = new ServiceInstance();
@@ -167,55 +197,19 @@ public class ServiceCommand extends AbstractClientCommand implements Subscriber<
         }).collect(Collectors.toList());
     }
 
+    /** 递归收集叶子节点（即具体服务），并同步记录服务名 */
     private void wrapperList(List<ServiceInstance> list, List<ServiceInstance> rows) {
         list.forEach(service -> {
             if (CommonConst.NODE_ROOT == service.getNodeType() || CommonConst.NODE_GROUP == service.getNodeType()) {
                 wrapperList(service.getChildren(), rows);
             } else {
-                serviceNames.add(service.getName());
+                if (null != serviceNames) {
+                    serviceNames.add(service.getName());
+                }
                 rows.add(service);
             }
         });
     }
 
-    private void wrapperRows(List<ServiceInstance> list, List<List<String>> rows) {
-        list.forEach(service -> {
-            if (CommonConst.NODE_ROOT == service.getNodeType() || CommonConst.NODE_GROUP == service.getNodeType()) {
-                wrapperRows(service.getChildren(), rows);
-            } else {
-                if (matchService(service)) {
-                    return;
-                }
-                String host = service.getHost();
-                if (StringUtils.isNotEmpty(service.getHostName())) {
-                    host = String.format("%s(%s)", service.getHostName(), service.getHost());
-                }
-                rows.add(Arrays.asList(
-                        service.getSid(),
-                        service.getName(),
-                        withDefault(service.getGroup()),
-                        withDefault(service.getStatus()),
-                        withDefault(host)));
-                latch.countDown();
-            }
-        });
-    }
-
-    private boolean matchService(ServiceInstance service) {
-        for (String serviceName : serviceNames) {
-            int index = serviceName.indexOf("@");
-            if (clusterMode && index > 0) {
-                String host = serviceName.substring(index + 1).trim();
-                serviceName = serviceName.substring(0, index);
-                if (host.equals(service.getHost()) && serviceName.equals(service.getName())) {
-                    return false;
-                }
-            } else {
-                if (serviceName.equals(service.getName())) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
+    private static final List<String> HEADER = Arrays.asList("SID", "NAME", "GROUP", "STATUS", "HOST");
 }

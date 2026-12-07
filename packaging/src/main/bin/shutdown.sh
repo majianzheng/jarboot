@@ -48,8 +48,8 @@ cd "${JARBOOT_HOME}"
 if [ ! -d "${JARBOOT_HOME}/.cache" ]; then
   mkdir -p "${JARBOOT_HOME}/.cache"
 fi
-TOOL_JAR="components/jarboot-tools.jar io.github.majianzheng.jarboot.tools.shell.Shutdown"
-DAEMON_VM="-Xms50m -Xmx100m -XX:+UseG1GC -XX:MaxGCPauseMillis=5000 -Djava.io.tmpdir=.cache"
+TOOL_JAR="components/jarboot-tools.jar"
+DAEMON_VM="-Xms50m -Xmx100m -XX:+UseG1GC -XX:MaxGCPauseMillis=5000 -Dfile.encoding=UTF-8 -Djava.io.tmpdir=.cache"
 
-$JAVA $DAEMON_VM -cp ${TOOL_JAR} jarboot.shutdown
+$JAVA $DAEMON_VM -cp ${TOOL_JAR} io.github.majianzheng.jarboot.tools.shell.Shutdown
 echo "Done."

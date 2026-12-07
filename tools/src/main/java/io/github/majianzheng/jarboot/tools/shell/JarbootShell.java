@@ -8,8 +8,10 @@ import io.github.majianzheng.jarboot.tools.common.Utils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 
+import java.io.BufferedReader;
 import java.io.File;
-import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.Charset;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
@@ -235,10 +237,13 @@ public class JarbootShell {
                     AnsiLog.info("Sync execute command waiting command exit.");
                     printHomePage();
                 }
-                InputStream inputStream = process.getInputStream();
-                int b = -1;
-                while (-1 != (b = inputStream.read())) {
-                    AnsiLog.write(b);
+                // 逐行读取输出，避免多字节字符被分块截断导致乱码
+                Charset charset = OSUtils.isWindows() ? Charset.forName("GBK") : Charset.forName("UTF-8");
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), charset))) {
+                    String line;
+                    while (null != (line = reader.readLine())) {
+                        AnsiLog.println(line);
+                    }
                 }
                 int code = process.waitFor();
                 AnsiLog.info("exit code: {}", code);
@@ -253,6 +258,7 @@ public class JarbootShell {
             log.error(e.getMessage(), e);
             AnsiLog.error(AnsiLog.red("{}"), e.getMessage());
         } finally {
+            // 上一步的finally会清理cmd文件，退出钩子也已清理，这里兜底
             FileUtils.deleteQuietly(getCmdFile());
             AnsiLog.info("Start process finished.");
         }
@@ -278,10 +284,9 @@ public class JarbootShell {
             sb.append(String.join(StringUtils.SPACE, getCmdStrings())).append(StringUtils.LINE_BREAK);
             File cmdFile = getCmdFile();
             FileUtils.writeStringToFile(cmdFile, sb.toString(), OSUtils.isWindows() ? "GBK" : "UTF-8");
-            if (!cmdFile.setExecutable(true)) {
-                AnsiLog.error("set executable failed.");
-            }
-            List<String> cmd = OSUtils.isWindows() ? Collections.singletonList(cmdFile.getAbsolutePath()) : Arrays.asList("bash", cmdFile.getAbsolutePath());
+            List<String> cmd = OSUtils.isWindows() ?
+                    Arrays.asList("cmd", "/d", "/c", cmdFile.getAbsolutePath()) :
+                    Arrays.asList("bash", cmdFile.getAbsolutePath());
             return new ProcessBuilder()
                     .directory(cmdFile.getParentFile())
                     .command(cmd)

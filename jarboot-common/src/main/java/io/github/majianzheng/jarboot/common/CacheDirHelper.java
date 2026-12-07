@@ -156,6 +156,43 @@ public class CacheDirHelper {
         return FileUtils.getFile(getJarbootHome(), CACHE_DIR, "daemon.pid");
     }
 
+    /**
+     * 获取停止标志文件：守护进程检测到该文件后退出且不再拉起服务
+     * @return 停止标志文件
+     */
+    public static File getShutdownFlagFile() {
+        return FileUtils.getFile(getJarbootHome(), CACHE_DIR, "shutdown.flag");
+    }
+
+    /**
+     * 创建停止标志文件
+     */
+    public static void createShutdownFlag() {
+        File flag = getShutdownFlagFile();
+        try {
+            if (!flag.exists()) {
+                FileUtils.touch(flag);
+            }
+        } catch (Exception e) {
+            AnsiLog.error(e);
+        }
+    }
+
+    /**
+     * 清除停止标志文件
+     */
+    public static void clearShutdownFlag() {
+        FileUtils.deleteQuietly(getShutdownFlagFile());
+    }
+
+    /**
+     * 是否存在停止标志
+     * @return true 已请求停止
+     */
+    public static boolean hasShutdownFlag() {
+        return getShutdownFlagFile().exists();
+    }
+
     public static void clean() {
         File cacheDir = FileUtils.getFile(getJarbootHome(), CACHE_DIR);
         File[] allFiles = cacheDir.listFiles();
@@ -196,9 +233,9 @@ public class CacheDirHelper {
             } else if (name.startsWith("tomcat.")) {
                 FileUtils.deleteQuietly(file);
             } else if (name.startsWith("jlinenative-")) {
-                FileUtils.deleteQuietly(file);
+                // JLine 运行库目录，删除会导致每次启动重新解压，保留
             } else if (name.startsWith("jansi-")) {
-                FileUtils.deleteQuietly(file);
+                // Jansi 运行库目录，保留
             } else {
                 cleanOldFile(file, timeBefore, 0);
             }

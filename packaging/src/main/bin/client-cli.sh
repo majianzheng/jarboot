@@ -38,9 +38,6 @@ if [ -z "$JAVA_HOME" ]; then
   fi
 fi
 
-export SERVER="jarboot-server"
-CUR_DIR=`pwd`
-export JAVA_HOME
 export JAVA="$JAVA_HOME/bin/java"
 export JARBOOT_HOME=$(cd `dirname $0`/../; pwd)
 
@@ -49,8 +46,7 @@ if [ ! -d "${JARBOOT_HOME}/.cache" ]; then
   mkdir -p "${JARBOOT_HOME}/.cache"
 fi
 
-TOOL_JAR="components/jarboot-tools.jar io.github.majianzheng.jarboot.tools.client.JarbootClientCli"
-DAEMON_VM="-Xms50m -Xmx100m -XX:+UseG1GC -XX:MaxGCPauseMillis=5000 -Djava.io.tmpdir=.cache"
+DAEMON_VM="-Xms50m -Xmx100m -XX:+UseG1GC -XX:MaxGCPauseMillis=5000 -Dfile.encoding=UTF-8 -Djava.io.tmpdir=.cache"
 
-$JAVA $DAEMON_VM -cp ${TOOL_JAR} "$@"
+$JAVA $DAEMON_VM -cp "components/jarboot-tools.jar" io.github.majianzheng.jarboot.tools.client.JarbootClientCli "$@"
 echo "Bye."

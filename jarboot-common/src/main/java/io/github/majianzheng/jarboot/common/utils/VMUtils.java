@@ -109,6 +109,68 @@ public class VMUtils {
         return null != listVM;
     }
 
+    /**
+     * 判断指定PID的进程是否存活（不依赖Attach API，支持JDK9+及JDK8）
+     * @param pid 进程PID
+     * @return true 存活
+     */
+    public static boolean isAlive(String pid) {
+        if (StringUtils.isEmpty(pid)) {
+            return false;
+        }
+        try {
+            return ProcessHandle.of(Long.parseLong(pid.trim())).map(ProcessHandle::isAlive).orElse(false);
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    /**
+     * 根据命令行关键字查找进程PID（不依赖Attach API）
+     * @param keyword 命令行关键字
+     * @return 进程PID，未找到返回null
+     */
+    public static String findPidByCommand(String keyword) {
+        if (StringUtils.isEmpty(keyword)) {
+            return null;
+        }
+        try {
+            return ProcessHandle.allProcesses()
+                    .filter(p -> p.isAlive() && p.info().commandLine().orElse(StringUtils.EMPTY).contains(keyword))
+                    .map(p -> String.valueOf(p.pid()))
+                    .findFirst()
+                    .orElse(null);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * 通过命令行关键字终止进程（尽量不误杀：关键字需唯一）
+     * @param keyword 命令行关键字
+     * @param force 是否强制终止
+     * @return 是否有进程被终止
+     */
+    public static boolean killByCommand(String keyword, boolean force) {
+        if (StringUtils.isEmpty(keyword)) {
+            return false;
+        }
+        try {
+            ProcessHandle.allProcesses()
+                    .filter(p -> p.isAlive() && p.info().commandLine().orElse(StringUtils.EMPTY).contains(keyword))
+                    .forEach(p -> {
+                        if (force) {
+                            p.destroyForcibly();
+                        } else {
+                            p.destroy();
+                        }
+                    });
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     @SuppressWarnings("java:S2095")
     private void init() {
         final String vmClassName = "com.sun.tools.attach.VirtualMachine";

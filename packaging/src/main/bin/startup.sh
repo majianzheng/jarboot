@@ -38,20 +38,21 @@ if [ -z "$JAVA_HOME" ]; then
   fi
 fi
 
-export SERVER="jarboot-server"
-CUR_DIR=`pwd`
-export JAVA_HOME
 export JAVA="$JAVA_HOME/bin/java"
 export JARBOOT_HOME=$(cd `dirname $0`/../; pwd)
 
 cd "${JARBOOT_HOME}"
+if [ ! -d "${JARBOOT_HOME}/.cache" ]; then
+  mkdir -p "${JARBOOT_HOME}/.cache"
+fi
+if [ ! -d "${JARBOOT_HOME}/logs" ]; then
+  mkdir -p "${JARBOOT_HOME}/logs"
+fi
+
 #===========================================================================================
 # JVM Configuration
 #===========================================================================================
-JAVA_OPT="${JAVA_OPT} -Xms512m -Xmx1g -XX:+UseG1GC -XX:MaxGCPauseMillis=5000"
-JAVA_OPT="${JAVA_OPT} -XX:-OmitStackTraceInFastThrow -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=logs/java_heapdump.hprof"
-JAVA_OPT="${JAVA_OPT} -XX:-UseLargePages"
-
+JAVA_OPT="-Xms512m -Xmx1g -XX:+UseG1GC -XX:MaxGCPauseMillis=5000 -XX:-OmitStackTraceInFastThrow"
 JAVA_MAJOR_VERSION=$($JAVA -version 2>&1 | sed -E -n 's/.* version "([0-9]*).*$/\1/p')
 if [ "$JAVA_MAJOR_VERSION" -ge "9" ] ; then
   JAVA_OPT="${JAVA_OPT} -Xlog:gc*:file=logs/jarboot_gc.log:time,tags:filecount=10,filesize=102400"
@@ -61,27 +62,17 @@ else
 fi
 JAVA_OPT="${JAVA_OPT} -Djdk.attach.allowAttachSelf=true -Dloader.path=components/lib,plugins/server -Dfile.encoding=UTF-8 -Djava.io.tmpdir=.cache"
 
-JAR_FILE=components/${SERVER}.jar
-
-JAVA_OPT="${JAVA_OPT} -jar ${JAR_FILE}"
-
-if [ ! -d "${JARBOOT_HOME}/logs" ]; then
-  mkdir "${JARBOOT_HOME}/logs"
-fi
-if [ ! -d "${JARBOOT_HOME}/.cache" ]; then
-  mkdir -p "${JARBOOT_HOME}/.cache"
-fi
+JAR_FILE=components/jarboot-server.jar
 
 echo "jarboot will start......"
 
-# start
-$JAVA ${JAVA_OPT} jarboot.jarboot >/dev/null &
-echo "jarboot is started，you can check the ${JARBOOT_HOME}/logs/jarboot.log"
-echo "Starting jarboot server daemon..."
-TOOL_JAR="components/jarboot-tools.jar io.github.majianzheng.jarboot.tools.daemon.ServerDaemon"
-DAEMON_VM="-Xms50m -Xmx100m -XX:+UseG1GC -XX:MaxGCPauseMillis=5000 -Djava.io.tmpdir=.cache"
-$JAVA $DAEMON_VM -cp ${TOOL_JAR} jarboot.daemon >/dev/null &
+# start server
+${JAVA} ${JAVA_OPT} -jar ${JAR_FILE} jarboot.jarboot >/dev/null 2>&1 &
+echo "jarboot server is started, you can check the ${JARBOOT_HOME}/logs/jarboot.log"
 
-echo "daemon started."
+# start daemon
+DAEMON_VM="-Xms50m -Xmx100m -XX:+UseG1GC -XX:MaxGCPauseMillis=5000 -Dfile.encoding=UTF-8 -Djava.io.tmpdir=.cache"
+${JAVA} ${DAEMON_VM} -cp "components/jarboot-tools.jar" io.github.majianzheng.jarboot.tools.daemon.ServerDaemon >>"${JARBOOT_HOME}/logs/daemon.log" 2>&1 &
+echo "jarboot daemon started."
 
 echo "Jarboot start success!"

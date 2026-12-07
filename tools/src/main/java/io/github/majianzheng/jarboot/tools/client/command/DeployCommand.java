@@ -8,8 +8,7 @@ import io.github.majianzheng.jarboot.common.pojo.UploadFileParam;
 import io.github.majianzheng.jarboot.common.utils.JsonUtils;
 import io.github.majianzheng.jarboot.common.utils.StringUtils;
 import io.github.majianzheng.jarboot.tools.client.InnerConsole;
-import me.tongfei.progressbar.ProgressBar;
-import me.tongfei.progressbar.ProgressBarBuilder;
+import io.github.majianzheng.jarboot.tools.client.help.CliExamples;
 import org.apache.commons.io.FileUtils;
 import org.apache.tomcat.websocket.WsWebSocketContainer;
 
@@ -20,7 +19,6 @@ import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
-import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.locks.ReentrantLock;
@@ -30,17 +28,15 @@ import java.util.concurrent.locks.ReentrantLock;
  * @author majianzheng
  */
 @Name("deploy")
-@Summary("Display deploy command. ig. info")
-@Description("Usage:\n" +
-        "-s [service name]\n" +
-        "-h [cluster host only cluster mode]\n" +
-        "-a [flag, auto stop service before deploy and start after deploy]\n" +
-        "-d [remote service directory to upload, upload to service root directory if not set]\n" +
-        "Example:\n" +
-        "  deploy -s demo-service ./demo-service.jar\n" +
-        "  deploy -h 127.0.0.1:9899 -s demo-service -a ./demo-service.jar\n" +
-        "  deploy -s demo-server -d file_dir ./file_dir  (file_dir list file will upload to file_dir in service dir)\n" +
-        "  deploy -s demo-server ./file_dir (file_dir list file will upload to service root dir)\n")
+@Summary("把本地文件或目录上传部署到指定服务的目录")
+@Description("通过 WebSocket 上传到服务端工作空间下该服务的目录。部署不会自动重启服务；"
+        + "需要上传后生效时加 -a，会在上传前停止服务、上传完成后重新启动。"
+        + "注意：服务正在运行时上传的文件可能被占用，建议配合 -a 使用。")
+@CliExamples({
+        "deploy -s demo-service ./demo-service.jar",
+        "deploy -s demo-service -a ./demo-service.jar",
+        "deploy -s demo-service -d lib ./lib"
+})
 @ClientEndpoint
 public class DeployCommand extends AbstractClientCommand {
     private static final int SEND_COUNT_ONCE = 2000;
@@ -52,7 +48,7 @@ public class DeployCommand extends AbstractClientCommand {
     private long totalSize = 0;
     private volatile long uploadSize = 0;
     private volatile boolean cancel = false;
-    private ProgressBar bar;
+    private UploadProgressBar bar;
     private CountDownLatch latch;
     private boolean autoRestart;
     private String userDir;
@@ -61,28 +57,28 @@ public class DeployCommand extends AbstractClientCommand {
     private final ReentrantLock connLock = new ReentrantLock();
 
     @Option(shortName = "h", longName = "host")
-    @Description("Cluster host")
+    @Description("目标服务所在的主机，仅集群模式下需要，如 10.0.0.1:9899")
     public void setHost(String host) {
         this.host = host;
     }
-    @Option(shortName = "s", longName = "service")
-    @Description("service name")
+    @Option(shortName = "s", longName = "service", required = true)
+    @Description("目标服务名")
     public void setServiceNames(String serviceName) {
         this.serviceName = serviceName;
     }
     @Option(shortName = "a", longName = "auto", flag = true)
-    @Description("service name")
+    @Description("上传前停止服务、上传完成后重新启动，使部署的文件生效")
     public void setAutoRestart(boolean autoRestart) {
         this.autoRestart = autoRestart;
     }
     @Option(shortName = "d", longName = "dir")
-    @Description("remote service dir")
+    @Description("上传到服务目录下的子目录；省略则上传到服务根目录")
     public void setRemoteDir(String remoteDir) {
         this.remoteDir = remoteDir;
     }
 
     @Argument(argName = "path", index = 0)
-    @Description("file or directory.")
+    @Description("本地的文件或目录路径。目录会递归上传其中的全部文件")
     public void setPath(String path) {
         this.path = path;
     }
@@ -145,7 +141,6 @@ public class DeployCommand extends AbstractClientCommand {
         } else {
             cmd.setServiceNames(serviceName);
         }
-        cmd.setLineReader(lineReader);
         cmd.loginHost = loginHost;
         return cmd;
     }
@@ -265,45 +260,24 @@ public class DeployCommand extends AbstractClientCommand {
 
     private synchronized void startUpload() {
         totalSize = uploadFile.length();
-        String unitName = "B";
-        long unitSize = 1;
-        final long tb = 1024L * 1024 * 1024 * 1024;
-        final long gb = 1024L * 1024 * 1024;
-        final long mb = 1024L * 1024;
-        final long kb = 1024;
-        final long c = 8;
-        if (totalSize > tb * c) {
-            unitName = "TB";
-            unitSize = tb;
-        } else if (totalSize > gb * c) {
-            unitName = "GB";
-            unitSize = gb;
-        } else if (totalSize > mb * c) {
-            unitName = "MB";
-            unitSize = mb;
-        } else if (totalSize > kb * c) {
-            unitName = "KB";
-            unitSize = kb;
-        }
-
         AnsiLog.println("Uploading {}...", uploadFile.getName());
-        bar = new ProgressBarBuilder()
-                .setInitialMax(totalSize)
-                .setUnit(unitName, unitSize)
-                .setSpeedUnit(ChronoUnit.SECONDS)
-                .showSpeed().showSpeed().build();
+        bar = new UploadProgressBar(uploadFile.getName(), totalSize, System.out);
+        bar.start();
         JarbootThreadFactory.createThreadFactory("deploy-").newThread(this::sendFile).start();
     }
 
     @OnClose
     public void onClosed(Session session) {
         updateProgress();
+        // 连接可能提前关闭（上传未完成），此时也要收尾进度条：停止刷新线程并换行
+        closeBar();
         finishOne();
     }
 
     @OnError
     public void onFailure(Throwable t) {
         updateProgress();
+        closeBar();
         AnsiLog.error(t);
         finishOne();
     }
@@ -311,12 +285,11 @@ public class DeployCommand extends AbstractClientCommand {
     private synchronized void updateProgress() {
         this.notifyAll();
         try {
-            ProgressBar temp = bar;
+            UploadProgressBar temp = bar;
             if (null != temp) {
                 temp.stepTo(uploadSize);
                 if (uploadSize >= totalSize) {
-                    temp.close();
-                    bar = null;
+                    closeBar();
                     finishOne();
                 }
             }
@@ -325,9 +298,18 @@ public class DeployCommand extends AbstractClientCommand {
         }
     }
 
+    /** 收尾进度条（幂等）：停止刷新线程并换行，保证后续输出不被覆盖 */
+    private synchronized void closeBar() {
+        final UploadProgressBar temp = bar;
+        bar = null;
+        if (null != temp) {
+            temp.close();
+        }
+    }
+
     private void updateLocal() {
         try {
-            ProgressBar temp = bar;
+            UploadProgressBar temp = bar;
             if (null != temp) {
                 temp.stepTo(uploadSize);
             }

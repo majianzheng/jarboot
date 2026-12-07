@@ -6,8 +6,11 @@
     <!-- 定义属性，支持环境变量 -->
     <property name="LOG_HOME" value="${JARBOOT_HOME:-.}/logs" />
 
-    <!-- 控制台输出 -->
+    <!-- 控制台输出：仅告警及以上，保证CLI交互输出干净 -->
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>WARN</level>
+        </filter>
         <encoder>
             <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
         </encoder>
