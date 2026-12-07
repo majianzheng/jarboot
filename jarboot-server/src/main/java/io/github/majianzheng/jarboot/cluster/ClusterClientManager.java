@@ -10,6 +10,7 @@ import io.github.majianzheng.jarboot.common.utils.NetworkUtils;
 import io.github.majianzheng.jarboot.common.utils.StringUtils;
 import io.github.majianzheng.jarboot.constant.AuthConst;
 import io.github.majianzheng.jarboot.event.FuncReceivedEvent;
+import io.github.majianzheng.jarboot.security.JwtTokenManager;
 import io.github.majianzheng.jarboot.utils.CommonUtils;
 import io.github.majianzheng.jarboot.utils.SettingUtils;
 import io.jsonwebtoken.Claims;
@@ -27,7 +28,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.User;
 
 import javax.servlet.http.HttpServletRequest;
-import java.io.*;
+import java.io.File;
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -115,17 +116,8 @@ public class ClusterClientManager {
         ClusterEventMessage req = new ClusterEventMessage();
         req.setName(ClusterEventName.NOTIFY_TO_CLUSTER.name());
         req.setType(ClusterEventMessage.REQ_TYPE);
-
-        try (ByteArrayOutputStream bao = new ByteArrayOutputStream();
-             ObjectOutputStream oos = new ObjectOutputStream(bao)) {
-            oos.writeObject(event);
-            bao.toByteArray();
-            byte[] bytes = org.apache.commons.codec.binary.Base64.encodeBase64(bao.toByteArray());
-            String body = new String(bytes, StandardCharsets.UTF_8);
-            req.setBody(body);
-        } catch (Exception e) {
-            logger.warn(e.getMessage(), e);
-        }
+        // JSON 通用协议，替代 Java 原生序列化
+        req.setBody(JsonUtils.toJsonString(event));
         client.sendMessage(req);
     }
 
@@ -148,14 +140,16 @@ public class ClusterClientManager {
             return false;
         }
         final int maxWait = 15000;
-        String encoded = client.requestSync(ClusterEventName.CLUSTER_AUTH, token, maxWait);
-        if (StringUtils.isEmpty(encoded)) {
+        String jwt = client.requestSync(ClusterEventName.CLUSTER_AUTH, token, maxWait);
+        if (StringUtils.isEmpty(jwt)) {
             logger.error("集群认证失败，host: {}, token: {}", accessClusterHost, token);
             return false;
         }
-        try (ObjectInputStream ois = new ObjectInputStream(
-                new ByteArrayInputStream(Base64.getDecoder().decode(encoded.getBytes(StandardCharsets.UTF_8))))) {
-            Authentication authentication = (Authentication) ois.readObject();
+        try {
+            // 对端校验 JWT 后原样回传（两端共享同一 secretKey，签名即信任凭据），
+            // 本端据此在本地重建认证信息，替代原先的 Java 序列化 Authentication 传输
+            Authentication authentication = SettingUtils.getContext()
+                    .getBean(JwtTokenManager.class).getAuthentication(jwt);
             SecurityContextHolder.getContext().setAuthentication(authentication);
         } catch (Exception e) {
             logger.warn(e.getMessage(), e);

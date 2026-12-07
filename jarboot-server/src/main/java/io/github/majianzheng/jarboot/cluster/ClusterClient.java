@@ -20,13 +20,15 @@ import io.github.majianzheng.jarboot.service.impl.ServiceManagerImpl;
 import io.github.majianzheng.jarboot.utils.CommonUtils;
 import io.github.majianzheng.jarboot.utils.SettingUtils;
 import io.github.majianzheng.jarboot.utils.TaskUtils;
-import org.apache.commons.codec.binary.Base64;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.core.Authentication;
 
 import javax.servlet.http.HttpServletResponse;
-import java.io.*;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -390,15 +392,13 @@ public class ClusterClient {
     }
 
     private static String clusterAuth(ClusterEventMessage eventMessage) {
-        try (ByteArrayOutputStream bao = new ByteArrayOutputStream();
-             ObjectOutputStream oos = new ObjectOutputStream(bao)) {
-            Authentication authentication = SettingUtils.getContext().getBean(JwtTokenManager.class).getAuthentication(eventMessage.getBody());
-            oos.writeObject(authentication);
-            bao.toByteArray();
-            byte[] bytes = Base64.encodeBase64(bao.toByteArray());
-            return new String(bytes, StandardCharsets.UTF_8);
+        try {
+            // 校验发起端的 JWT 并原样回传：两端共享同一 secretKey，JWT 签名即信任凭据。
+            // 校验失败会抛出异常，返回空串使发起端认证失败。
+            SettingUtils.getContext().getBean(JwtTokenManager.class).validateToken(eventMessage.getBody());
+            return eventMessage.getBody();
         } catch (Exception e) {
-            logger.warn(e.getMessage(), e);
+            logger.warn("集群认证 token 校验失败: {}", e.getMessage());
         }
         return StringUtils.EMPTY;
     }
@@ -449,13 +449,13 @@ public class ClusterClient {
     }
 
     private static void handleNotifyToCluster(ClusterEventMessage eventMessage) {
-        try (ObjectInputStream ois = new ObjectInputStream(
-                new ByteArrayInputStream(java.util.Base64.getDecoder().decode(eventMessage.getBody().getBytes(StandardCharsets.UTF_8))))) {
-            ClusterEvent event = (ClusterEvent) ois.readObject();
-            NotifyReactor.getInstance().publishEvent(event);
-        } catch (Exception e) {
-            logger.warn(e.getMessage(), e);
+        // JSON 通用协议，替代 Java 原生序列化
+        ClusterEvent event = JsonUtils.readValue(eventMessage.getBody(), ClusterEvent.class);
+        if (null == event) {
+            logger.error("反序列化集群事件失败！{}", eventMessage.getBody());
+            return;
         }
+        NotifyReactor.getInstance().publishEvent(event);
     }
 
     private String formatUrl(String api) {
