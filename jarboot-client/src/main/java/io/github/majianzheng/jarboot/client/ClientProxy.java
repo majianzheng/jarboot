@@ -11,6 +11,7 @@ import io.github.majianzheng.jarboot.client.utlis.ClientConst;
 import io.github.majianzheng.jarboot.common.notify.NotifyReactor;
 import io.github.majianzheng.jarboot.common.pojo.ResultCodeConst;
 import io.github.majianzheng.jarboot.common.notify.AbstractEventRegistry;
+import io.github.majianzheng.jarboot.common.utils.EventWireCodec;
 import io.github.majianzheng.jarboot.common.utils.HttpUtils;
 import io.github.majianzheng.jarboot.common.utils.StringUtils;
 import org.apache.tomcat.websocket.*;
@@ -18,8 +19,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.websocket.*;
-import java.io.ByteArrayInputStream;
-import java.io.ObjectInputStream;
 import java.net.URI;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -286,24 +285,11 @@ public class ClientProxy implements AbstractEventRegistry {
     }
 
     private static void recvMessage(byte[] bytes) {
-        int i1 = -1;
-        for (int i = 0; i < bytes.length; ++i) {
-            if (bytes[i] == SPLIT[0]) {
-                i1 = i;
-                break;
-            }
-        }
-        if (i1 <= 0) {
+        final EventWireCodec.Decoded decoded = EventWireCodec.decode(bytes);
+        if (null == decoded) {
             return;
         }
-        final String topic =  new String(bytes, 0, i1, StandardCharsets.UTF_8);
-        try (ObjectInputStream ois = new ObjectInputStream(
-                new ByteArrayInputStream(bytes, i1 + 1, bytes.length - i1 - 1))){
-            JarbootEvent event  = (JarbootEvent) ois.readObject();
-            handler(topic, event);
-        } catch (Exception e) {
-            logger.error(e.getMessage(), e);
-        }
+        handler(decoded.getTopic(), decoded.getEvent());
     }
 
     private static void handler(String topic, JarbootEvent event) {

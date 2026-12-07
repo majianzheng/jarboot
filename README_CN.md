@@ -44,6 +44,45 @@ English version goes [here](README.md).
 
 ![online diagnose](https://gitee.com/majz0908/jarboot/raw/develop/doc/online-diagnose.png)
 
+## AI 适配（AI Era）
+
+为适配 AI 时代，Jarboot 只保留两种 AI 接入方式：内置 MCP 与 CLI。进程管理与在线诊断能力直接复用服务端自身实现，不经过任何中间进程。
+
+### 1. MCP Server（HTTP，挂在 jarboot 主服务端口）
+
+Jarboot 内置 [Model Context Protocol](https://modelcontextprotocol.io) 服务，直接挂在 jarboot 主服务的 HTTP 端口上，**不另开端口、不需要独立进程**。端点为 `POST /mcp`，协议为 JSON-RPC 2.0（单条请求/应答），鉴权复用主服务 JWT：`Authorization: Bearer <jwt>`。
+
+**暴露的工具：**
+
+| 工具 | 说明 |
+| --- | --- |
+| `list_services` | 列出所有被管理的服务及状态 |
+| `get_service` | 获取指定服务详情 |
+| `start_service` / `stop_service` / `restart_service` | 批量启停/重启服务 |
+| `start_single_service` | 按自定义配置启动单个服务 |
+| `list_jvm_processes` | 列出未被管理的 JVM 进程 |
+| `attach_process` | attach 到指定 PID 进程 |
+| `execute_command` | 向目标进程执行在线诊断命令（jvm/thread/heapdump/jad/sc/trace/watch...）并返回输出 |
+
+**客户端配置示例：**
+
+```json
+{
+  "mcpServers": {
+    "jarboot": {
+      "url": "http://127.0.0.1:9899/mcp",
+      "headers": { "Authorization": "Bearer <jwt>" }
+    }
+  }
+}
+```
+
+JWT 可通过 `POST /api/jarboot/auth/login` 获取。诊断命令默认超时可通过 `jarboot.mcp.command-timeout-ms` 配置（默认 60000 毫秒）。
+
+### 2. CLI（client-cli）
+
+发布包内置 `bin/client-cli.sh`（Windows：`bin/windows/client-cli.cmd`）。支持 `--help`、`help --json`、`list --json`、`service start demo` 等，退出码 0 成功 / 1 执行失败 / 2 用法错误 / 3 认证失败。详见 `bin/client-cli --help`。
+
 ### 架构简介 
 详细架构设计[查看](jarboot-server/README.md)
 

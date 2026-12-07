@@ -47,6 +47,21 @@ public class JsonUtils {
     }
 
     /**
+     * 解析字节区间为 {@link JsonNode}
+     * @param content 字节码
+     * @param offset  起始偏移
+     * @param len     长度
+     * @return JsonNode
+     */
+    public static JsonNode readAsJsonNode(byte[] content, int offset, int len) {
+        try {
+            return MAPPER.readValue(content, offset, len, JsonNode.class);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
      * 解析输入流为 {@link JsonNode}
      * @param is 输入流
      * @return JsonNode
@@ -85,6 +100,23 @@ public class JsonUtils {
     public static <T> T readValue(byte[] content, Class<T> cls) {
         try {
             return MAPPER.readValue(content, cls);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * json反序列化为对象（字节区间）。
+     * @param content 字节码
+     * @param offset  起始偏移
+     * @param len     长度
+     * @param cls     目标类型
+     * @param <T>     类型
+     * @return 对象，失败返回 null
+     */
+    public static <T> T readValue(byte[] content, int offset, int len, Class<T> cls) {
+        try {
+            return MAPPER.readValue(content, offset, len, cls);
         } catch (Exception e) {
             return null;
         }

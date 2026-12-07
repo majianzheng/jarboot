@@ -45,6 +45,36 @@ as acquiring JVM information, monitoring thread status, acquiring thread stack i
 
 ![online diagnose](https://gitee.com/majz0908/jarboot/raw/develop/doc/online-diagnose.png)
 
+## AI Era adaption
+
+Only two AI access ways remain: the built-in MCP server and the CLI. Both call Jarboot's own server-side implementations directly — no intermediate process.
+
+### 1. MCP Server (HTTP, on the existing jarboot server port)
+
+[Model Context Protocol](https://modelcontextprotocol.io) is built into the jarboot server and mounted on its existing HTTP port — **no extra port, no separate process**. Endpoint: `POST /mcp`, JSON-RPC 2.0 (single request/response), authenticated with the server's JWT via `Authorization: Bearer <jwt>`.
+
+**Tools:** `list_services`, `get_service`, `start_service`, `stop_service`, `restart_service`,
+`start_single_service`, `list_jvm_processes`, `attach_process`,
+`execute_command` (run jvm / thread / heapdump / jad / sc / trace / watch ... on target JVM and return output).
+
+**Client example:**
+```json
+{
+  "mcpServers": {
+    "jarboot": {
+      "url": "http://127.0.0.1:9899/mcp",
+      "headers": { "Authorization": "Bearer <jwt>" }
+    }
+  }
+}
+```
+
+Get the JWT via `POST /api/jarboot/auth/login`. The diagnosis command timeout is configurable via `jarboot.mcp.command-timeout-ms` (default 60000 ms).
+
+### 2. CLI (client-cli)
+
+Shipped as `bin/client-cli.sh` (Windows: `bin/windows/client-cli.cmd`). Supports `--help`, `help --json`, `list --json`, `service start demo`, etc. Exit codes: 0 success / 1 execution failure / 2 usage error / 3 authentication failure. See `bin/client-cli --help`.
+
 ### Architecture brief introduction
 Detailed architecture design [view](jarboot-server/README.md)
 
