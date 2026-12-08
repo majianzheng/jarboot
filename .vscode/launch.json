@@ -8,8 +8,9 @@
     // 调试 server：直接以 jar 为 classpath 启动 Start-Class，
     //   BOOT-INF/lib（spring 等）与 components\lib（loader.path）由内嵌 Tomcat/JDBC 自动解析。
     // 调试 CLI/daemon：普通 classpath 启动，无 agent。
+    // 调试前端：先启动 server（API 代理与 WebSocket 都指向 9899），再运行 vite dev + Chrome 调试。
     // 诊断 agent（attach）：先由 server 启动被管服务（如 demo-server），
-    //   再用 "Java: Attach to Remote Process" 或下方 attach 配置挂 jarboot-core。
+    //   再用 "Java: Attach to Remote Process" 挂 jarboot-core。
     "version": "0.2.0",
     "configurations": [
         {
@@ -53,7 +54,52 @@
             "projectName": "jarboot-tools",
             "cwd": "${workspaceFolder}",
             "vmArgs": "-Dfile.encoding=UTF-8"
+        },
+        {
+            "name": "5. Frontend: vite dev (jarboot-ui2)",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "npm run dev",
+            "cwd": "${workspaceFolder}\\jarboot-ui2",
+            // vite 启动在集成终端，源码断点由下面的 Chrome 调试接管
+            "skipFiles": ["<node_internals>/**", "**/node_modules/**"]
+        },
+        {
+            "name": "6. Frontend: Chrome debug (http://localhost:5173/jarboot/)",
+            "type": "chrome",
+            "request": "launch",
+            // base 为 /jarboot/，dev 入口带路径；端口以 vite 实际输出为准（默认 5173）
+            "url": "http://localhost:5173/jarboot/",
+            "webRoot": "${workspaceFolder}\\jarboot-ui2",
+            "pathMapping": {
+                "/jarboot/": "${workspaceFolder}/jarboot-ui2/"
+            },
+            "sourceMapPathOverrides": {
+                "webpack:///./*": "${webRoot}/*",
+                "vite:///*": "${webRoot}/*"
+            },
+            "skipFiles": ["**/node_modules/**"],
+            "userDataDir": false
+        },
+        {
+            "name": "7. Frontend: Chrome attach (调试已有页面)",
+            "type": "chrome",
+            "request": "attach",
+            "port": 9222,
+            "webRoot": "${workspaceFolder}\\jarboot-ui2",
+            "skipFiles": ["**/node_modules/**"]
         }
     ],
-    "compounds": []
+    "compounds": [
+        {
+            // F5 一次同时起 vite 与 Chrome，断点直达 .vue/.ts 源码
+            "name": "Full Stack (server + frontend)",
+            "configurations": [
+                "1. Debug jarboot-server (9899)",
+                "5. Frontend: vite dev (jarboot-ui2)",
+                "6. Frontend: Chrome debug (http://localhost:5173/jarboot/)"
+            ],
+            "stopAll": true
+        }
+    ]
 }

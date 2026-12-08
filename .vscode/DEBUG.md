@@ -8,6 +8,9 @@ mvn -q -pl jarboot-server -am package -Dmaven.test.skip=true
 
 # CLI 工具（调试 client-cli / daemon 需要）
 mvn -q -pl tools -am package -Dmaven.test.skip=true
+
+# 前端依赖（首次）
+cd jarboot-ui2; npm install
 ```
 
 VSCode 的 Java 扩展会自动编译源码；`1. Debug jarboot-server` 用的是 `jarboot-server/target/jarboot-server.jar`
@@ -21,6 +24,17 @@ CLI/daemon 配置直接跑 `target/classes`，由 VSCode 自动构建，无需�
 | 1. Debug jarboot-server | 调试服务端（HTTP 9899、MCP `/mcp`、WebSocket、集群） | 以 `JarBootServerApplication` 启动，`JARBOOT_HOME` 指向 `components-dev-home`（首次需从发布包拷贝 `conf/`、`components/`、`bin/`、`fe/`，或直接解压 `packaging/target/jarboot-bin.zip`） |
 | 2/3. Debug client-cli | 调试 CLI 交互模式 / 单命令 | 直接跑 `target/classes`，断点即达；配置 3 用 `--json` 输出便于程序化验证 |
 | 4. Debug ServerDaemon | 调试守护进程（拉起 server 的逻辑） | `extractPort/buildServerCommand` 的单测在 `tools/src/test` |
+| 5. Frontend: vite dev | 启动前端开发服务器（jarboot-ui2） | 等价于在 `jarboot-ui2` 下 `npm run dev`；首次需 `npm install` |
+| 6. Frontend: Chrome debug | Chrome 调试前端页面 | 打开 `http://localhost:5173/jarboot/`（端口以 vite 输出为准），`.vue/.ts` 断点直达源码 |
+| 7. Frontend: Chrome attach | 附加到已运行的 Chrome | 需 Chrome 以 `--remote-debugging-port=9222` 启动 |
+| **Full Stack (compound)** | 一键起 server + vite + Chrome | `stopAll: true`，停止时三者一起退出 |
+
+## 前端调试要点
+
+- **HTTP API**：vite 把 `/api`、`/jarboot/plugins`、`/jarboot/preferences` 代理到 `http://localhost:9899`（见 `jarboot-ui2/vite.config.ts`）。
+- **WebSocket**：dev 模式直连 `ws://<hostname>:9899/jarboot/main/service/ws`（见 `src/common/WsManager.ts`），不走 vite 代理——所以**前端调试前必须先启动 server**（配置 1 或 compound）。
+- **访问路径**：vite `base` 是 `/jarboot/`，本地入口为 `http://localhost:5173/jarboot/`。
+- **单测**：`jarboot-ui2` 下 `npm run test:unit`（vitest）。
 
 ## 调试诊断命令链路（agent 在目标进程内）
 
