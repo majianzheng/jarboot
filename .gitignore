@@ -38,3 +38,6 @@ components.d.ts
 /node_modules/yarn/preinstall.js
 /node_modules/yarn/README.md
 /node_modules/.package-lock.json
+
+# local debug runtime home
+components-dev-home
