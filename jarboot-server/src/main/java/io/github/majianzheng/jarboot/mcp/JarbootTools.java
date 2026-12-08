@@ -35,6 +35,9 @@ public class JarbootTools {
     @Autowired
     private ServiceManager serviceManager;
 
+    @Autowired
+    private DiagnoseCommandCatalog commandCatalog;
+
     @Value("${jarboot.mcp.command-timeout-ms:60000}")
     private long commandTimeoutMillis;
 
@@ -43,7 +46,7 @@ public class JarbootTools {
      * @return 工具列表
      */
     public List<McpTool> buildTools() {
-        List<McpTool> tools = new ArrayList<>(9);
+        List<McpTool> tools = new ArrayList<>(11);
         tools.add(listServices());
         tools.add(getService());
         tools.add(startService());
@@ -53,7 +56,27 @@ public class JarbootTools {
         tools.add(listJvmProcesses());
         tools.add(attachProcess());
         tools.add(executeCommand());
+        tools.add(listCommands());
+        tools.add(commandHelp());
         return tools;
+    }
+
+    /** 列出全部在线诊断命令 */
+    public McpTool listCommands() {
+        ObjectNode schema = McpJson.objectSchema();
+        return new McpTool("list_commands",
+                "列出目标 JVM 支持的全部在线诊断命令（jvm/thread/jad/watch/trace/tt/sc/sm/heapdump/dashboard 等）及用途。执行诊断命令前先调用本工具了解可用命令。",
+                schema, params -> commandCatalog.describe(null));
+    }
+
+    /** 查看单个诊断命令的用法 */
+    public McpTool commandHelp() {
+        ObjectNode schema = McpJson.objectSchema();
+        McpJson.property(schema, "name", "string", "命令名，如 thread、watch、ognl");
+        McpJson.required(schema, "name");
+        return new McpTool("command_help",
+                "查看单个在线诊断命令的详细用法：usage 行、参数、选项及说明。在 execute_command 前调用以确认命令参数格式。",
+                schema, params -> commandCatalog.describe(getString(params, "name", "")));
     }
 
     /** 查看服务列表 */
@@ -256,7 +279,8 @@ public class JarbootTools {
         McpJson.property(schema, "timeout_ms", "number",
                 "可选，执行超时毫秒数（默认由服务端配置决定）");
         McpJson.required(schema, "service_id", "command");
-        return new McpTool("execute_command", "向目标 Java 进程执行在线诊断命令并返回输出",
+        return new McpTool("execute_command", "向目标 Java 进程执行在线诊断命令并返回输出。"
+                + "先用 list_commands 了解可用命令、command_help 确认参数格式，再执行。",
                 schema, this::doExecuteCommand);
     }
 

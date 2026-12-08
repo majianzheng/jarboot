@@ -104,8 +104,11 @@ public class JarbootMcpServer {
         result.put("instructions",
                 "这是 Jarboot 进程/服务管理平台的 MCP 服务，通过主服务 HTTP 端口提供。"
                         + "可用工具管理 Java 服务生命周期（list/start/stop/restart）"
-                        + "与在线诊断（execute_command：jvm/thread/heapdump/jad/sc/trace/watch 等）。"
-                        + "执行命令前请先通过 list_services 或 list_jvm_processes 获取目标的服务名或 sid。");
+                        + "与在线诊断（execute_command：jvm/thread/heapdump/jad/sc/trace/watch/tt/ognl 等）。"
+                        + "诊断流程：1) list_services 或 list_jvm_processes 获取目标的服务名或 sid；"
+                        + "2) list_commands 查看全部诊断命令、command_help 确认单个命令的参数格式；"
+                        + "3) execute_command 执行并读取输出。"
+                        + "未附加的进程先 attach_process。");
         return result;
     }
 

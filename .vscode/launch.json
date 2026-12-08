@@ -1,0 +1,59 @@
+{
+    // Jarboot 开发调试配置
+    //
+    // 前置条件（一次）：
+    //   mvn -q -pl jarboot-server -am package -Dmaven.test.skip=true
+    //   （生成 jarboot-server/target/jarboot-server.jar，Spring Boot PropertiesLauncher）
+    //
+    // 调试 server：直接以 jar 为 classpath 启动 Start-Class，
+    //   BOOT-INF/lib（spring 等）与 components\lib（loader.path）由内嵌 Tomcat/JDBC 自动解析。
+    // 调试 CLI/daemon：普通 classpath 启动，无 agent。
+    // 诊断 agent（attach）：先由 server 启动被管服务（如 demo-server），
+    //   再用 "Java: Attach to Remote Process" 或下方 attach 配置挂 jarboot-core。
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "1. Debug jarboot-server (9899)",
+            "type": "java",
+            "request": "launch",
+            "mainClass": "io.github.majianzheng.jarboot.JarBootServerApplication",
+            "projectName": "jarboot-server",
+            "cwd": "${workspaceFolder}",
+            "vmArgs": "-Djdk.attach.allowAttachSelf=true -Dloader.path=${workspaceFolder}\\jarboot-server\\target\\classes,${workspaceFolder}\\components-dev -Dfile.encoding=UTF-8 -Dserver.port=9899 -Xmx1g",
+            "env": {
+                "JARBOOT_HOME": "${workspaceFolder}\\components-dev-home"
+            },
+            "console": "internalConsole"
+        },
+        {
+            "name": "2. Debug client-cli (interactive)",
+            "type": "java",
+            "request": "launch",
+            "mainClass": "io.github.majianzheng.jarboot.tools.client.JarbootClientCli",
+            "projectName": "jarboot-tools",
+            "cwd": "${workspaceFolder}",
+            "args": "",
+            "vmArgs": "-Dfile.encoding=UTF-8"
+        },
+        {
+            "name": "3. Debug client-cli (one command)",
+            "type": "java",
+            "request": "launch",
+            "mainClass": "io.github.majianzheng.jarboot.tools.client.JarbootClientCli",
+            "projectName": "jarboot-tools",
+            "cwd": "${workspaceFolder}",
+            "args": "service status --json",
+            "vmArgs": "-Dfile.encoding=UTF-8"
+        },
+        {
+            "name": "4. Debug ServerDaemon",
+            "type": "java",
+            "request": "launch",
+            "mainClass": "io.github.majianzheng.jarboot.tools.daemon.ServerDaemon",
+            "projectName": "jarboot-tools",
+            "cwd": "${workspaceFolder}",
+            "vmArgs": "-Dfile.encoding=UTF-8"
+        }
+    ],
+    "compounds": []
+}

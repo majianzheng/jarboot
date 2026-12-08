@@ -4,7 +4,10 @@
 *.iml
 *.log
 .idea
-.vscode
+.vscode/*
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/DEBUG.md
 *.img
 target
 dependency-reduced-pom.xml
