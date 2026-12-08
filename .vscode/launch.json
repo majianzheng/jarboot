@@ -1,16 +1,15 @@
 {
     // Jarboot 开发调试配置
     //
-    // 前置条件（一次）：
-    //   mvn -q -pl jarboot-server -am package -Dmaven.test.skip=true
-    //   （生成 jarboot-server/target/jarboot-server.jar，Spring Boot PropertiesLauncher）
-    //
-    // 调试 server：直接以 jar 为 classpath 启动 Start-Class，
-    //   BOOT-INF/lib（spring 等）与 components\lib（loader.path）由内嵌 Tomcat/JDBC 自动解析。
-    // 调试 CLI/daemon：普通 classpath 启动，无 agent。
-    // 调试前端：先启动 server（API 代理与 WebSocket 都指向 9899），再运行 vite dev + Chrome 调试。
-    // 诊断 agent（attach）：先由 server 启动被管服务（如 demo-server），
-    //   再用 "Java: Attach to Remote Process" 挂 jarboot-core。
+    // 前置条件：
+    //   1. Java 插件完成 Maven 导入（右下角 "Importing projects..." 消失）。
+    //      所有配置不写 projectName（多模块导入后项目名可能带 profile 后缀导致
+    //      "not a valid java project"），由 mainClass 在工作区自动解析。
+    //      若仍报导入错误：Ctrl+Shift+P → "Java: Clean Java Language Server Workspace" → 重启。
+    //   2. settings.json 里 java.jdt.ls.java.home / runtimes 按本机 JDK 路径修改。
+    //   3. server 调试需要 JARBOOT_HOME：运行 .vscode\prepare-dev-home.ps1 生成 components-dev-home
+    //      （server 用 target/classes + Maven 依赖启动，无需先 package fat jar）。
+    //   4. 前端调试需先在 jarboot-ui2 下 npm install。
     "version": "0.2.0",
     "configurations": [
         {
@@ -18,9 +17,8 @@
             "type": "java",
             "request": "launch",
             "mainClass": "io.github.majianzheng.jarboot.JarBootServerApplication",
-            "projectName": "jarboot-server",
             "cwd": "${workspaceFolder}",
-            "vmArgs": "-Djdk.attach.allowAttachSelf=true -Dloader.path=${workspaceFolder}\\jarboot-server\\target\\classes,${workspaceFolder}\\components-dev -Dfile.encoding=UTF-8 -Dserver.port=9899 -Xmx1g",
+            "vmArgs": "-Djdk.attach.allowAttachSelf=true -Dfile.encoding=UTF-8 -Dserver.port=9899 -Xmx1g",
             "env": {
                 "JARBOOT_HOME": "${workspaceFolder}\\components-dev-home"
             },
@@ -31,7 +29,6 @@
             "type": "java",
             "request": "launch",
             "mainClass": "io.github.majianzheng.jarboot.tools.client.JarbootClientCli",
-            "projectName": "jarboot-tools",
             "cwd": "${workspaceFolder}",
             "args": "",
             "vmArgs": "-Dfile.encoding=UTF-8"
@@ -41,7 +38,6 @@
             "type": "java",
             "request": "launch",
             "mainClass": "io.github.majianzheng.jarboot.tools.client.JarbootClientCli",
-            "projectName": "jarboot-tools",
             "cwd": "${workspaceFolder}",
             "args": "service status --json",
             "vmArgs": "-Dfile.encoding=UTF-8"
@@ -51,7 +47,6 @@
             "type": "java",
             "request": "launch",
             "mainClass": "io.github.majianzheng.jarboot.tools.daemon.ServerDaemon",
-            "projectName": "jarboot-tools",
             "cwd": "${workspaceFolder}",
             "vmArgs": "-Dfile.encoding=UTF-8"
         },
@@ -61,14 +56,13 @@
             "request": "launch",
             "command": "npm run dev",
             "cwd": "${workspaceFolder}\\jarboot-ui2",
-            // vite 启动在集成终端，源码断点由下面的 Chrome 调试接管
             "skipFiles": ["<node_internals>/**", "**/node_modules/**"]
         },
         {
             "name": "6. Frontend: Chrome debug (http://localhost:5173/jarboot/)",
             "type": "chrome",
             "request": "launch",
-            // base 为 /jarboot/，dev 入口带路径；端口以 vite 实际输出为准（默认 5173）
+            // base 为 /jarboot/，端口以 vite 实际输出为准（默认 5173）
             "url": "http://localhost:5173/jarboot/",
             "webRoot": "${workspaceFolder}\\jarboot-ui2",
             "pathMapping": {
@@ -92,7 +86,7 @@
     ],
     "compounds": [
         {
-            // F5 一次同时起 vite 与 Chrome，断点直达 .vue/.ts 源码
+            // F5 一次同时起 server、vite 与 Chrome，断点直达前后端源码
             "name": "Full Stack (server + frontend)",
             "configurations": [
                 "1. Debug jarboot-server (9899)",

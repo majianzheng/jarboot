@@ -1,10 +1,37 @@
 {
-    // Java 源码配置：热替换/自动构建
+    // Java 源码配置：语言服务运行时与热替换
+    //
+    // java.home / java.jdt.ls.java.home 指定语言服务自身的 JDK：
+    // 项目 maven.compiler.release=17，语言服务必须 ≥17（建议 ≥17 的 64 位 JDK），
+    // 否则 Maven 导入失败，调试时报 "The project 'xxx' is not a valid java project"。
+    // 按本机实际路径修改下面两行。
+    "java.jdt.ls.java.home": "D:\\soft\\jdk-25.0.5.1",
+    "java.configuration.runtimes": [
+        {
+            "name": "JavaSE-17",
+            "path": "D:\\soft\\jdk-25.0.5.1",
+            "default": true
+        },
+        {
+            "name": "JavaSE-21",
+            "path": "D:\\soft\\jdk-21.0.2"
+        },
+        {
+            "name": "JavaSE-25",
+            "path": "D:\\soft\\jdk-25.0.5.1"
+        }
+    ],
     "java.configuration.updateBuildConfiguration": "automatic",
-    "java.compile.nullAnalysis.mode": "automatic",
+    // 多模块：排除前端与打包产物，加速导入
+    "java.import.exclusions": [
+        "**/node_modules/**",
+        "**/jarboot-ui2/**",
+        "**/.metadata/**",
+        "**/archetype-resources/**",
+        "**/META-INF/maven/**"
+    ],
     // 调试时热代码替换（方法体内改动无需重启）
     "java.debug.settings.hotCodeReplace": "manual",
     "java.debug.settings.console": "integratedTerminal",
-    // 日志
     "java.debug.logLevel": "info"
 }

@@ -1,30 +1,35 @@
 # Jarboot 开发调试指南（VSCode）
 
-## 前置构建（改代码后需要）
+## 首次准备
 
 ```powershell
-# server + 依赖（跳过测试快速打包）
-mvn -q -pl jarboot-server -am package -Dmaven.test.skip=true
-
-# CLI 工具（调试 client-cli / daemon 需要）
-mvn -q -pl tools -am package -Dmaven.test.skip=true
-
-# 前端依赖（首次）
+# 1. 前端依赖（首次）
 cd jarboot-ui2; npm install
+
+# 2. server 调试所需 JARBOOT_HOME（生成 components-dev-home，含 conf/components/bin/fe）
+powershell -File .vscode\prepare-dev-home.ps1
+
+# 3. 按本机路径修改 .vscode\settings.json 里的 JDK（java.jdt.ls.java.home / runtimes）
 ```
 
-VSCode 的 Java 扩展会自动编译源码；`1. Debug jarboot-server` 用的是 `jarboot-server/target/jarboot-server.jar`
-（Spring Boot PropertiesLauncher），所以**改了 server 代码后必须重新 package**，再启动调试。
-CLI/daemon 配置直接跑 `target/classes`，由 VSCode 自动构建，无需手动打包。
+然后等 VSCode Java 插件完成 Maven 导入（右下角 "Importing projects..." 消失）。
+
+## 常见问题：`The project 'xxx' is not a valid java project`
+
+原因与处理（按顺序排查）：
+1. Java 语言服务还没导入完——等右下角进度消失再按 F5。
+2. 语言服务 JDK < 17（项目 `maven.compiler.release=17`）——在 `settings.json` 把
+   `java.jdt.ls.java.home` 指到 JDK 17+（本仓库已预置，按实际路径改）。
+3. 仍失败：`Ctrl+Shift+P → Java: Clean Java Language Server Workspace → Restart and delete`。
 
 ## 调试配置说明（.vscode/launch.json）
 
 | 配置 | 用途 | 说明 |
 |---|---|---|
-| 1. Debug jarboot-server | 调试服务端（HTTP 9899、MCP `/mcp`、WebSocket、集群） | 以 `JarBootServerApplication` 启动，`JARBOOT_HOME` 指向 `components-dev-home`（首次需从发布包拷贝 `conf/`、`components/`、`bin/`、`fe/`，或直接解压 `packaging/target/jarboot-bin.zip`） |
-| 2/3. Debug client-cli | 调试 CLI 交互模式 / 单命令 | 直接跑 `target/classes`，断点即达；配置 3 用 `--json` 输出便于程序化验证 |
-| 4. Debug ServerDaemon | 调试守护进程（拉起 server 的逻辑） | `extractPort/buildServerCommand` 的单测在 `tools/src/test` |
-| 5. Frontend: vite dev | 启动前端开发服务器（jarboot-ui2） | 等价于在 `jarboot-ui2` 下 `npm run dev`；首次需 `npm install` |
+| 1. Debug jarboot-server | 调试服务端（HTTP 9899、MCP `/mcp`、WebSocket、集群） | **直接跑 `target/classes` + Maven 依赖，无需先 package**；`JARBOOT_HOME` 指向 `components-dev-home` |
+| 2/3. Debug client-cli | 调试 CLI 交互模式 / 单命令 | 同上，断点即达；配置 3 用 `--json` 输出便于程序化验证 |
+| 4. Debug ServerDaemon | 调试守护进程（拉起 server 的逻辑） | 单测在 `tools/src/test` |
+| 5. Frontend: vite dev | 启动前端开发服务器（jarboot-ui2） | 等价于在 `jarboot-ui2` 下 `npm run dev` |
 | 6. Frontend: Chrome debug | Chrome 调试前端页面 | 打开 `http://localhost:5173/jarboot/`（端口以 vite 输出为准），`.vue/.ts` 断点直达源码 |
 | 7. Frontend: Chrome attach | 附加到已运行的 Chrome | 需 Chrome 以 `--remote-debugging-port=9222` 启动 |
 | **Full Stack (compound)** | 一键起 server + vite + Chrome | `stopAll: true`，停止时三者一起退出 |
