@@ -1,121 +1,130 @@
 """
-Jarboot 品牌 Logo 与 Favicon 生成脚本。
-设计：罐子(Jar)轮廓 + 内部启动三角，表达「Java 进程的启动与运行」。
-主色为品牌绿 #1da57a，深色模式变体用提亮的 #22b884。
-运行：python packaging/src/main/data/preferences/gen-logo.py
+Jarboot brand wordmark - "diagnosis apple". 261x96, same format as the original logo.
+
+A round red apple with a mint leaf; a white ECG pulse crosses its middle. Drawn with
+gradients and soft highlights instead of the original cartoon black outline.
+
+Run: python packaging/src/main/data/preferences/gen-logo.py
 """
 import os
-from PIL import Image, ImageDraw
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GREEN = (29, 165, 122, 255)
-GREEN_DARK = (34, 184, 132, 255)
-TEAL = (14, 165, 165, 255)
-TEXT_LIGHT = (30, 36, 48, 255)
-TEXT_DARK = (232, 234, 240, 255)
+W, H = 261, 96
+SS = 4
+SW, SH = W * SS, H * SS
+K = SH / 96.0
 
-# 设计在 256x256 逻辑坐标内完成，再缩放抗锯齿
-S = 256
+RED_HI = (255, 105, 105)
+RED = (235, 52, 68)
+RED_DK = (168, 22, 46)
+LEAF_HI = (110, 231, 183)
+LEAF = (34, 190, 138)
+INK_LIGHT = (30, 36, 48)
+INK_DARK = (236, 240, 244)
 
 
-def jar_mark(size, fg, accent=None, with_wordmark=False, text_color=None):
-    """绘制图标（可选带字标）。fg 主色，accent 点缀色（用于渐变）。"""
-    scale = 8  # 超采样抗锯齿
-    W = size * scale
-    # 带字标时画布加宽：图标 + 间距 + 文字宽度
-    canvas_w = W * 3 if with_wordmark else W
-    img = Image.new("RGBA", (canvas_w, W), (0, 0, 0, 0))
+def shape(kind):
+    m = Image.new("L", (SH, SH), 0)
+    d = ImageDraw.Draw(m)
+    if kind == "body":
+        # Full round apple: two upper lobes and a wider round bottom, with a top dip.
+        d.ellipse([10 * K, 22 * K, 84 * K, 92 * K], fill=255)      # base body
+        d.ellipse([12 * K, 12 * K, 50 * K, 54 * K], fill=255)      # left lobe
+        d.ellipse([46 * K, 12 * K, 84 * K, 54 * K], fill=255)      # right lobe
+        d.ellipse([34 * K, 28 * K, 62 * K, 60 * K], fill=255)      # fill the dip
+    elif kind == "leaf":
+        d.ellipse([52 * K, 4 * K, 80 * K, 24 * K], fill=255)
+    elif kind == "stem":
+        d.rounded_rectangle([46 * K, 2 * K, 51 * K, 20 * K], radius=2 * K, fill=255)
+    elif kind == "pulse":
+        pts = [(24, 57), (33, 57), (36, 51), (41, 63), (46, 47), (50, 57), (68, 57)]
+        pts = [(x * K, y * K) for x, y in pts]
+        w = int(2.3 * K)
+        d.line(pts, fill=255, width=w, joint="curve")
+        for x, y in (pts[2], pts[3], pts[4]):
+            r = w / 2
+            d.ellipse([x - r, y - r, x + r, y + r], fill=255)
+    return m
+
+
+def vgrad(top, bottom):
+    img = Image.new("RGBA", (SH, SH))
     d = ImageDraw.Draw(img)
-    k = W / S
-
-    def P(x, y):
-        return (x * k, y * k)
-
-    # 罐身圆角
-    radius = 34 * k
-
-    def box(x0, y0, x1, y1):
-        return [P(x0, y0), P(x1, y1)]
-
-    # 罐身：圆角矩形主体
-    d.rounded_rectangle(box(56, 78, 200, 214), radius=radius, fill=fg)
-
-    # 罐盖：略窄于罐身的扁圆角矩形，上方
-    d.rounded_rectangle(box(74, 42, 182, 74), radius=10 * k, fill=accent or fg)
-
-    # 罐颈：连接盖与身的短矩形（同身色）
-    d.rectangle(box(70, 66, 186, 84), fill=fg)
-
-    # 罐身高光：左侧一条竖向浅色带，增强质感
-    hi = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    hd = ImageDraw.Draw(hi)
-    hd.rounded_rectangle(box(68, 96, 82, 196), radius=7 * k, fill=(255, 255, 255, 70))
-    img = Image.alpha_composite(img, hi)
-    d = ImageDraw.Draw(img)
-
-    # 内部启动三角（白色，镂空感）：居中偏下
-    d.polygon([P(108, 112), P(108, 180), P(168, 146)], fill=(255, 255, 255, 255))
-
-    if with_wordmark:
-        # 字标：与图标等高、紧凑排列，整体水平居中
-        text_img = render_wordmark(W, text_color or fg)
-        gap = int(W * 0.06)
-        # 图标高度与文字 x-height 视觉对齐：图标略微上下居中于画布
-        total = W + gap + text_img.width
-        out = Image.new("RGBA", (total, W), (0, 0, 0, 0))
-        out.paste(img.crop((0, 0, W, W)), (0, 0), img.crop((0, 0, W, W)))
-        ty = (W - text_img.height) // 2
-        out.paste(text_img, (W + gap, ty), text_img)
-        img = out
-    else:
-        img = img.crop((0, 0, W, W))
-
-    out = img.resize((img.width // scale, img.height // scale), Image.LANCZOS)
-    return out
+    for y in range(SH):
+        t = y / max(1, SH - 1)
+        c = tuple(int(top[i] + (bottom[i] - top[i]) * t) for i in range(3))
+        d.line([(0, y), (SH, y)], fill=c + (255,))
+    return img
 
 
-def render_wordmark(W, color):
-    """渲染 'Jarboot' 字标为独立透明图，高度与图标画布视觉匹配。"""
-    from PIL import ImageFont
+def compose(dark=False):
+    body, leaf, stem, pulse = (shape(k) for k in ("body", "leaf", "stem", "pulse"))
+    out = Image.new("RGBA", (SH, SH), (0, 0, 0, 0))
+
+    # soft shadow
+    sh = body.filter(ImageFilter.GaussianBlur(3 * SS)).point(lambda v: int(v * 0.28))
+    s = Image.new("RGBA", (SH, SH), (70, 8, 22, 255)); s.putalpha(sh)
+    out.alpha_composite(s, (0, 2 * SS))
+
+    # red body
+    grad = vgrad(RED_HI, RED_DK); grad.putalpha(body)
+    out.alpha_composite(grad)
+
+    # gloss: soft white highlight in the upper-left of the apple
+    gloss = Image.new("RGBA", (SH, SH), (0, 0, 0, 0))
+    ImageDraw.Draw(gloss).ellipse([20 * K, 28 * K, 42 * K, 52 * K], fill=(255, 255, 255, 105))
+    gloss = gloss.filter(ImageFilter.GaussianBlur(5 * SS))
+    gloss.putalpha(Image.composite(gloss.getchannel("A"), Image.new("L", (SH, SH), 0), body))
+    out.alpha_composite(gloss)
+
+    # rim light lower-right
+    rim = Image.new("RGBA", (SH, SH), (0, 0, 0, 0))
+    ImageDraw.Draw(rim).arc([10 * K, 22 * K, 84 * K, 92 * K], start=15, end=115,
+                            fill=(255, 180, 180, 160), width=int(2 * K))
+    rim.putalpha(Image.composite(rim.getchannel("A"), Image.new("L", (SH, SH), 0), body))
+    out.alpha_composite(rim)
+
+    # stem and leaf
+    st = vgrad((120, 84, 52), (84, 56, 36)); st.putalpha(stem)
+    out.alpha_composite(st)
+    lf = vgrad(LEAF_HI, LEAF); lf.putalpha(leaf)
+    out.alpha_composite(lf)
+
+    # pulse
+    p = Image.new("RGBA", (SH, SH), (255, 255, 255, 255)); p.putalpha(pulse)
+    out.alpha_composite(p)
+
+    icon = out.resize((H, H), Image.LANCZOS)
+
+    # wordmark
+    canvas = Image.new("RGBA", (SW, SH), (0, 0, 0, 0))
+    canvas.alpha_composite(icon.resize((H * SS, H * SS), Image.LANCZOS), (0, 0))
     font = None
-    for fp in [
-        r"C:\Windows\Fonts\seguisb.ttf",
-        r"C:\Windows\Fonts\arialbd.ttf",
-        r"C:\Windows\Fonts\msyhbd.ttc",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    ]:
+    for fp in [r"C:\Windows\Fonts\seguisb.ttf", r"C:\Windows\Fonts\arialbd.ttf", r"C:\Windows\Fonts\msyhbd.ttc"]:
         if os.path.exists(fp):
-            font = ImageFont.truetype(fp, int(W * 0.46))
-            break
+            font = ImageFont.truetype(fp, 59 * SS); break
     if font is None:
         font = ImageFont.load_default()
-    # 先量文字实际尺寸，再按尺寸建画布，避免被裁切
-    probe = Image.new("RGBA", (10, 10), (0, 0, 0, 0))
-    pd = ImageDraw.Draw(probe)
-    bbox = pd.textbbox((0, 0), "Jarboot", font=font)
-    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    pad = int(W * 0.04)
-    tmp = Image.new("RGBA", (tw + pad * 2, W), (0, 0, 0, 0))
-    d = ImageDraw.Draw(tmp)
-    d.text((pad - bbox[0], W // 2), "Jarboot", font=font, fill=color, anchor="lm")
-    return tmp
+    d = ImageDraw.Draw(canvas)
+    bb = d.textbbox((0, 0), "Jarboot", font=font)
+    tw, th = bb[2] - bb[0], bb[3] - bb[1]
+    gap = 9 * SS
+    avail = SW - H * SS - gap
+    if tw > avail:
+        font = ImageFont.truetype(font.path, max(12, int(font.size * avail / tw)))
+        bb = d.textbbox((0, 0), "Jarboot", font=font)
+        tw, th = bb[2] - bb[0], bb[3] - bb[1]
+    d.text((H * SS + gap - bb[0], (SH - th) // 2 - bb[1]), "Jarboot", font=font,
+           fill=(INK_DARK if dark else INK_LIGHT) + (255,))
+    return canvas.resize((W, H), Image.LANCZOS)
 
 
 def main():
-    # Logo（带字标）：浅色/深色两套
-    logo_light = jar_mark(96, GREEN, TEAL, with_wordmark=True, text_color=TEXT_LIGHT)
-    logo_light.save(os.path.join(HERE, "logo.png"), optimize=True)
-    logo_dark = jar_mark(96, GREEN_DARK, TEAL, with_wordmark=True, text_color=TEXT_DARK)
-    logo_dark.save(os.path.join(HERE, "logo-dark.png"), optimize=True)
-
-    # Favicon：多尺寸 ico（PIL 按 sizes 从大图自动降采样，只传一张最大的图）
-    base = jar_mark(256, GREEN, TEAL)
-    base.save(os.path.join(HERE, "favicon.ico"), format="ICO",
-              sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-
-    # 纯图标（供前端在需要小图标处使用）
-    jar_mark(64, GREEN, TEAL).save(os.path.join(HERE, "icon.png"), optimize=True)
-    print("done:", sorted(f for f in os.listdir(HERE) if f.endswith((".png", ".ico"))))
+    compose(False).save(os.path.join(HERE, "logo.png"), optimize=True)
+    compose(True).save(os.path.join(HERE, "logo-dark.png"), optimize=True)
+    print("done")
 
 
 if __name__ == "__main__":
