@@ -22,6 +22,16 @@ public class PluginDetail {
     private String loadState;
     private String loadStateText;
     private String metaError;
+    /** 菜单注册声明 JSON，见 {@link PluginInfo#getMenu()} */
+    private String menu;
+
+    public String getMenu() {
+        return menu;
+    }
+
+    public void setMenu(String menu) {
+        this.menu = menu;
+    }
 
     public String getType() {
         return type;

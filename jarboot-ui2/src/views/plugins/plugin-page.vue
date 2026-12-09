@@ -4,15 +4,41 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { PAGE_PLUGINS } from '@/common/route-name-constants';
 import { pluginPageUrlByDir } from './plugin-utils';
+import { isPluginRoute } from '@/common/plugin-menu';
+import { useBasicStore } from '@/stores';
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
+const basic = useBasicStore();
 
-const type = computed(() => String(route.params.type ?? ''));
-// 路由参数 name 承载的是插件前端目录名（fe/{dir}），后端落盘目录可能带 -agent 后缀
-const name = computed(() => String(route.params.name ?? ''));
-const valid = computed(() => (type.value === 'agent' || type.value === 'server') && !!name.value);
+const type = computed(() => String(route.params.type ?? route.meta.pluginType ?? ''));
+// 插件前端目录名（fe/{dir}）：
+// - 插件管理页跳转：来自路由参数 name
+// - 菜单进入（动态路由 plugin:<name>）：来自路由名，后端落盘目录优先用 meta 透传的 feDir
+const name = computed(() => {
+  const fromParams = String(route.params.name ?? '');
+  if (fromParams) {
+    return fromParams;
+  }
+  const fromMeta = route.meta.pluginDir;
+  if (typeof fromMeta === 'string' && fromMeta) {
+    return fromMeta;
+  }
+  const routeName = String(route.name ?? '');
+  return routeName.startsWith('plugin:') ? routeName.slice('plugin:'.length) : '';
+});
+const valid = computed(() => !!name.value);
+
+/** 面包屑：所属主菜单（内置取 i18n，插件菜单取 title）> 插件名。直接从 store 解析，不依赖 subNameMap */
+const parentLabel = computed(() => {
+  const module = route.meta.module as string | undefined;
+  const menu = basic.menus.find(m => m.module === module);
+  if (!menu) {
+    return '';
+  }
+  return menu.title ? menu.title : (t(menu.module as string) as string);
+});
 
 /** 控制台主题，透传给插件页面，插件可按 ?theme= 适配配色 */
 const isDark = ref(document.documentElement.classList.contains('dark'));
@@ -71,8 +97,19 @@ function reload() {
   reset();
 }
 
+/**
+ * 返回：回到所属主菜单的默认子页（第一个非插件子项），没有则回插件管理。
+ * 直接从 store 的菜单数据解析，不依赖 subNameMap（其对象引用可能因菜单重建而失效）。
+ */
 function back() {
-  router.push({ name: PAGE_PLUGINS });
+  const module = route.meta.module as string | undefined;
+  const menu = basic.menus.find(m => m.module === module);
+  const fallback = menu?.children?.find(c => !isPluginRoute(c.name))?.name;
+  router.push({ name: fallback ?? PAGE_PLUGINS });
+}
+
+function openNewWindow() {
+  window.open(src.value, '_blank');
 }
 
 watch([type, name, isDark], reset);
@@ -92,83 +129,58 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="jp-page_detail">
-    <!--    <div class="jp-crumbs">-->
-    <!--      <button type="button" @click="back">{{ t('PLUGINS') }}</button>-->
-    <!--      <span class="jp-sep">/</span>-->
-    <!--      <span>{{ name }}</span>-->
-    <!--      <span class="jp-sep">/</span>-->
-    <!--      <span class="jp-cur">{{ t('PLUGIN_UI_NAME') }}</span>-->
-    <!--    </div>-->
-
-    <!--    <div class="jp-pp-head">-->
-    <!--      <h1>{{ t('PLUGIN_PAGE_PREVIEW') }}</h1>-->
-    <!--      <div class="jp-acts">-->
-    <!--        <button class="jp-btn" type="button" @click="back">-->
-    <!--          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">-->
-    <!--            <path d="M10 5l-7 7 7 7" />-->
-    <!--            <path d="M3 12h18" />-->
-    <!--          </svg>-->
-    <!--          <span>{{ t('PLUGIN_BACK') }}</span>-->
-    <!--        </button>-->
-    <!--        <button class="jp-btn" type="button" @click="reload">-->
-    <!--          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">-->
-    <!--            <path d="M20 11a8 8 0 1 0-2.3 5.7" />-->
-    <!--            <path d="M20 5v6h-6" />-->
-    <!--          </svg>-->
-    <!--          <span>{{ t('PLUGIN_RELOAD') }}</span>-->
-    <!--        </button>-->
-    <!--        <button class="jp-btn jp-ghost" type="button" @click="openNewWindow">-->
-    <!--          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">-->
-    <!--            <path d="M14 4h6v6" />-->
-    <!--            <path d="M20 4l-8 8" />-->
-    <!--            <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />-->
-    <!--          </svg>-->
-    <!--          <span>{{ t('PLUGIN_NEW_WINDOW') }}</span>-->
-    <!--        </button>-->
-    <!--      </div>-->
-    <!--    </div>-->
-    <!--    <div class="jp-frame">-->
-    <!--      <div class="jp-frame-bar">-->
-    <!--        <span class="jp-d jp-d1"></span>-->
-    <!--        <span class="jp-d jp-d2"></span>-->
-    <!--        <span class="jp-d jp-d3"></span>-->
-    <!--        <span class="jp-url">-->
-    <!--          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">-->
-    <!--            <rect x="5" y="10.5" width="14" height="9" rx="2" />-->
-    <!--            <path d="M8.5 10.5V8a3.5 3.5 0 1 1 7 0v2.5" />-->
-    <!--          </svg>-->
-    <!--          <span>{{ src }}</span>-->
-    <!--        </span>-->
-    <!--      </div>-->
-    <!--      <div class="jp-frame-body">-->
-    <div class="jp-frame-body">
-      <iframe v-if="valid" :key="frameKey" :src="src" :title="name" @load="onLoad"></iframe>
-
-      <div v-if="!loaded" class="jp-frame-state">
-        <template v-if="failed">
-          <span>{{ t('PLUGIN_PAGE_FAILED') }}</span>
-          <button class="jp-btn jp-sm" type="button" @click="reload">{{ t('PLUGIN_RELOAD') }}</button>
-        </template>
-        <span v-else>{{ t('LOADING') }}</span>
+    <!-- 页头：面包屑 + 操作，保证进入插件页后可返回、可刷新 -->
+    <div class="jp-pp-head">
+      <div class="jp-crumbs">
+        <button type="button" @click="back">{{ parentLabel || t('PLUGINS') }}</button>
+        <span class="jp-sep">/</span>
+        <span class="jp-cur">{{ name }}</span>
       </div>
+      <div class="jp-acts">
+        <button class="jp-btn" type="button" @click="back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 5l-7 7 7 7" />
+            <path d="M3 12h18" />
+          </svg>
+          <span>{{ t('PLUGIN_BACK') }}</span>
+        </button>
+        <button class="jp-btn" type="button" @click="reload">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 11a8 8 0 1 0-2.3 5.7" />
+            <path d="M20 5v6h-6" />
+          </svg>
+          <span>{{ t('PLUGIN_RELOAD') }}</span>
+        </button>
+        <button class="jp-btn jp-ghost" type="button" @click="openNewWindow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 4h6v6" />
+            <path d="M20 4l-8 8" />
+            <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+          </svg>
+          <span>{{ t('PLUGIN_NEW_WINDOW') }}</span>
+        </button>
+      </div>
+    </div>
 
-      <div v-if="!valid" class="jp-frame-state">
-        <span>{{ t('PLUGIN_PAGE_FAILED') }}</span>
-        <button class="jp-btn jp-sm" type="button" @click="back">{{ t('PLUGIN_BACK') }}</button>
+    <div class="jp-frame">
+      <div class="jp-frame-body">
+        <iframe v-if="valid" :key="frameKey" :src="src" :title="name" @load="onLoad"></iframe>
+
+        <div v-if="!loaded" class="jp-frame-state">
+          <template v-if="failed">
+            <span>{{ t('PLUGIN_PAGE_FAILED') }}</span>
+            <button class="jp-btn jp-sm" type="button" @click="reload">{{ t('PLUGIN_RELOAD') }}</button>
+          </template>
+          <span v-else>{{ t('LOADING') }}</span>
+        </div>
+
+        <div v-if="!valid" class="jp-frame-state">
+          <span>{{ t('PLUGIN_PAGE_FAILED') }}</span>
+          <button class="jp-btn jp-sm" type="button" @click="back">{{ t('PLUGIN_BACK') }}</button>
+        </div>
       </div>
     </div>
   </div>
-  <!--    </div>-->
-
-  <!--    <div class="jp-footnote">-->
-  <!--      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">-->
-  <!--        <circle cx="12" cy="12" r="9" />-->
-  <!--        <path d="M12 8h.01" />-->
-  <!--        <path d="M11 12h1v4h1" />-->
-  <!--      </svg>-->
-  <!--      <span>这是插件自带的页面，运行在 Jarboot 主框架的内容区内，与宿主共用登录态；也可复制入口地址在新窗口独立打开。</span>-->
-  <!--    </div>-->
-  <!--  </div>-->
 </template>
 
 <style lang="less">

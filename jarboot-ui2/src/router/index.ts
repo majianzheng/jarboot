@@ -25,6 +25,9 @@ const router = createRouter({
     },
     {
       path: '/',
+      // 根路由需要稳定的 name：插件菜单等动态路由通过 addRoute(ROOT_ROUTE_NAME, …) 挂到 home.vue 之下。
+      // 若用 addRoute('/', …)（第一个参数是 parent 的 name 而非 path），会新建一个同级根路由并顶掉整个 home 外壳。
+      name: 'root',
       component: () => import('@/views/home.vue'),
       children: routesConfig,
     },

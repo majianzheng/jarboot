@@ -3,8 +3,8 @@
     <div class="menu-side" v-if="subMenus?.length">
       <el-menu :default-active="data.key" class="menu-vertical" @select="doSelect" :collapse-transition="true">
         <el-menu-item :class="{ 'is-active': data.key === conf.name }" :index="conf.name" v-for="(conf, i) in subMenus" :key="i">
-          <icon-pro :icon="conf.icon"></icon-pro>
-          <template #title v-if="!basic.mobileDevice">{{ $t(conf.code) }}</template>
+          <icon-pro v-if="conf.icon" :icon="conf.icon"></icon-pro>
+          <template #title v-if="!basic.mobileDevice">{{ conf.title ? conf.title : $t(conf.code) }}</template>
         </el-menu-item>
       </el-menu>
     </div>
@@ -52,13 +52,18 @@ onMounted(() => {
 .setting-wrapper {
   display: flex;
   width: 100%;
-  height: 100%;
+  /* 减去顶部导航高度：侧栏与内容区以此为基准铺满，内容区内的插件页才能用 height:100% 撑满 */
+  height: calc(100vh - var(--jb-header-h, 52px));
+  min-height: 0;
   .menu-side {
     height: 100%;
   }
   .setting-content {
     flex: auto;
     padding: 10px;
+    min-height: 0;
+    overflow: auto;
+    box-sizing: border-box;
   }
 }
 .menu-vertical {

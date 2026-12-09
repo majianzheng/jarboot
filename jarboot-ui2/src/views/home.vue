@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { RouterView, useRoute, useRouter } from 'vue-router';
-import { LOGO_URL } from '@/common/CommonConst';
+import { LOGO_DARK_URL, LOGO_URL } from '@/common/CommonConst';
 import { useBasicStore, useServiceStore, useUserStore } from '@/stores';
-import { onMounted, reactive } from 'vue';
+import { computed, onMounted, reactive } from 'vue';
+import { useDark } from '@vueuse/core';
 import { WsManager } from '@/common/WsManager';
 import { pubsub } from '@/views/services/ServerPubsubImpl';
 import type { MenuItem } from '@/types';
@@ -11,12 +12,19 @@ import StringUtil from '@/common/StringUtil';
 import OAuthService from '@/services/OAuthService';
 import { PAGE_JVM, PAGE_SERVICE } from '@/common/route-name-constants';
 import { defer } from 'lodash';
+import { useI18n } from 'vue-i18n';
+import { registerPluginMenus } from '@/common/plugin-menu';
+
+const { t } = useI18n();
 
 const state = reactive({
   dialog: false,
   resetPassword: false,
-  logoUrl: LOGO_URL,
 });
+
+// Logo 跟随明暗主题切换（与 theme-switch 的 useDark 共用同一状态源）
+const isDark = useDark();
+const logoUrl = computed(() => (isDark.value ? LOGO_DARK_URL : LOGO_URL));
 
 const user = useUserStore();
 const route = useRoute();
@@ -147,8 +155,15 @@ const isActive = (menu: MenuItem): boolean => {
   if (route.name === menu.name) {
     return true;
   }
-  return route.meta.module === menu.module;
+  // 插件页路由/容器子页：按 route.meta.module（所属主菜单）匹配，不依赖 subNameMap 的对象引用
+  if (route.meta.module === menu.module) {
+    return true;
+  }
+  return false;
 };
+
+/** 菜单文案：插件菜单带 title，内置菜单走 i18n */
+const menuLabel = (menu: MenuItem): string => (menu.title ? menu.title : (t(menu.module as string) as string));
 
 const goTo = (menu: any) => {
   // 仅用于高亮的菜单项：路由本身需要动态参数，菜单却没带参数时不跳转，
@@ -176,6 +191,8 @@ function updatePrivilegeMenu() {
   if (route.path === '/' && menus?.length) {
     router.push({ name: menus[0].subName || menus[0].name });
   }
+  // 静态菜单装配完成后再追加插件菜单，保留权限过滤结果
+  registerPluginMenus(router);
 }
 
 onMounted(() => {
@@ -187,12 +204,12 @@ onMounted(() => {
 <template>
   <main>
     <header>
-      <img alt="Jarboot logo" class="logo" :class="{ mobile: basic.mobileDevice }" :src="state.logoUrl" />
+      <img alt="Jarboot logo" class="logo" :class="{ mobile: basic.mobileDevice }" :src="logoUrl" />
       <div class="wrapper" v-if="!basic.mobileDevice">
         <nav>
           <a v-for="(menu, i) in basic.menus" :key="i" :class="{ 'router-link-exact-active': isActive(menu) }" @click="goTo(menu)">
             <icon-pro v-if="menu.icon" :icon="menu.icon"></icon-pro>
-            {{ $t(menu.module as string) }}
+            {{ menuLabel(menu) }}
           </a>
         </nav>
       </div>

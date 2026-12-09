@@ -6,6 +6,7 @@ import { ElMessage } from 'element-plus';
 import PluginsService from '@/services/PluginsService';
 import type { PluginInfo } from '@/types';
 import { PLUGIN_PAGE } from '@/common/route-name-constants';
+import { parseMenuDecl, pluginRouteName } from '@/common/plugin-menu';
 import PluginCard from './components/plugin-card.vue';
 import PluginDrawer from './components/plugin-drawer.vue';
 import PluginUpload from './components/plugin-upload.vue';
@@ -83,6 +84,12 @@ function setView(view: 'card' | 'list') {
 
 function openPage(plugin: PluginInfo) {
   drawerVisible.value = false;
+  // 注册了菜单的插件走其动态路由（保持所属主菜单高亮、可返回）；否则走独立的插件页路由
+  const decl = parseMenuDecl(plugin);
+  if (decl && router.hasRoute(pluginRouteName(plugin))) {
+    router.push({ name: pluginRouteName(plugin) });
+    return;
+  }
   router.push({
     name: PLUGIN_PAGE,
     params: { type: plugin.type, name: pluginPageDir(plugin) },

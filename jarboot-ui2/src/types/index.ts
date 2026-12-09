@@ -188,6 +188,10 @@ export type MenuItem = {
   icon?: string;
   subName?: string;
   children?: MenuItem[];
+  /** 显示文案；有值时直接使用（插件菜单），否则走 $t(module/code) */
+  title?: string;
+  /** 同级排序，仅插件新建的主菜单使用 */
+  order?: number;
 };
 
 /**
@@ -214,6 +218,23 @@ export interface PluginInfo {
   hasPage?: boolean;
   /** 前端资源落盘目录名，插件页面地址为 /{feDir}/index.html */
   feDir?: string;
+  /** 菜单注册声明 JSON 字符串（后端透传），结构见 PluginMenuDecl */
+  menu?: string | null;
+}
+
+/**
+ * 插件菜单注册声明（解析自 PluginInfo.menu）
+ * - parent：注册为该主菜单的子菜单
+ * - new：新建主菜单（module 名）
+ * - title：新主菜单显示名（缺省用插件展示名）
+ * - icon / order：图标与同级排序
+ */
+export interface PluginMenuDecl {
+  parent?: string;
+  new?: string;
+  title?: string;
+  icon?: string;
+  order?: number;
 }
 
 /**

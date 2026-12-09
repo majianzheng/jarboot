@@ -60,6 +60,23 @@ public class PluginMeta extends AbstractBaseEntity {
     @Column(length = 512)
     private String metaError;
 
+    /**
+     * 菜单注册声明（来自插件 jar 的 META-INF/jarboot-plugin.properties），JSON：
+     * {"parent":"TOOLS"} 注册为某主菜单的子菜单；
+     * {"new":"MY_MENU","icon":"icon-x","order":10} 新建主菜单；
+     * 为空表示不进菜单，仅在插件管理页可见。
+     */
+    @Column(length = 512)
+    private String menu;
+
+    public String getMenu() {
+        return menu;
+    }
+
+    public void setMenu(String menu) {
+        this.menu = menu;
+    }
+
     public String getType() {
         return type;
     }

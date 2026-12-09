@@ -110,6 +110,7 @@ public class PluginsServiceImpl implements PluginsService {
         detail.setFeDir(meta.getFeDir());
         detail.setPageFiles(meta.getPageFiles());
         detail.setMetaError(meta.getMetaError());
+        detail.setMenu(meta.getMenu());
         fillLoadState(detail, pluginType, file);
         return detail;
     }
@@ -231,6 +232,7 @@ public class PluginsServiceImpl implements PluginsService {
             info.setHasPage(Boolean.TRUE.equals(meta.getHasPage()));
             info.setDescription(meta.getDescription());
             info.setFeDir(meta.getFeDir());
+            info.setMenu(meta.getMenu());
             result.add(info);
             exists.add(file.getName());
         }
@@ -364,6 +366,7 @@ public class PluginsServiceImpl implements PluginsService {
         meta.setDescription(data.getDescription());
         meta.setHasPage(data.isHasPage());
         meta.setPageFiles(data.getPageFiles());
+        meta.setMenu(data.getMenu());
         meta.setSize(file.length());
         meta.setJarModified(file.lastModified());
         // 页面地址在 front-end 目录落盘后由 syncPage 写入，这里先清空旧值

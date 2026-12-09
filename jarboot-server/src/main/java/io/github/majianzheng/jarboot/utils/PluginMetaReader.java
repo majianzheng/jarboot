@@ -1,6 +1,7 @@
 package io.github.majianzheng.jarboot.utils;
 
 import io.github.majianzheng.jarboot.api.constant.CommonConst;
+import io.github.majianzheng.jarboot.common.utils.JsonUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -9,11 +10,14 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.Enumeration;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Properties;
 import java.util.jar.Attributes;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.jar.Manifest;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 
 /**
@@ -59,6 +63,7 @@ public final class PluginMetaReader {
                     manifestValue(manifest, "Jarboot-Plugin-Description")), MAX_DESCRIPTION_LEN));
             data.setHasPage(null != jar.getEntry(PAGE_ENTRY));
             data.setPageFiles(countPageFiles(jar));
+            data.setMenu(readMenuDeclaration(properties));
         } catch (Exception e) {
             logger.warn("Read plugin meta failed, jar: " + jarFile.getAbsolutePath(), e);
             data.setHasPage(false);
@@ -95,6 +100,76 @@ public final class PluginMetaReader {
         return count;
     }
 
+    /** 菜单/模块标识只允许大写字母、数字、下划线，防止任意字符串进入菜单系统 */
+    private static final Pattern MENU_KEY = Pattern.compile("^[A-Z][A-Z0-9_]{0,31}$");
+    /** 图标名：字母开头，允许大小写、数字、连字符、下划线（兼容 icon-xxx 与 HomeFilled 两种） */
+    private static final Pattern ICON_KEY = Pattern.compile("^[A-Za-z][A-Za-z0-9_-]{0,31}$");
+    private static final int MAX_MENU_JSON_LEN = 512;
+
+    /**
+     * 读取菜单注册声明并规范化为 JSON。
+     * <p>支持的属性：
+     * <ul>
+     *   <li>{@code menu.parent=TOOLS}：注册为某主菜单的子菜单</li>
+     *   <li>{@code menu.new=MY_MENU}：新建主菜单（可配合 {@code menu.icon}、{@code menu.order}）</li>
+     *   <li>{@code menu.title}：新建主菜单时的显示名（缺省用插件展示名）</li>
+     * </ul>
+     * 二者互斥，同时给出时以 {@code menu.parent} 优先；都不合法时返回 null（不进菜单）。
+     * @param properties 插件属性
+     * @return 规范化后的 JSON，或 null
+     */
+    private static String readMenuDeclaration(Properties properties) {
+        final String parent = trimToNull(properties.getProperty("menu.parent"));
+        final String isNew = trimToNull(properties.getProperty("menu.new"));
+        final Map<String, Object> menu = new LinkedHashMap<>(8);
+        if (null != parent) {
+            if (!MENU_KEY.matcher(parent).matches()) {
+                logger.warn("Plugin menu.parent is invalid, ignore: {}", parent);
+                return null;
+            }
+            menu.put("parent", parent);
+        } else if (null != isNew) {
+            if (!MENU_KEY.matcher(isNew).matches()) {
+                logger.warn("Plugin menu.new is invalid, ignore: {}", isNew);
+                return null;
+            }
+            menu.put("new", isNew);
+            final String title = trimToNull(properties.getProperty("menu.title"));
+            if (null != title) {
+                menu.put("title", truncate(title, 64));
+            }
+        } else {
+            // 未声明菜单：仅在插件管理页可见
+            return null;
+        }
+        final String icon = trimToNull(properties.getProperty("menu.icon"));
+        if (null != icon && ICON_KEY.matcher(icon).matches()) {
+            menu.put("icon", icon);
+        }
+        final String order = trimToNull(properties.getProperty("menu.order"));
+        if (null != order) {
+            try {
+                menu.put("order", Integer.parseInt(order));
+            } catch (NumberFormatException ignored) {
+                // 非法排序值忽略，走默认顺序
+            }
+        }
+        try {
+            final String json = JsonUtils.toJsonString(menu);
+            return null == json ? null : truncate(json, MAX_MENU_JSON_LEN);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String trimToNull(String value) {
+        if (null == value) {
+            return null;
+        }
+        final String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
     private static String manifestValue(Manifest manifest, String key) {
         if (null == manifest) {
             return null;
@@ -129,6 +204,16 @@ public final class PluginMetaReader {
         private boolean hasPage;
         private int pageFiles;
         private String metaError;
+        /** 菜单注册声明 JSON，null 表示不进菜单 */
+        private String menu;
+
+        public String getMenu() {
+            return menu;
+        }
+
+        public void setMenu(String menu) {
+            this.menu = menu;
+        }
 
         public String getVersion() {
             return version;

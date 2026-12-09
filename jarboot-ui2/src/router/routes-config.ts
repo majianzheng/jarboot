@@ -104,8 +104,9 @@ export default [
     component: () => import('@/views/plugins/plugin-page.vue'),
     meta: {
       keepAlive: false,
-      module: 'PLUGINS_PAGE',
-      code: 'PLUGINS_PAGE',
+      // 未注册菜单的插件从插件管理页打开：归属「插件」主菜单，保持其高亮
+      module: 'PLUGINS',
+      code: 'PLUGINS',
       icon: 'icon-plugin',
       hideMenu: true,
     },

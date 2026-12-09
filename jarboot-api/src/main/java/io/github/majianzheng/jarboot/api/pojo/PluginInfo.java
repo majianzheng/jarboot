@@ -15,6 +15,16 @@ public class PluginInfo {
     private String description;
     /** 前端资源落盘目录名，插件页面地址为 /{feDir}/index.html */
     private String feDir;
+    /** 菜单注册声明 JSON：{"parent":"TOOLS"} 为子菜单；{"new":"X","icon","order","title"} 为新主菜单；null 不进菜单 */
+    private String menu;
+
+    public String getMenu() {
+        return menu;
+    }
+
+    public void setMenu(String menu) {
+        this.menu = menu;
+    }
 
     public Integer getId() {
         return id;
