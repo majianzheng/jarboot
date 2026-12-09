@@ -1,13 +1,14 @@
 """
-Jarboot wordmark: red apple + ECG pulse. 261x96, same format as the original logo.
+Jarboot wordmark: a RED APPLE with a thin ECG pulse. 261x96 (original logo size).
 
-Redesigned so the apple stays readable at the 34px header size:
-  - the pulse is thinner and sits in the LOWER half, no longer covering the apple's face
-  - the top dip between the two lobes is deeper, with the stem rooted in it
-  - the leaf is smaller and leans off the stem instead of covering the body
+The apple is one continuous, closed outline (Catmull-Rom smoothed) so the V-shaped
+notch at the top is part of the silhouette - never a transparent "hole" carved into it.
+Stem rises from the notch; a small leaf leans off the stem; a thin white pulse sits in
+the lower half so the fruit stays readable at the 34px header size.
 
 Run: python packaging/src/main/data/preferences/gen-logo.py
 """
+import math
 import os
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -18,96 +19,125 @@ SS = 4
 SW, SH = W * SS, H * SS
 K = SH / 96.0
 
-RED_HI = (255, 102, 102)
-RED = (234, 48, 65)
-RED_DK = (164, 20, 44)
+RED_HI = (255, 108, 108)
+RED = (233, 48, 65)
+RED_DK = (162, 20, 44)
 LEAF_HI = (110, 231, 183)
 LEAF = (34, 190, 138)
-STEM_HI = (122, 88, 56)
-STEM_DK = (82, 56, 36)
+STEM_HI = (126, 92, 58)
+STEM_DK = (84, 56, 36)
 INK_LIGHT = (30, 36, 48)
 INK_DARK = (236, 240, 244)
 
+# Apple outline control points on the 96x96 grid, clockwise from the top notch.
+# The V notch between the two lobes is part of the contour itself.
+APPLE_PTS = [
+    (48, 34),   # valley between the lobes
+    (54, 24), (62, 19), (72, 21),   # right lobe
+    (80, 29), (85, 42), (86, 56),   # right side
+    (82, 71), (74, 83), (62, 90),   # bottom right
+    (48, 93), (34, 90), (22, 83),   # bottom
+    (14, 71), (10, 56), (11, 42),   # left side
+    (16, 29), (24, 21), (34, 19),   # left lobe
+    (42, 24),                        # back toward the valley
+]
 
-def mask(kind):
+
+def catmull_rom(points, samples=14):
+    """Closed Catmull-Rom spline -> a dense, smooth outline."""
+    out = []
+    n = len(points)
+    for i in range(n):
+        p0 = points[(i - 1) % n]
+        p1 = points[i]
+        p2 = points[(i + 1) % n]
+        p3 = points[(i + 2) % n]
+        for s in range(samples):
+            t = s / samples
+            t2, t3 = t * t, t * t * t
+            x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t
+                       + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2
+                       + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3)
+            y = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t
+                       + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2
+                       + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)
+            out.append((x * K, y * K))
+    return out
+
+
+def apple_mask():
     m = Image.new("L", (SH, SH), 0)
-    d = ImageDraw.Draw(m)
-    if kind == "body":
-        # Two distinct lobes with a DEEP V dip between them; round body, slight waist.
-        d.ellipse([10 * K, 26 * K, 84 * K, 92 * K], fill=255)     # main body
-        d.ellipse([12 * K, 14 * K, 51 * K, 55 * K], fill=255)     # left lobe
-        d.ellipse([45 * K, 14 * K, 84 * K, 55 * K], fill=255)     # right lobe
-        # carve a deep V notch at the top centre (background-coloured ellipse cut out)
-        d.ellipse([39 * K, 8 * K, 57 * K, 34 * K], fill=0)
-        # smooth the notch with a thin pointed stem bed
-        d.polygon([(42 * K, 20 * K), (48 * K, 32 * K), (54 * K, 20 * K)], fill=0)
-    elif kind == "leaf":
-        # small leaf leaning right off the stem, NOT covering the apple body
-        d.ellipse([52 * K, 6 * K, 72 * K, 20 * K], fill=255)
-        # taper the left tip
-        d.polygon([(50 * K, 15 * K), (60 * K, 8 * K), (62 * K, 20 * K)], fill=255)
-    elif kind == "stem":
-        d.rounded_rectangle([46.5 * K, 2 * K, 50.5 * K, 22 * K], radius=2 * K, fill=255)
-    elif kind == "pulse":
-        # thin ECG, placed in the LOWER third so the apple's "face" stays clean
-        pts = [(26, 68), (36, 68), (39, 63), (43, 74), (47, 60), (51, 68), (70, 68)]
-        pts = [(x * K, y * K) for x, y in pts]
-        w = max(1, int(1.6 * K))
-        d.line(pts, fill=255, width=w, joint="curve")
-        for x, y in (pts[2], pts[3], pts[4]):
-            r = w / 2
-            d.ellipse([x - r, y - r, x + r, y + r], fill=255)
+    ImageDraw.Draw(m).polygon(catmull_rom(APPLE_PTS), fill=255)
     return m
 
 
-def vgrad(top, bottom, size=SH):
-    img = Image.new("RGBA", (size, size))
+def ellipse_mask(box):
+    m = Image.new("L", (SH, SH), 0)
+    ImageDraw.Draw(m).ellipse([v * K for v in box], fill=255)
+    return m
+
+
+def stem_mask():
+    m = Image.new("L", (SH, SH), 0)
+    d = ImageDraw.Draw(m)
+    d.line([(47 * K, 32 * K), (52 * K, 12 * K)], fill=255, width=int(4 * K))
+    d.ellipse([(45 * K, 10 * K), (55 * K, 20 * K)], fill=255)
+    return m
+
+
+def pulse_mask():
+    m = Image.new("L", (SH, SH), 0)
+    d = ImageDraw.Draw(m)
+    pts = [(24, 68), (34, 68), (37, 62), (42, 75), (47, 59), (52, 68), (72, 68)]
+    pts = [(x * K, y * K) for x, y in pts]
+    w = max(1, int(1.7 * K))
+    d.line(pts, fill=255, width=w, joint="curve")
+    return m
+
+
+def vgrad(top, bottom):
+    img = Image.new("RGBA", (SH, SH))
     d = ImageDraw.Draw(img)
-    for y in range(size):
-        t = y / max(1, size - 1)
+    for y in range(SH):
+        t = y / max(1, SH - 1)
         c = tuple(int(top[i] + (bottom[i] - top[i]) * t) for i in range(3))
-        d.line([(0, y), (size, y)], fill=c + (255,))
+        d.line([(0, y), (SH, y)], fill=c + (255,))
     return img
 
 
 def compose(dark=False):
-    body, leaf, stem, pulse = (mask(k) for k in ("body", "leaf", "stem", "pulse"))
+    body, stem, leaf, pulse = apple_mask(), stem_mask(), ellipse_mask((53, 6, 74, 20)), pulse_mask()
     out = Image.new("RGBA", (SH, SH), (0, 0, 0, 0))
 
-    # soft shadow
-    sh = body.filter(ImageFilter.GaussianBlur(3 * SS)).point(lambda v: int(v * 0.25))
+    sh = body.filter(ImageFilter.GaussianBlur(3 * SS)).point(lambda v: int(v * 0.22))
     s = Image.new("RGBA", (SH, SH), (70, 8, 22, 255)); s.putalpha(sh)
     out.alpha_composite(s, (0, 2 * SS))
 
-    # red body with a highlight on the upper-left lobe
     g = vgrad(RED_HI, RED_DK); g.putalpha(body)
     out.alpha_composite(g)
+
+    # soft gloss upper-left
     gloss = Image.new("RGBA", (SH, SH), (0, 0, 0, 0))
-    ImageDraw.Draw(gloss).ellipse([18 * K, 28 * K, 38 * K, 48 * K], fill=(255, 255, 255, 95))
+    ImageDraw.Draw(gloss).ellipse([20 * K, 32 * K, 40 * K, 52 * K], fill=(255, 255, 255, 90))
     gloss = gloss.filter(ImageFilter.GaussianBlur(5 * SS))
     gloss.putalpha(Image.composite(gloss.getchannel("A"), Image.new("L", (SH, SH), 0), body))
     out.alpha_composite(gloss)
 
     # rim light
     rim = Image.new("RGBA", (SH, SH), (0, 0, 0, 0))
-    ImageDraw.Draw(rim).arc([10 * K, 26 * K, 84 * K, 92 * K], start=15, end=110,
-                            fill=(255, 180, 180, 150), width=int(1.6 * K))
+    ImageDraw.Draw(rim).ellipse([10 * K, 19 * K, 86 * K, 94 * K], outline=(255, 185, 185, 150), width=int(1.5 * K))
     rim.putalpha(Image.composite(rim.getchannel("A"), Image.new("L", (SH, SH), 0), body))
     out.alpha_composite(rim)
 
-    # stem, then leaf
     st = vgrad(STEM_HI, STEM_DK); st.putalpha(stem)
     out.alpha_composite(st)
     lf = vgrad(LEAF_HI, LEAF); lf.putalpha(leaf)
     out.alpha_composite(lf)
 
-    # subtle pulse (soft white, lower third)
     p = Image.new("RGBA", (SH, SH), (255, 255, 255, 235)); p.putalpha(pulse)
     out.alpha_composite(p)
 
     icon = out.resize((H, H), Image.LANCZOS)
-
-    # wordmark
     canvas = Image.new("RGBA", (SW, SH), (0, 0, 0, 0))
     canvas.alpha_composite(icon.resize((H * SS, H * SS), Image.LANCZOS), (0, 0))
     font = None
@@ -135,18 +165,17 @@ def main():
     light.save(os.path.join(HERE, "logo.png"), optimize=True)
     dark.save(os.path.join(HERE, "logo-dark.png"), optimize=True)
 
-    # preview: full logo, apple alone at 96/48/34px (34 = actual header size)
     out = os.path.join(os.environ.get("TEMP", "/tmp"), "opencode", "logo-art")
     os.makedirs(out, exist_ok=True)
-    sheet = Image.new("RGBA", (W * 2 + 40, 220), (235, 238, 242, 255))
+    sheet = Image.new("RGBA", (W * 2 + 40, 230), (240, 242, 245, 255))
     sheet.alpha_composite(light, (10, 10))
-    sheet.alpha_composite(dark, (10, 116))
+    sheet.alpha_composite(dark, (10, 122))
     apple = light.crop((0, 0, H, H))
-    x = W + 20
+    x, y = W + 20, 55
     for s in (96, 48, 34):
-        sheet.alpha_composite(apple.resize((s, s), Image.LANCZOS), (x, 40))
+        sheet.alpha_composite(apple.resize((s, s), Image.LANCZOS), (x, y))
         x += s + 16
-    sheet.convert("RGB").save(os.path.join(out, "apple-v2.png"))
+    sheet.convert("RGB").save(os.path.join(out, "apple-v3.png"))
     print("done")
 
 
