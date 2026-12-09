@@ -8,20 +8,41 @@
   padding: 22px 26px 40px;
 }
 
-/* 插件界面页：整屏铺满，不参与外层滚动 */
+/* 插件界面页：铺满父容器，不参与外层滚动
+ * 注意：本页现在渲染在 menu-container 的 .setting-content 里（有左侧子菜单与内边距），
+ * 因此高度必须跟父容器走（height: 100%），不能再用 100dvh，否则会溢出且 iframe 撑不满 */
 .jp-page_detail {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - var(--jb-header-h, 52px));
+  height: 100%;
   min-height: 0;
   margin: 0;
-  padding: 0;
+  padding: 0 4px 4px 0;
   overflow: hidden;
   box-sizing: border-box;
+
+  .jp-pp-head {
+    flex: none;
+  }
+
+  .jp-frame {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
 
   .jp-frame-body {
     flex: 1;
     min-height: 0;
+    position: relative;
+
+    iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
   }
 }
 
@@ -46,10 +67,10 @@
 
   .jp-tag-soft {
     padding: 2px 8px;
-    border: 1px solid rgba(124, 92, 255, 0.28);
+    border: 1px solid rgba(29, 165, 122, 0.28);
     border-radius: 20px;
     color: var(--jb-brand-soft);
-    background: rgba(124, 92, 255, 0.14);
+    background: rgba(29, 165, 122, 0.14);
     font-size: 11px;
     font-weight: 500;
     letter-spacing: 0;
@@ -114,7 +135,7 @@
     background: linear-gradient(135deg, var(--jb-brand-1), #6647f0);
     color: #fff;
     font-weight: 600;
-    box-shadow: 0 6px 18px rgba(124, 92, 255, 0.34);
+    box-shadow: 0 6px 18px rgba(29, 165, 122, 0.34);
 
     &:hover:not(:disabled) {
       filter: brightness(1.08);
@@ -375,7 +396,7 @@
 
   &:hover {
     transform: translateY(-2px);
-    border-color: rgba(124, 92, 255, 0.45);
+    border-color: rgba(29, 165, 122, 0.45);
     box-shadow: 0 14px 30px rgba(0, 0, 0, 0.24);
   }
 }
@@ -898,7 +919,7 @@ html:not(.dark) .jp-card:hover {
   min-height: 88px;
   padding: 14px;
   background:
-    radial-gradient(240px 90px at 20% 0%, rgba(124, 92, 255, 0.18), transparent 70%),
+    radial-gradient(240px 90px at 20% 0%, rgba(29, 165, 122, 0.18), transparent 70%),
     var(--jb-panel-2);
 
   h4 {
@@ -1003,7 +1024,7 @@ html:not(.dark) .jp-card:hover {
   &:hover,
   &.jp-over {
     border-color: var(--jb-brand-1);
-    background: rgba(124, 92, 255, 0.07);
+    background: rgba(29, 165, 122, 0.07);
   }
 
   .jp-ico {
@@ -1013,7 +1034,7 @@ html:not(.dark) .jp-card:hover {
     height: 44px;
     margin: 0 auto 10px;
     border-radius: 12px;
-    background: rgba(124, 92, 255, 0.14);
+    background: rgba(29, 165, 122, 0.14);
     color: var(--jb-brand-soft);
 
     svg {
@@ -1116,8 +1137,8 @@ html:not(.dark) .jp-card:hover {
 
   &.jp-on {
     border-color: var(--jb-brand-1);
-    background: rgba(124, 92, 255, 0.1);
-    box-shadow: 0 0 0 1px rgba(124, 92, 255, 0.28) inset;
+    background: rgba(29, 165, 122, 0.1);
+    box-shadow: 0 0 0 1px rgba(29, 165, 122, 0.28) inset;
   }
 
   .jp-t {

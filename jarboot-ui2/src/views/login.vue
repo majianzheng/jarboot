@@ -91,11 +91,12 @@
 </template>
 
 <script lang="ts" setup>
-import { onMounted, onUnmounted, reactive, ref } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import type { FormInstance } from 'element-plus';
 import CommonUtils from '@/common/CommonUtils';
 import { useBasicStore, useUserStore } from '@/stores';
-import { BG_URL, DOCS_URL, LOGO_URL } from '@/common/CommonConst';
+import { BG_URL, DOCS_URL, LOGO_DARK_URL, LOGO_URL } from '@/common/CommonConst';
+import { useDark } from '@vueuse/core';
 
 const loginFormRef = ref<FormInstance>();
 const bgRef = ref();
@@ -105,7 +106,9 @@ const loginForm = reactive({
   username: '',
   password: '',
 });
-const logoUrl = LOGO_URL;
+// Logo 跟随明暗主题切换
+const isDark = useDark();
+const logoUrl = computed(() => (isDark.value ? LOGO_DARK_URL : LOGO_URL));
 
 const userStore = useUserStore();
 const rules = reactive({

@@ -1,6 +1,6 @@
 /**
  * Jarboot 主题令牌
- * 与「插件页面原型」保持同一套视觉：品牌紫、类型色、深色为底。
+ * 品牌绿（#1da57a）为唯一主色，深浅两套以中性灰为底。
  * 这里同时覆盖 Element Plus 的运行时变量，使既有页面同步换肤。
  */
 
@@ -10,10 +10,10 @@
   --jb-header-h: 52px;
 
   /* 品牌与语义色 */
-  --jb-brand-1: #6a49f5;
-  --jb-brand-2: #34d3ff;
-  --jb-brand-soft: #6a49f5;
-  --jb-gradient: linear-gradient(120deg, #7c5cff, #34d3ff);
+  --jb-brand-1: #1da57a;
+  --jb-brand-2: #0ea5a5;
+  --jb-brand-soft: #1da57a;
+  --jb-gradient: linear-gradient(120deg, #1da57a, #0ea5a5);
   --jb-server: #2b7fff;
   --jb-server-bg: rgba(43, 127, 255, 0.1);
   --jb-agent: #0aa87c;
@@ -24,8 +24,8 @@
 
   /* 页面级令牌 */
   --jb-bg: #f3f5f9;
-  --jb-bg-glow: radial-gradient(1000px 520px at 82% -14%, rgba(124, 92, 255, 0.16), transparent 62%),
-    radial-gradient(760px 420px at 4% -6%, rgba(52, 211, 255, 0.14), transparent 58%);
+  --jb-bg-glow: radial-gradient(1000px 520px at 82% -14%, rgba(29, 165, 122, 0.13), transparent 62%),
+    radial-gradient(760px 420px at 4% -6%, rgba(14, 165, 165, 0.1), transparent 58%);
   --jb-panel: #ffffff;
   --jb-panel-2: #f8f9fc;
   --jb-panel-3: #eef1f7;
@@ -39,14 +39,14 @@
   --jb-shadow: 0 18px 44px rgba(23, 33, 54, 0.14);
   --jb-card-grad: linear-gradient(180deg, #ffffff, #fbfcff);
 
-  /* Element Plus 覆盖 */
-  --el-color-primary: #6a49f5;
-  --el-color-primary-light-3: #977ff8;
-  --el-color-primary-light-5: #b5a4fa;
-  --el-color-primary-light-7: #d2c8fc;
-  --el-color-primary-light-8: #e1dafd;
-  --el-color-primary-light-9: #f0ecfe;
-  --el-color-primary-dark-2: #553ac4;
+  /* Element Plus 覆盖：色阶由 #1da57a 与白/黑按 Element Plus 标准比例混合生成 */
+  --el-color-primary: #1da57a;
+  --el-color-primary-light-3: #61c0a2;
+  --el-color-primary-light-5: #8ed2bc;
+  --el-color-primary-light-7: #bbe4d7;
+  --el-color-primary-light-8: #d2ede4;
+  --el-color-primary-light-9: #e8f6f2;
+  --el-color-primary-dark-2: #178462;
 
   --el-color-success: #12a45c;
   --el-color-success-light-9: #e7f6ee;
@@ -98,9 +98,10 @@
 }
 
 html.dark {
-  --jb-brand-1: #7c5cff;
-  --jb-brand-2: #34d3ff;
-  --jb-brand-soft: #b9a9ff;
+  /* 深色底上主色略提亮一档（色相不变），保证对比度 */
+  --jb-brand-1: #22b884;
+  --jb-brand-2: #14b8b8;
+  --jb-brand-soft: #5fd4a8;
   --jb-server: #4a9bff;
   --jb-server-bg: rgba(74, 155, 255, 0.13);
   --jb-agent: #2bd6a4;
@@ -110,8 +111,8 @@ html.dark {
   --jb-danger: #ff6b81;
 
   --jb-bg: #14161b;
-  --jb-bg-glow: radial-gradient(1200px 600px at 78% -12%, rgba(124, 92, 255, 0.2), transparent 60%),
-    radial-gradient(900px 480px at 8% 0%, rgba(52, 211, 255, 0.1), transparent 55%);
+  --jb-bg-glow: radial-gradient(1200px 600px at 78% -12%, rgba(34, 184, 132, 0.14), transparent 60%),
+    radial-gradient(900px 480px at 8% 0%, rgba(20, 184, 184, 0.09), transparent 55%);
   --jb-panel: #1c1f27;
   --jb-panel-2: #21252f;
   --jb-panel-3: #272c38;
@@ -125,13 +126,13 @@ html.dark {
   --jb-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
   --jb-card-grad: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012));
 
-  --el-color-primary: #7c5cff;
-  --el-color-primary-light-3: #8f7bff;
-  --el-color-primary-light-5: #6b57c9;
-  --el-color-primary-light-7: #3a3163;
-  --el-color-primary-light-8: #2f2850;
-  --el-color-primary-light-9: #262040;
-  --el-color-primary-dark-2: #634acc;
+  --el-color-primary: #22b884;
+  --el-color-primary-light-3: #218b69;
+  --el-color-primary-light-5: #206c58;
+  --el-color-primary-light-7: #1f4e46;
+  --el-color-primary-light-8: #1f3f3d;
+  --el-color-primary-light-9: #1e3034;
+  --el-color-primary-dark-2: #1b936a;
 
   --el-color-success: #38c976;
   --el-color-success-light-9: #1b2a24;
