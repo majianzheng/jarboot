@@ -77,6 +77,8 @@ beforeEach(() => {
   pluginsPayload.value = [];
   // 每个用例从干净的路由记忆开始，避免上一个用例的注册结果影响下一个（测试隔离）
   resetPluginMenuRegistry();
+  // 插件 i18n 走 fetch：测试里返回 404，避免真实网络请求与告警
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) })));
 });
 
 describe('parseMenuDecl', () => {
@@ -218,8 +220,11 @@ describe('registerPluginMenus - new top-level menu (menu.new)', () => {
     const basic = useBasicStore();
     const menu = basic.menus.find(m => m.module === 'DEMO_PLUGIN')!;
     expect(menu).toMatchObject({
-      module: 'DEMO_PLUGIN', title: '演示插件', icon: 'icon-plugin', subName: 'plugin:demo-plugin', path: '/demo_plugin',
+      module: 'DEMO_PLUGIN', title: '演示插件', subName: 'plugin:demo-plugin', path: '/demo_plugin',
     });
+    // 图标走插件统一接口：未显式声明时取插件自带的 icon.svg，不再用内置 iconfont
+    expect(menu.iconUrl).toContain('/demo-plugin/icon.svg');
+    expect(menu.i18nKey).toBe('plugin.demo-plugin.name');
     expect(basic.menus.map(m => m.module)).toEqual(['SERVICES_MGR', 'TOOLS', 'PLUGINS', 'DEMO_PLUGIN']);
   });
 

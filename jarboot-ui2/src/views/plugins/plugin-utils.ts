@@ -48,11 +48,25 @@ export function pluginPageDir(plugin: PluginInfo): string {
 /** 插件页面所在的服务端源：开发态由 VITE_PLUGIN_PAGE_ORIGIN 指向后端，生产态同源取空串 */
 const PLUGIN_PAGE_ORIGIN = (import.meta.env.VITE_PLUGIN_PAGE_ORIGIN || '').replace(/\/+$/, '');
 
+/** 当前控制台语言（与 i18n 实例的 locale 一致），透传给插件页面 */
+export function currentLocale(): string {
+  try {
+    return localStorage.getItem('locale') || 'zh-CN';
+  } catch {
+    return 'zh-CN';
+  }
+}
+
 /** 按目录名拼插件页面入口地址，资源由静态处理器从 fe/{dir} 直接返回 */
-export function pluginPageUrlByDir(dir: string, theme?: 'dark' | 'light'): string {
+export function pluginPageUrlByDir(dir: string, theme?: 'dark' | 'light', locale?: string): string {
   const url = `${PLUGIN_PAGE_ORIGIN}/${encodeURIComponent(dir)}/index.html`;
-  // 把当前主题透传给插件页面，插件可按需适配亮/暗两套配色
-  return theme ? `${url}?theme=${theme}` : url;
+  // 把当前主题与语言透传给插件页面，插件可按需适配亮/暗两套配色与多语言
+  const query = new URLSearchParams();
+  if (theme) {
+    query.set('theme', theme);
+  }
+  query.set('locale', locale || currentLocale());
+  return `${url}?${query.toString()}`;
 }
 
 /** 插件页面入口地址，资源由静态处理器从 fe/{dir} 直接返回 */

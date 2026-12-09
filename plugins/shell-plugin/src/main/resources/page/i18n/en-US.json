@@ -1,0 +1,20 @@
+{
+  "name": "Shell Commands",
+  "eyebrow": "agent plugin",
+  "title": "Jarboot shell plugin",
+  "lead": "Plugins come in two kinds, agent and server. Either kind can ship its own UI, built with front-end code under resources/page inside the plugin jar.",
+  "types": {
+    "title": "Plugin types",
+    "agent": "Extends the diagnosis commands. This plugin is an agent plugin and adds several shell commands.",
+    "server": "Extends Jarboot Server: implement custom logic or add back-end APIs through the service interfaces in the api module."
+  },
+  "commands": {
+    "title": "Diagnosis commands added by this plugin",
+    "cat": "Show file contents: <code>cat file</code>; with line numbers: <code>cat -n file</code>; first n lines: <code>cat -n file -h 10</code>; last n lines: <code>cat -n file -t 10</code>; a single line: <code>cat -n file -l 10</code>; lines 10 to 20: <code>cat -n file -l 10:20</code>.",
+    "ls": "List files and directories.",
+    "cd": "Change the working directory. Caution: this changes the user.dir system property of the target process, the same as <code>sysprop user.dir &lt;dir&gt;</code>.",
+    "pwd": "Print the current directory.",
+    "sh": "Run a shell script, e.g. <code>sh xxx.sh</code>, <code>sh xxx.bat</code>, <code>sh echo Hello</code>, <code>sh ls</code>."
+  },
+  "note": "Theme and language follow the console via <code>?theme=dark|light</code> and <code>?locale=</code>; without them the system preferences are used."
+}

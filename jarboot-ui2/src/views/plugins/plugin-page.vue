@@ -5,9 +5,10 @@ import { useRoute, useRouter } from 'vue-router';
 import { PAGE_PLUGINS } from '@/common/route-name-constants';
 import { pluginPageUrlByDir } from './plugin-utils';
 import { isPluginRoute } from '@/common/plugin-menu';
+import { menuLabelOf } from '@/common/menu-label';
 import { useBasicStore } from '@/stores';
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const basic = useBasicStore();
@@ -30,19 +31,24 @@ const name = computed(() => {
 });
 const valid = computed(() => !!name.value);
 
-/** 面包屑：所属主菜单（内置取 i18n，插件菜单取 title）> 插件名。直接从 store 解析，不依赖 subNameMap */
+/** 面包屑：所属主菜单（插件菜单取 i18n/title，内置取 i18n）。直接从 store 解析，不依赖 subNameMap */
 const parentLabel = computed(() => {
   const module = route.meta.module as string | undefined;
   const menu = basic.menus.find(m => m.module === module);
-  if (!menu) {
-    return '';
-  }
-  return menu.title ? menu.title : (t(menu.module as string) as string);
+  return menu ? menuLabelOf(menu, t, te) : '';
+});
+
+/** 当前插件的菜单文案（i18n 优先），用于面包屑末级 */
+const pluginLabel = computed(() => {
+  const item = basic.menus.flatMap(m => m.children || []).find(c => c.name === route.name);
+  return item ? menuLabelOf(item, t, te) : name.value;
 });
 
 /** 控制台主题，透传给插件页面，插件可按 ?theme= 适配配色 */
 const isDark = ref(document.documentElement.classList.contains('dark'));
-const src = computed(() => pluginPageUrlByDir(name.value, isDark.value ? 'dark' : 'light'));
+/** 控制台语言：变化时重建 iframe，让插件页面按 ?locale= 重新加载文案 */
+const { locale } = useI18n();
+const src = computed(() => pluginPageUrlByDir(name.value, isDark.value ? 'dark' : 'light', locale.value));
 
 let themeObserver: MutationObserver | undefined;
 
@@ -112,7 +118,7 @@ function openNewWindow() {
   window.open(src.value, '_blank');
 }
 
-watch([type, name, isDark], reset);
+watch([type, name, isDark, locale], reset);
 onMounted(() => {
   startTimer();
   // 控制台切换主题时同步刷新插件页面，保证深浅色一致
@@ -134,7 +140,7 @@ onBeforeUnmount(() => {
       <div class="jp-crumbs">
         <button type="button" @click="back">{{ parentLabel || t('PLUGINS') }}</button>
         <span class="jp-sep">/</span>
-        <span class="jp-cur">{{ name }}</span>
+        <span class="jp-cur">{{ pluginLabel }}</span>
       </div>
       <div class="jp-acts">
         <button class="jp-btn" type="button" @click="back">

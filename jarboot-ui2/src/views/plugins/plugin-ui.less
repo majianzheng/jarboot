@@ -46,6 +46,14 @@
   }
 }
 
+/* 未注册菜单的插件走旧路由（/plugins/page/...），此时本页是 home.vue 的 <main> 直接子元素、
+ * 没有带高度的容器，height:100% 会塌成内容高度（表现为 iframe 只剩一条、内容被遮住）。
+ * 这种情况下按视口高度铺满（减去顶部导航），并留出与容器路径一致的内边距。 */
+main > .jp-page_detail {
+  height: calc(100vh - var(--jb-header-h, 52px));
+  padding: 10px;
+}
+
 /* ---------- 页头 ---------- */
 .jp-head {
   display: flex;

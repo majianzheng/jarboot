@@ -106,7 +106,7 @@ const loginForm = reactive({
   username: '',
   password: '',
 });
-// Logo 跟随明暗主题切换
+// 品牌字标跟随明暗主题切换
 const isDark = useDark();
 const logoUrl = computed(() => (isDark.value ? LOGO_DARK_URL : LOGO_URL));
 

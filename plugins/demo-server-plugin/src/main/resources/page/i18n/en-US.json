@@ -1,0 +1,43 @@
+{
+  "name": "Demo Server Plugin",
+  "title": "Demo Server plugin",
+  "lead": "A server-type plugin template with back-end API, plugin page, theme adaptation, packaging and i18n all wired up. Copy this directory, rename it, and you have the starting point for a new plugin.",
+  "info": {
+    "title": "Plugin info",
+    "refresh": "Refresh",
+    "name": "Name",
+    "version": "Version",
+    "author": "Author",
+    "type": "Type",
+    "workspace": "Workspace",
+    "serverTime": "Server time"
+  },
+  "api": {
+    "title": "Call the back-end API",
+    "hint": "The page is same-origin with the server, so the login cookie is sent automatically; responses use the code/msg/data envelope.",
+    "namePlaceholder": "Enter a name",
+    "submit": "Send request",
+    "resultPlaceholder": "Click \"Send request\" to see the response"
+  },
+  "dev": {
+    "title": "Building on the template",
+    "step1": "<b>Identity</b>: change artifactId/finalName and the package in <code>pom.xml</code>, and name/author/description in <code>META-INF/jarboot-plugin.properties</code>.",
+    "step2": "<b>Back end</b>: put business logic in a Service and endpoints in a Controller; use the <code>/api/jarboot/plugin-{name}</code> prefix and keep jarboot-api/common as provided.",
+    "step3": "<b>Page</b>: edit <code>page/index.html</code> and <code>page/assets/</code>. The entry must be <code>page/index.html</code>; after packaging it is unpacked to <code>fe/{plugin}/</code>.",
+    "step4": "<b>Build and deploy</b>: <code>mvn -pl plugins/your-plugin -am -DskipTests package</code>, drop the jar into <code>{JARBOOT_HOME}/plugins/server/</code> and restart the server.",
+    "i18n": "i18n: put messages in <code>page/i18n/&lt;locale&gt;.json</code>. The menu name comes from its <code>name</code> field and is merged by the console automatically; mark up the page with <code>data-i18n</code> / <code>data-i18n-html</code>.",
+    "theme": "Theme: the page reuses the console's <code>--jb-*</code> variables; <code>?theme=dark|light</code> is passed by the console, otherwise the system preference is used. See the README."
+  },
+  "footer": "Plugin page URL: <code>/{plugin-dir}/index.html</code>; this page's API prefix: <code>/api/jarboot/plugin-demo</code>.",
+  "js": {
+    "authExpired": "Your session has expired. Go back to the console, sign in again and reopen the plugin page.",
+    "apiFailed": "The API returned a failure",
+    "yes": "Yes",
+    "no": "No",
+    "refreshing": "Refreshing…",
+    "refresh": "Refresh",
+    "nameRequired": "Please enter a name first",
+    "requesting": "Requesting…",
+    "submit": "Send request"
+  }
+}

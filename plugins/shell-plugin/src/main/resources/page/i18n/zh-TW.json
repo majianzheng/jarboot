@@ -1,0 +1,20 @@
+{
+  "name": "Shell 命令",
+  "eyebrow": "agent plugin",
+  "title": "Jarboot shell 外掛",
+  "lead": "外掛分為 agent 與 server 兩種。每種類型的外掛都可以實現個性化的外掛介面，在外掛套件的 resources/page 下使用前端技術實現。",
+  "types": {
+    "title": "外掛類型",
+    "agent": "用於擴充偵錯命令。此外掛即 agent 類型，為線上診斷擴充了部分 shell 命令。",
+    "server": "用於擴充 Jarboot Server 的能力：利用 api 中的 service 介面實現自訂邏輯、增加後端介面等。"
+  },
+  "commands": {
+    "title": "此外掛擴充的偵錯命令",
+    "cat": "檢視檔案內容：<code>cat file</code>；顯示行數：<code>cat -n file</code>；檢視前 n 行：<code>cat -n file -h 10</code>；檢視後 n 行：<code>cat -n file -t 10</code>；檢視指定第 10 行：<code>cat -n file -l 10</code>；檢視第 10 到 20 行：<code>cat -n file -l 10:20</code>。",
+    "ls": "檢視資料夾、目錄資訊。",
+    "cd": "切換工作目錄。注意：會改變目前處理程序的 user.dir 系統屬性，慎用，等同於 <code>sysprop user.dir &lt;目錄&gt;</code>。",
+    "pwd": "取得目前路徑。",
+    "sh": "執行 shell 腳本，如 <code>sh xxx.sh</code>、<code>sh xxx.bat</code>、<code>sh echo Hello</code>、<code>sh ls</code>。"
+  },
+  "note": "頁面主題與語言跟隨控制台：入口位址帶 <code>?theme=dark|light</code> 與 <code>?locale=</code>，未帶參數時跟隨系統設定。"
+}

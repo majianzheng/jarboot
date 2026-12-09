@@ -192,6 +192,10 @@ export type MenuItem = {
   title?: string;
   /** 同级排序，仅插件新建的主菜单使用 */
   order?: number;
+  /** 国际化 key：有值时优先于 title，用于插件文案（合并进主界面 i18n 后按 key 取） */
+  i18nKey?: string;
+  /** 图标地址（http/data: 或插件约定 URL）：icon-pro 无法渲染的图片地址走 <img> */
+  iconUrl?: string;
 };
 
 /**

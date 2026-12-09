@@ -14,15 +14,16 @@ import { PAGE_JVM, PAGE_SERVICE } from '@/common/route-name-constants';
 import { defer } from 'lodash';
 import { useI18n } from 'vue-i18n';
 import { registerPluginMenus } from '@/common/plugin-menu';
+import { menuLabelOf } from '@/common/menu-label';
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 
 const state = reactive({
   dialog: false,
   resetPassword: false,
 });
 
-// Logo 跟随明暗主题切换（与 theme-switch 的 useDark 共用同一状态源）
+// 品牌字标 261x96，跟随明暗主题切换（与 theme-switch 的 useDark 共用同一状态源）
 const isDark = useDark();
 const logoUrl = computed(() => (isDark.value ? LOGO_DARK_URL : LOGO_URL));
 
@@ -162,8 +163,8 @@ const isActive = (menu: MenuItem): boolean => {
   return false;
 };
 
-/** 菜单文案：插件菜单带 title，内置菜单走 i18n */
-const menuLabel = (menu: MenuItem): string => (menu.title ? menu.title : (t(menu.module as string) as string));
+/** 菜单文案：插件菜单带 i18nKey/title，内置菜单走 i18n */
+const menuLabel = (menu: MenuItem): string => menuLabelOf(menu, t, te);
 
 const goTo = (menu: any) => {
   // 仅用于高亮的菜单项：路由本身需要动态参数，菜单却没带参数时不跳转，
@@ -208,7 +209,10 @@ onMounted(() => {
       <div class="wrapper" v-if="!basic.mobileDevice">
         <nav>
           <a v-for="(menu, i) in basic.menus" :key="i" :class="{ 'router-link-exact-active': isActive(menu) }" @click="goTo(menu)">
-            <icon-pro v-if="menu.icon" :icon="menu.icon"></icon-pro>
+            <!-- 插件图标为 SVG 地址（约定 icon.svg）：用 CSS mask 渲染，颜色跟随菜单文字色（hover/激活态自动变色）；
+                 <img> 做不到这一点（SVG 作为图片无法继承 currentColor） -->
+            <span v-if="menu.iconUrl" class="menu-icon-mask" :style="{ '--menu-icon': `url(${menu.iconUrl})` }"></span>
+            <icon-pro v-else-if="menu.icon" :icon="menu.icon"></icon-pro>
             {{ menuLabel(menu) }}
           </a>
         </nav>
@@ -308,6 +312,16 @@ header {
       transition:
         color 0.15s,
         background-color 0.15s;
+      // 插件图标（CSS mask）：与 icon-pro 的 el-icon 视觉尺寸一致（16px），背景色取当前文字色
+      .menu-icon-mask {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        display: inline-block;
+        background-color: currentColor;
+        -webkit-mask: var(--menu-icon) center / contain no-repeat;
+        mask: var(--menu-icon) center / contain no-repeat;
+      }
       &:hover {
         color: var(--el-text-color-primary);
         background: var(--jb-fill);

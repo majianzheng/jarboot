@@ -16,6 +16,11 @@
     var submitBtn = formEl.querySelector('button[type="submit"]');
     var resultEl = document.getElementById('result');
 
+    /** 取当前语言文案：key 取自 i18n/<locale>.json 的 js.* 节，未命中用 fallback（默认中文） */
+    function t(key, fallback) {
+        return window.__jarbootT ? window.__jarbootT('js.' + key, fallback) : fallback;
+    }
+
     /**
      * 统一请求封装：
      * 1. 同源请求自动带 Cookie（JWT），无需手动加 Authorization；
@@ -35,13 +40,13 @@
         }
 
         if (response.status === 401) {
-            throw new Error('登录已过期，请回到控制台重新登录后再打开插件页面');
+            throw new Error(t('authExpired', '登录已过期，请回到控制台重新登录后再打开插件页面'));
         }
         if (!response.ok) {
             throw new Error((payload && payload.msg) || ('HTTP ' + response.status));
         }
         if (!payload || payload.success !== true || payload.code !== 0) {
-            throw new Error((payload && payload.msg) || '接口返回失败');
+            throw new Error((payload && payload.msg) || t('apiFailed', '接口返回失败'));
         }
         return payload.data;
     }
@@ -59,7 +64,7 @@
             var key = dd.getAttribute('data-field');
             var value = info ? info[key] : null;
             if (typeof value === 'boolean') {
-                value = value ? '是' : '否';
+                value = value ? t('yes', '是') : t('no', '否');
             }
             dd.textContent = (null === value || undefined === value || '' === value) ? '-' : String(value);
             dd.classList.remove('is-error');
@@ -68,7 +73,7 @@
 
     async function loadInfo() {
         refreshBtn.disabled = true;
-        refreshBtn.textContent = '刷新中…';
+        refreshBtn.textContent = t('refreshing', '刷新中…');
         try {
             fillMeta(await request('/info'));
         } catch (e) {
@@ -79,7 +84,7 @@
             }
         } finally {
             refreshBtn.disabled = false;
-            refreshBtn.textContent = '刷新';
+            refreshBtn.textContent = t('refresh', '刷新');
         }
     }
 
@@ -87,14 +92,14 @@
         event.preventDefault();
         var name = nameEl.value.trim();
         if (!name) {
-            setResult('请先输入 name', 'is-error');
+            setResult(t('nameRequired', '请先输入 name'), 'is-error');
             nameEl.focus();
             return;
         }
 
         submitBtn.disabled = true;
-        submitBtn.textContent = '请求中…';
-        setResult('请求中…');
+        submitBtn.textContent = t('requesting', '请求中…');
+        setResult(t('requesting', '请求中…'));
         try {
             var data = await request('/hello', {
                 method: 'POST',
@@ -105,7 +110,7 @@
             setResult(e.message, 'is-error');
         } finally {
             submitBtn.disabled = false;
-            submitBtn.textContent = '发送请求';
+            submitBtn.textContent = t('submit', '发送请求');
         }
     });
 

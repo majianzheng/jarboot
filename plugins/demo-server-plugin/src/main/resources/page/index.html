@@ -6,7 +6,7 @@
     <title>Demo Server 插件</title>
     <!--
         主题引导脚本必须放在 CSS 之前，先确定 data-theme 再渲染，避免亮暗色闪烁。
-        控制台打开插件页时会追加 ?theme=dark|light；直接访问页面时跟随系统配色。
+        控制台打开插件页时会追加 ?theme=dark|light 与 ?locale=；直接访问页面时跟随系统配色、默认中文。
     -->
     <script>
         (function () {
@@ -18,17 +18,27 @@
             }
             document.documentElement.setAttribute('data-theme', theme);
             window.__jarbootExplicitTheme = explicit;
+            var locale = params.get('locale') || 'zh-CN';
+            document.documentElement.setAttribute('lang', locale);
+            window.__jarbootLocale = locale;
         })();
     </script>
     <link rel="stylesheet" href="assets/theme.css">
 </head>
 <body>
+<!--
+    国际化接入（与 Jarboot 控制台约定）：
+      data-i18n="key"       纯文本
+      data-i18n-html="key"  含标记的文案
+    资源在 i18n/<locale>.json，由 assets/jarboot-plugin.js 按 ?locale= 加载；未命中保留这里的默认中文。
+    菜单名取同一资源里的 name 字段。
+-->
 <main class="page">
     <header class="hero">
         <div class="hero-text">
             <p class="eyebrow">server plugin · template</p>
-            <h1>Demo Server 插件</h1>
-            <p class="lead">
+            <h1 data-i18n="title">Demo Server 插件</h1>
+            <p class="lead" data-i18n="lead">
                 这是一个 server 类型插件模板：后端接口、插件页面、主题适配、打包部署都已接好。
                 复制本目录改个名字，就是新插件的起点。
             </p>
@@ -39,67 +49,72 @@
     <section class="grid">
         <article class="card">
             <div class="card-head">
-                <h2>插件信息</h2>
-                <button id="refresh" class="ghost" type="button">刷新</button>
+                <h2 data-i18n="info.title">插件信息</h2>
+                <button id="refresh" class="ghost" type="button" data-i18n="info.refresh">刷新</button>
             </div>
             <dl class="meta" id="meta">
-                <div><dt>名称</dt><dd data-field="name">加载中…</dd></div>
-                <div><dt>版本</dt><dd data-field="version">-</dd></div>
-                <div><dt>作者</dt><dd data-field="author">-</dd></div>
-                <div><dt>类型</dt><dd data-field="type">-</dd></div>
+                <div><dt data-i18n="info.name">名称</dt><dd data-field="name">加载中…</dd></div>
+                <div><dt data-i18n="info.version">版本</dt><dd data-field="version">-</dd></div>
+                <div><dt data-i18n="info.author">作者</dt><dd data-field="author">-</dd></div>
+                <div><dt data-i18n="info.type">类型</dt><dd data-field="type">-</dd></div>
                 <div><dt>Java</dt><dd data-field="javaVersion">-</dd></div>
-                <div><dt>工作空间</dt><dd data-field="workspace" class="mono">-</dd></div>
-                <div><dt>服务器时间</dt><dd data-field="serverTime">-</dd></div>
+                <div><dt data-i18n="info.workspace">工作空间</dt><dd data-field="workspace" class="mono">-</dd></div>
+                <div><dt data-i18n="info.serverTime">服务器时间</dt><dd data-field="serverTime">-</dd></div>
             </dl>
         </article>
 
         <article class="card">
             <div class="card-head">
-                <h2>调用后端接口</h2>
+                <h2 data-i18n="api.title">调用后端接口</h2>
                 <code class="endpoint">POST /api/jarboot/plugin-demo/hello</code>
             </div>
-            <p class="hint">页面与 Server 同源，请求会自动带上登录 Cookie；返回体统一为 code/msg/data。</p>
+            <p class="hint" data-i18n="api.hint">页面与 Server 同源，请求会自动带上登录 Cookie；返回体统一为 code/msg/data。</p>
             <form id="hello-form" class="form">
                 <label class="field">
                     <span>name</span>
-                    <input id="name" name="name" value="Jarboot" autocomplete="off" maxlength="64" placeholder="输入一个名字">
+                    <input id="name" name="name" value="Jarboot" autocomplete="off" maxlength="64" data-i18n-placeholder="api.namePlaceholder" placeholder="输入一个名字">
                 </label>
-                <button class="primary" type="submit">发送请求</button>
+                <button class="primary" type="submit" data-i18n="api.submit">发送请求</button>
             </form>
-            <pre id="result" class="result">点击「发送请求」查看返回结果</pre>
+            <pre id="result" class="result" data-i18n="api.resultPlaceholder">点击「发送请求」查看返回结果</pre>
         </article>
     </section>
 
     <section class="card">
-        <h2>基于模板二次开发</h2>
+        <h2 data-i18n="dev.title">基于模板二次开发</h2>
         <ol class="steps">
-            <li>
+            <li data-i18n-html="dev.step1">
                 <b>改身份</b>：修改 <code>pom.xml</code> 的 artifactId/finalName、包名，以及
                 <code>META-INF/jarboot-plugin.properties</code> 里的 name/author/description。
             </li>
-            <li>
+            <li data-i18n-html="dev.step2">
                 <b>写后端</b>：业务逻辑放在 Service，接口放在 Controller；路径统一用
                 <code>/api/jarboot/plugin-{插件名}</code>，依赖 jarboot-api/common 保持 provided。
             </li>
-            <li>
+            <li data-i18n-html="dev.step3">
                 <b>写页面</b>：改 <code>page/index.html</code> 与 <code>page/assets/</code>。
                 入口必须是 <code>page/index.html</code>，打 jar 后会被解包到 <code>fe/{插件名}/</code>。
             </li>
-            <li>
+            <li data-i18n-html="dev.step4">
                 <b>编译部署</b>：<code>mvn -pl plugins/你的插件 -am -DskipTests package</code>，
                 把 jar 放进 <code>{JARBOOT_HOME}/plugins/server/</code>，重启 Server。
             </li>
         </ol>
-        <p class="hint-box">
+        <p class="hint-box" data-i18n-html="dev.i18n">
+            国际化：文案放在 <code>page/i18n/&lt;locale&gt;.json</code>，菜单名取其中的 <code>name</code> 字段，
+            由控制台自动合并；页面内用 <code>data-i18n</code> / <code>data-i18n-html</code> 声明。
+        </p>
+        <p class="hint-box" data-i18n-html="dev.theme">
             主题：页面使用与控制台同一套 <code>--jb-*</code> 变量，<code>?theme=dark|light</code>
             由控制台传入；未传参时跟随系统。详见 README。
         </p>
     </section>
 
-    <footer class="note">
+    <footer class="note" data-i18n-html="footer">
         插件页面地址：<code>/{插件目录}/index.html</code>；本页面的接口前缀：<code>/api/jarboot/plugin-demo</code>。
     </footer>
 </main>
+<script src="assets/jarboot-plugin.js"></script>
 <script src="assets/app.js"></script>
 </body>
 </html>

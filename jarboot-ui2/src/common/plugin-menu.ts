@@ -3,6 +3,9 @@ import type { MenuItem, PluginInfo, PluginMenuDecl } from '@/types';
 import { useBasicStore } from '@/stores';
 import PluginsService from '@/services/PluginsService';
 import routesConfig from '@/router/routes-config';
+import { i18n, HOST_MESSAGES } from '@/common/i18n-instance';
+import { loadPluginI18n, mergePluginMessagesDeep, resolvePluginIcon } from '@/common/plugin-assets';
+import { pluginPageDir } from '@/views/plugins/plugin-utils';
 
 /** 插件页路由名前缀，保证与静态路由名不冲突 */
 export const PLUGIN_ROUTE_PREFIX = 'plugin:';
@@ -26,6 +29,20 @@ export function pluginMenuRouteName(module: string): string {
 
 /** 根路由（home.vue）的 name：动态路由必须挂到它之下才能保留顶部导航外壳 */
 export const ROOT_ROUTE_NAME = 'root';
+
+/**
+ * 插件文案在主界面 i18n 中的命名空间：`plugin.<插件代号>.<key>`。
+ * 每个插件一个命名空间，插件之间不会互相覆盖；与主界面的 key 也天然不冲突。
+ * 插件的 i18n/zh-CN.json 里直接写扁平 key（如 {"name": "演示插件"}），加载时自动挂到该命名空间下。
+ */
+export const PLUGIN_I18N_ROOT = 'plugin';
+/** 菜单文案使用的 key（插件 i18n 资源里的字段名） */
+export const PLUGIN_I18N_NAME_KEY = 'name';
+
+/** 取某插件某 key 的完整 i18n key，如 plugin.demo-plugin.name */
+export function pluginI18nKey(pluginName: string, key: string = PLUGIN_I18N_NAME_KEY): string {
+  return `${PLUGIN_I18N_ROOT}.${pluginName}.${key}`;
+}
 
 /** 清空路由记忆（仅供单测做用例隔离；运行时的插件变更由位置比对自动处理） */
 export function resetPluginMenuRegistry() {
@@ -164,6 +181,20 @@ function buildStaticMenus(): MenuItem[] {
     });
 }
 
+/** 把一个插件的国际化资源合并进主界面（主界面优先）。
+ * 插件文案挂在 `plugin.<插件代号>` 命名空间下；合并时以主界面【内置】文案为准，插件不能改写主界面文案。
+ * 基准取 HOST_MESSAGES（内置文案的原始副本）而不是 i18n 当前状态：
+ * 否则第二次注册时，上一轮合并进去的插件文案会被当成"主界面"而压住本轮更新。 */
+async function mergePluginI18n(plugin: PluginInfo): Promise<void> {
+  const dir = pluginPageDir(plugin);
+  await loadPluginI18n(dir, (locale, messages) => {
+    const namespaced = { [PLUGIN_I18N_ROOT]: { [plugin.name]: messages } };
+    const merged = mergePluginMessagesDeep(HOST_MESSAGES[locale], namespaced);
+    // 只提交该插件的命名空间，避免把"内置+本插件"整体覆盖掉其它插件已合并的命名空间
+    i18n.global.mergeLocaleMessage(locale, { [PLUGIN_I18N_ROOT]: merged[PLUGIN_I18N_ROOT] } as never);
+  });
+}
+
 /**
  * 把插件菜单合并进 basic.menus。
  * 必须在静态菜单装配（updatePrivilegeMenu）之后调用：以当前已装配的菜单为基底追加插件项，
@@ -193,6 +224,10 @@ export async function registerPluginMenus(router: Router): Promise<void> {
   const byModule = new Map<string, MenuItem>();
   base.forEach(m => byModule.set(m.module!, m));
 
+  // 先并发拉取所有带页面的插件的国际化资源（与路由注册无依赖，放循环外避免串行等待）
+  const withPage = plugins.filter(p => p.hasPage && parseMenuDecl(p));
+  await Promise.all(withPage.map(p => mergePluginI18n(p)));
+
   for (const plugin of plugins) {
     const decl = parseMenuDecl(plugin);
     if (!decl || !plugin.hasPage) {
@@ -203,7 +238,13 @@ export async function registerPluginMenus(router: Router): Promise<void> {
       continue;
     }
     const pageName = pluginRouteName(plugin);
+    // 文案：优先走插件的 i18n 资源（i18nKey），未提供时回退到声明/展示名
     const label = plugin.showName || plugin.name;
+    const i18nKey = pluginI18nKey(plugin.name);
+    // 图标：显式声明优先；否则按约定取插件自带的 icon.svg
+    const icon = resolvePluginIcon(plugin, decl.icon);
+    const iconUrl = icon && icon.kind === 'url' ? icon.iconUrl : undefined;
+    const iconName = icon && icon.kind === 'font' ? icon.icon : undefined;
     const module = decl.parent ?? decl.new!;
     let menu = byModule.get(module);
     if (!menu) {
@@ -213,15 +254,25 @@ export async function registerPluginMenus(router: Router): Promise<void> {
         path: `/${module.toLowerCase()}`,
         module,
         code: module,
-        icon: decl.icon || 'icon-plugin',
-        // 顶部主菜单文案：优先插件声明的 title，其次插件展示名
+        // 顶部主菜单文案：优先插件 i18n；未提供 i18n 时回退到声明的 title，再次插件展示名
+        i18nKey,
         title: decl.title || label,
         order: decl.order ?? 1000,
       };
+      if (iconUrl) {
+        menu.iconUrl = iconUrl;
+      } else {
+        menu.icon = iconName || 'icon-plugin';
+      }
       byModule.set(module, menu);
       base.push(menu);
     }
-    const child: MenuItem = { name: pageName, path: `plugin-${plugin.name}`, code: pageName, icon: decl.icon, title: label };
+    const child: MenuItem = { name: pageName, path: `plugin-${plugin.name}`, code: pageName, i18nKey, title: label };
+    if (iconUrl) {
+      child.iconUrl = iconUrl;
+    } else {
+      child.icon = iconName;
+    }
     menu.children = menu.children || [];
     if (!menu.children.some(c => c.name === pageName)) {
       menu.children.push(child);

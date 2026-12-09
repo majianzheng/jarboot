@@ -1,0 +1,43 @@
+{
+  "name": "演示服务端插件",
+  "title": "Demo Server 插件",
+  "lead": "这是一个 server 类型插件模板：后端接口、插件页面、主题适配、打包部署、国际化都已接好。复制本目录改个名字，就是新插件的起点。",
+  "info": {
+    "title": "插件信息",
+    "refresh": "刷新",
+    "name": "名称",
+    "version": "版本",
+    "author": "作者",
+    "type": "类型",
+    "workspace": "工作空间",
+    "serverTime": "服务器时间"
+  },
+  "api": {
+    "title": "调用后端接口",
+    "hint": "页面与 Server 同源，请求会自动带上登录 Cookie；返回体统一为 code/msg/data。",
+    "namePlaceholder": "输入一个名字",
+    "submit": "发送请求",
+    "resultPlaceholder": "点击「发送请求」查看返回结果"
+  },
+  "dev": {
+    "title": "基于模板二次开发",
+    "step1": "<b>改身份</b>：修改 <code>pom.xml</code> 的 artifactId/finalName、包名，以及 <code>META-INF/jarboot-plugin.properties</code> 里的 name/author/description。",
+    "step2": "<b>写后端</b>：业务逻辑放在 Service，接口放在 Controller；路径统一用 <code>/api/jarboot/plugin-{插件名}</code>，依赖 jarboot-api/common 保持 provided。",
+    "step3": "<b>写页面</b>：改 <code>page/index.html</code> 与 <code>page/assets/</code>。入口必须是 <code>page/index.html</code>，打 jar 后会被解包到 <code>fe/{插件名}/</code>。",
+    "step4": "<b>编译部署</b>：<code>mvn -pl plugins/你的插件 -am -DskipTests package</code>，把 jar 放进 <code>{JARBOOT_HOME}/plugins/server/</code>，重启 Server。",
+    "i18n": "国际化：文案放在 <code>page/i18n/&lt;locale&gt;.json</code>，菜单名取其中的 <code>name</code> 字段，由控制台自动合并；页面内用 <code>data-i18n</code> / <code>data-i18n-html</code> 声明。",
+    "theme": "主题：页面使用与控制台同一套 <code>--jb-*</code> 变量，<code>?theme=dark|light</code> 由控制台传入；未传参时跟随系统。详见 README。"
+  },
+  "footer": "插件页面地址：<code>/{插件目录}/index.html</code>；本页面的接口前缀：<code>/api/jarboot/plugin-demo</code>。",
+  "js": {
+    "authExpired": "登录已过期，请回到控制台重新登录后再打开插件页面",
+    "apiFailed": "接口返回失败",
+    "yes": "是",
+    "no": "否",
+    "refreshing": "刷新中…",
+    "refresh": "刷新",
+    "nameRequired": "请先输入 name",
+    "requesting": "请求中…",
+    "submit": "发送请求"
+  }
+}

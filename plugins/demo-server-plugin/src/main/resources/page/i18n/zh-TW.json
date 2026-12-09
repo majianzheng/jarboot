@@ -1,0 +1,43 @@
+{
+  "name": "示範伺服器外掛",
+  "title": "Demo Server 外掛",
+  "lead": "這是一個 server 類型外掛範本：後端介面、外掛頁面、主題適配、打包部署、國際化都已接好。複製本目錄改個名字，就是新外掛的起點。",
+  "info": {
+    "title": "外掛資訊",
+    "refresh": "重新整理",
+    "name": "名稱",
+    "version": "版本",
+    "author": "作者",
+    "type": "類型",
+    "workspace": "工作空間",
+    "serverTime": "伺服器時間"
+  },
+  "api": {
+    "title": "呼叫後端介面",
+    "hint": "頁面與 Server 同源，請求會自動帶上登入 Cookie；回應統一為 code/msg/data。",
+    "namePlaceholder": "輸入一個名字",
+    "submit": "傳送請求",
+    "resultPlaceholder": "點擊「傳送請求」查看回應結果"
+  },
+  "dev": {
+    "title": "基於範本二次開發",
+    "step1": "<b>改身分</b>：修改 <code>pom.xml</code> 的 artifactId/finalName、套件名，以及 <code>META-INF/jarboot-plugin.properties</code> 裡的 name/author/description。",
+    "step2": "<b>寫後端</b>：業務邏輯放在 Service，介面放在 Controller；路徑統一用 <code>/api/jarboot/plugin-{外掛名}</code>，依賴 jarboot-api/common 保持 provided。",
+    "step3": "<b>寫頁面</b>：改 <code>page/index.html</code> 與 <code>page/assets/</code>。入口必須是 <code>page/index.html</code>，打包後會被解壓縮到 <code>fe/{外掛名}/</code>。",
+    "step4": "<b>編譯部署</b>：<code>mvn -pl plugins/你的外掛 -am -DskipTests package</code>，把 jar 放進 <code>{JARBOOT_HOME}/plugins/server/</code>，重啟 Server。",
+    "i18n": "國際化：文案放在 <code>page/i18n/&lt;locale&gt;.json</code>，選單名取其中的 <code>name</code> 欄位，由控制台自動合併；頁面內用 <code>data-i18n</code> / <code>data-i18n-html</code> 宣告。",
+    "theme": "主題：頁面使用與控制台同一套 <code>--jb-*</code> 變數，<code>?theme=dark|light</code> 由控制台傳入；未傳參時跟隨系統。詳見 README。"
+  },
+  "footer": "外掛頁面位址：<code>/{外掛目錄}/index.html</code>；本頁面的介面前綴：<code>/api/jarboot/plugin-demo</code>。",
+  "js": {
+    "authExpired": "登入已過期，請回到控制台重新登入後再開啟外掛頁面",
+    "apiFailed": "介面回應失敗",
+    "yes": "是",
+    "no": "否",
+    "refreshing": "重新整理中…",
+    "refresh": "重新整理",
+    "nameRequired": "請先輸入 name",
+    "requesting": "請求中…",
+    "submit": "傳送請求"
+  }
+}

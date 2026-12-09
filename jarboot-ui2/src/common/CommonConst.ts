@@ -40,8 +40,8 @@ export const SYS_ROLE = 'ROLE_SYS';
 export const LOCALHOST = 'localhost';
 
 export const FAVICON_URL = '/jarboot/preferences/image/favicon.ico';
+/** 品牌字标 261x96（深浅各一版），顶栏与登录页共用；跟随明暗主题切换 */
 export const LOGO_URL = '/jarboot/preferences/image/logo.png';
-/** 深色主题下的 Logo（图标提亮、字标为浅色），不存在时回退 LOGO_URL */
 export const LOGO_DARK_URL = '/jarboot/preferences/image/logo-dark.png';
 export const BG_URL = '/jarboot/preferences/image/bg.png';
 
