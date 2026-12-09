@@ -99,6 +99,11 @@
                             <classpathPrefix>lib/</classpathPrefix>
                             <mainClass>io.github.majianzheng.jarboot.tools.shell.JarbootShell</mainClass>
                         </manifest>
+                        <manifestEntries>
+                            <!-- 开发期 classpath agent：IDE 调试 server 时加载 plugins/server 下的插件（等价于 loader.path） -->
+                            <Premain-Class>io.github.majianzheng.jarboot.dev.DevClasspathAgent</Premain-Class>
+                            <Agent-Class>io.github.majianzheng.jarboot.dev.DevClasspathAgent</Agent-Class>
+                        </manifestEntries>
                     </archive>
                 </configuration>
             </plugin>

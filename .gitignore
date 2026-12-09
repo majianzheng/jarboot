@@ -7,7 +7,10 @@
 .vscode/*
 !.vscode/launch.json
 !.vscode/settings.json
+!.vscode/tasks.json
 !.vscode/DEBUG.md
+!.vscode/prepare-dev-home.ps1
+!.vscode/build-dev-agent.ps1
 *.img
 target
 dependency-reduced-pom.xml

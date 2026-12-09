@@ -14,6 +14,17 @@ powershell -File .vscode\prepare-dev-home.ps1
 
 然后等 VSCode Java 插件完成 Maven 导入（右下角 "Importing projects..." 消失）。
 
+## 常见问题：`preLaunchTask "build-dev-agent" 已终止，退出代码为 1`
+
+`build-dev-agent` 把 `DevClasspathAgent` 打成 `tools/target/jarboot-dev-agent.jar`（不依赖 Maven，
+直接复用语言服务编译好的 `tools/target/classes`）。退出码 1 的常见原因：
+
+1. **上一个调试会话还在运行**：它以 `-javaagent` 加载着 agent jar，会锁住文件。
+   先点停止（或任务栏结束残留的 java 进程）再按 F5。
+2. **语言服务还在导入/编译**：右下角 "Importing projects..." 未消失时 `target/classes` 可能缺失或
+   含未解析的类。等它完成；必要时 `Ctrl+Shift+P → Java: Clean Java Language Server Workspace`。
+3. 第一次运行会回退到 Maven 编译 `tools`（需 `mvn` 在 PATH、`JAVA_HOME` 已设）。
+
 ## 常见问题：`The project 'xxx' is not a valid java project`
 
 原因与处理（按顺序排查）：
@@ -21,6 +32,14 @@ powershell -File .vscode\prepare-dev-home.ps1
 2. 语言服务 JDK < 17（项目 `maven.compiler.release=17`）——在 `settings.json` 把
    `java.jdt.ls.java.home` 指到 JDK 17+（本仓库已预置，按实际路径改）。
 3. 仍失败：`Ctrl+Shift+P → Java: Clean Java Language Server Workspace → Restart and delete`。
+
+## 注意：构建目标与构建 JDK
+
+`pom.xml` 里 `<release>${java.version}</release>` 实际**不会**按 `java.version` 生效——
+`java.version` 与 JVM 系统属性同名，Maven 优先取系统属性（如 `25.0.5.1`），不是合法 release 值被忽略，
+因此**字节码版本 = 构建 JDK 的版本**。Spring Boot 2.7 的 ASM 读不了 JDK 25 字节码
+（报 `Unsupported class file major version 69`），所以**调试 server 请用 JDK 17~21 构建**，
+或在 IDE 里把项目 JDK 设为 17/21。
 
 ## 调试配置说明（.vscode/launch.json）
 

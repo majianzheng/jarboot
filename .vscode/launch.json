@@ -10,6 +10,10 @@
     //   3. server 调试需要 JARBOOT_HOME：运行 .vscode\prepare-dev-home.ps1 生成 components-dev-home
     //      （server 用 target/classes + Maven 依赖启动，无需先 package fat jar）。
     //   4. 前端调试需先在 jarboot-ui2 下 npm install。
+    //
+    // server 插件（plugins/server/*.jar）：通过 preLaunchTask 构建 jarboot-tools.jar，
+    //   再以 -javaagent 注入（DevClasspathAgent 把插件 jar 追加进 classpath，等价于生产的 loader.path），
+    //   这样插件 Controller 在 IDE 调试时也可用，插件页面接口不会 404。
     "version": "0.2.0",
     "configurations": [
         {
@@ -18,7 +22,14 @@
             "request": "launch",
             "mainClass": "io.github.majianzheng.jarboot.JarBootServerApplication",
             "cwd": "${workspaceFolder}",
-            "vmArgs": "-Djdk.attach.allowAttachSelf=true -Dfile.encoding=UTF-8 -Dserver.port=9899 -Xmx1g",
+            "preLaunchTask": "build-dev-agent",
+            "vmArgs": [
+                "-Djdk.attach.allowAttachSelf=true",
+                "-Dfile.encoding=UTF-8",
+                "-Dserver.port=9899",
+                "-Xmx1g",
+                "-javaagent:${workspaceFolder}/tools/target/jarboot-dev-agent.jar=plugins/server"
+            ],
             "env": {
                 "JARBOOT_HOME": "${workspaceFolder}\\components-dev-home"
             },
@@ -56,13 +67,15 @@
             "request": "launch",
             "command": "npm run dev",
             "cwd": "${workspaceFolder}\\jarboot-ui2",
-            "skipFiles": ["<node_internals>/**", "**/node_modules/**"]
+            "skipFiles": [
+                "<node_internals>/**",
+                "**/node_modules/**"
+            ]
         },
         {
             "name": "6. Frontend: Chrome debug (http://localhost:5173/jarboot/)",
             "type": "chrome",
             "request": "launch",
-            // base 为 /jarboot/，端口以 vite 实际输出为准（默认 5173）
             "url": "http://localhost:5173/jarboot/",
             "webRoot": "${workspaceFolder}\\jarboot-ui2",
             "pathMapping": {
@@ -72,7 +85,9 @@
                 "webpack:///./*": "${webRoot}/*",
                 "vite:///*": "${webRoot}/*"
             },
-            "skipFiles": ["**/node_modules/**"],
+            "skipFiles": [
+                "**/node_modules/**"
+            ],
             "userDataDir": false
         },
         {
@@ -81,7 +96,19 @@
             "request": "attach",
             "port": 9222,
             "webRoot": "${workspaceFolder}\\jarboot-ui2",
-            "skipFiles": ["**/node_modules/**"]
+            "skipFiles": [
+                "**/node_modules/**"
+            ]
+        },
+        {
+            "type": "java",
+            "name": "Spring Boot-JarBootServerApplication<io.github.majianzheng-jarboot-server>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "io.github.majianzheng.jarboot.JarBootServerApplication",
+            "projectName": "io.github.majianzheng-jarboot-server",
+            "args": "",
+            "envFile": "${workspaceFolder}/.env"
         }
     ],
     "compounds": [

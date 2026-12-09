@@ -1,22 +1,24 @@
 {
     // Java 源码配置：语言服务运行时与热替换
     //
-    // java.home / java.jdt.ls.java.home 指定语言服务自身的 JDK：
-    // 项目 maven.compiler.release=17，语言服务必须 ≥17（建议 ≥17 的 64 位 JDK），
-    // 否则 Maven 导入失败，调试时报 "The project 'xxx' is not a valid java project"。
-    // 按本机实际路径修改下面两行。
-    "java.jdt.ls.java.home": "D:\\soft\\jdk-25.0.5.1",
+    // java.jdt.ls.java.home 指定语言服务自身的 JDK；java.configuration.runtimes 指定项目编译/运行用的 JDK。
+    // 注意：Spring Boot 2.7 的 ASM 读不了 JDK 25 字节码（Unsupported class file major version 69），
+    // 而 pom 的 <release>${java.version}</release> 实际不生效（java.version 与 JVM 系统属性同名被覆盖），
+    // 字节码版本 = 编译 JDK 版本。因此项目运行时【默认必须 ≤ 21】，否则 IDE 自动构建出的 server 类无法启动。
+    "java.jdt.ls.java.home": "D:\\soft\\jdk-21.0.2",
     "java.configuration.runtimes": [
         {
-            "name": "JavaSE-17",
-            "path": "D:\\soft\\jdk-25.0.5.1",
+            // 项目默认编译/运行 JDK：21（Spring Boot 2.7 可读）
+            "name": "JavaSE-21",
+            "path": "D:\\soft\\jdk-21.0.2",
             "default": true
         },
         {
-            "name": "JavaSE-21",
+            "name": "JavaSE-17",
             "path": "D:\\soft\\jdk-21.0.2"
         },
         {
+            // 25 仅保留给不依赖 Spring ASM 的场景（如纯 tools 模块），不要设为 default
             "name": "JavaSE-25",
             "path": "D:\\soft\\jdk-25.0.5.1"
         }
@@ -28,7 +30,8 @@
         "**/jarboot-ui2/**",
         "**/.metadata/**",
         "**/archetype-resources/**",
-        "**/META-INF/maven/**"
+        "**/META-INF/maven/**",
+        "**/components-dev-home/**"
     ],
     // 调试时热代码替换（方法体内改动无需重启）
     "java.debug.settings.hotCodeReplace": "manual",

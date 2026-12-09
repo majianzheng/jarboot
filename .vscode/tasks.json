@@ -1,0 +1,26 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            // 构建 jarboot-tools.jar（内含 DevClasspathAgent，Premain-Class）。
+            // server 调试启动前执行，用于把 plugins/server 下的插件追加进 classpath（等价于生产的 loader.path）。
+            //
+            // 为什么不用 mvn：VSCode 的 Java 语言服务会在后台自动构建（updateBuildConfiguration=automatic），
+            // F5 时再跑一次 mvn -am 会与之并发写 target/，导致文件锁冲突、任务以退出码 1 失败。
+            // 这里改为复用语言服务已编译的 tools/target/classes，仅打包成带 manifest 的普通 jar，零 Maven 依赖、秒级完成。
+            "label": "build-dev-agent",
+            "type": "shell",
+            "command": "powershell",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}\\.vscode\\build-dev-agent.ps1"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "silent",
+                "panel": "shared",
+                "clear": true
+            }
+        }
+    ]
+}
