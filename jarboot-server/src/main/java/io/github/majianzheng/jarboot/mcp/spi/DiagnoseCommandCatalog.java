@@ -1,7 +1,8 @@
-package io.github.majianzheng.jarboot.mcp;
+package io.github.majianzheng.jarboot.mcp.spi;
 
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.github.majianzheng.jarboot.api.mcp.McpJson;
 import io.github.majianzheng.jarboot.common.utils.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

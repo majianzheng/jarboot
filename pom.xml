@@ -532,6 +532,7 @@
 				<module>jarboot-server</module>
 				<module>plugins/shell-plugin</module>
 				<module>plugins/demo-server-plugin</module>
+				<module>plugins/mcp-plugin</module>
 				<module>demo-server</module>
 				<module>tools</module>
 			</modules>
@@ -552,6 +553,7 @@
 				<module>jarboot-server</module>
 				<module>plugins/shell-plugin</module>
 				<module>plugins/demo-server-plugin</module>
+				<module>plugins/mcp-plugin</module>
 				<module>demo-server</module>
 				<module>tools</module>
 				<module>packaging</module>

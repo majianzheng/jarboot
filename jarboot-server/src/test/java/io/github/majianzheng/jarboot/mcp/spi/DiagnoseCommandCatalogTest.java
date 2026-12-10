@@ -1,6 +1,8 @@
-package io.github.majianzheng.jarboot.mcp;
+package io.github.majianzheng.jarboot.mcp.spi;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.github.majianzheng.jarboot.api.mcp.McpJson;
+import io.github.majianzheng.jarboot.api.mcp.McpTool;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -110,7 +112,7 @@ public class DiagnoseCommandCatalogTest {
 
     @Test
     public void toolsIncludeCommandCatalog() {
-        final JarbootTools tools = new JarbootTools();
+        final McpToolProviderImpl tools = new McpToolProviderImpl();
         final List<McpTool> list = tools.buildTools();
         Assert.assertEquals(11, list.size());
         Assert.assertTrue(list.stream().anyMatch(t -> "list_commands".equals(t.getName())));

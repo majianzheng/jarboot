@@ -1,0 +1,20 @@
+{
+  "name": "Model Context Protocol (MCP)",
+  "eyebrow": "server plugin · mcp over http",
+  "title": "Model Context Protocol",
+  "lead": "Expose Jarboot's service management and online diagnostics to AI clients over the Model Context Protocol (MCP). No built-in web AI, more flexible integration.",
+  "section.endpoint.title": "Connecting",
+  "section.endpoint.lead": "Send JSON-RPC 2.0 messages to POST /mcp on the existing server port, authenticated with JWT. Tools are provided by the host.",
+  "section.endpoint.bearer": "Auth: Authorization: Bearer <jwt>",
+  "section.endpoint.methods": "Supported JSON-RPC methods: initialize / tools\\/list / tools\\/call / ping",
+  "section.tools.title": "Available tools",
+  "section.tools.lead": "These tools are injected by the host server through the McpToolProvider SPI; the plugin handles protocol dispatch.",
+  "section.tools.list": "list_services / get_service / start_service / stop_service / restart_service / start_single_service / list_jvm_processes / attach_process / execute_command / list_commands / command_help",
+  "section.flow.title": "Diagnostics flow",
+  "section.flow.step1": "Use list_services or list_jvm_processes to obtain the target service name or sid.",
+  "section.flow.step2": "Use list_commands to see all commands; command_help confirms a single command's argument format.",
+  "section.flow.step3": "Use execute_command to run and read output; attach_process first for unattached processes.",
+  "section.note.title": "Notes",
+  "section.note.body": "The MCP protocol layer and this page live in a standalone mcp-plugin; tools and diagnostics are still provided by the host server, so the plugin has no server internal logic.",
+  "footer": "Plugin page: /{plugin-dir}/index.html; MCP endpoint: POST /mcp"
+}

@@ -1,14 +1,14 @@
-package io.github.majianzheng.jarboot.mcp;
+package io.github.majianzheng.jarboot.mcp.spi;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.github.majianzheng.jarboot.api.mcp.McpDiagnoseExecutor;
+import io.github.majianzheng.jarboot.api.mcp.McpJson;
+import io.github.majianzheng.jarboot.api.mcp.McpTool;
 import io.github.majianzheng.jarboot.api.pojo.JvmProcess;
 import io.github.majianzheng.jarboot.api.pojo.ServiceInstance;
 import io.github.majianzheng.jarboot.api.pojo.ServiceSetting;
 import io.github.majianzheng.jarboot.api.service.ServiceManager;
-import io.github.majianzheng.jarboot.base.AgentManager;
-import io.github.majianzheng.jarboot.common.notify.NotifyReactor;
-import io.github.majianzheng.jarboot.event.FuncReceivedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,11 +17,9 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 
 /**
- * Jarboot 的 MCP 工具集：进程/服务生命周期管理与在线诊断命令。
+ * 宿主实现的 MCP 工具集：进程/服务生命周期管理与在线诊断命令。插件经 McpToolProvider SPI 获取。
  * <p>
  * 全部复用服务端自身能力：服务管理直接注入 {@link ServiceManager}，
  * 诊断命令通过 {@link LocalCommandExecutor} 直连 agent，不依赖 jarboot-client、不绕回自身端口。
@@ -29,14 +27,20 @@ import java.util.concurrent.TimeUnit;
  * @author majianzheng
  */
 @Component
-public class JarbootTools {
-    private static final Logger logger = LoggerFactory.getLogger(JarbootTools.class);
+public class McpToolProviderImpl implements io.github.majianzheng.jarboot.api.mcp.McpToolProvider {
+    private static final Logger logger = LoggerFactory.getLogger(McpToolProviderImpl.class);
 
     @Autowired
     private ServiceManager serviceManager;
 
     @Autowired
     private DiagnoseCommandCatalog commandCatalog;
+
+    @Autowired
+    private McpDiagnoseExecutor commandExecutor;
+
+    @Autowired
+    private io.github.majianzheng.jarboot.service.ServerRuntimeService serverRuntimeService;
 
     @Value("${jarboot.mcp.command-timeout-ms:60000}")
     private long commandTimeoutMillis;
@@ -298,38 +302,22 @@ public class JarbootTools {
         if (null != timeoutNode && timeoutNode.isNumber()) {
             timeout = timeoutNode.asLong();
         }
-        if (!AgentManager.getInstance().isOnline(serviceId)) {
-            return "进程 " + serviceId + " 未在线，请先通过 attach_process 附加，或确认服务已启动";
-        }
-        // 未信任的进程（外部 attach）命令不会下发，失败原因走前端通道、不经过命令结果订阅，
-        // 因此先执行信任（幂等，与前端「信任并执行」一致），稍等生效后再下发命令
-        trustProcess(serviceId);
-
-        LocalCommandExecutor executor = new LocalCommandExecutor(serviceId, command);
         try {
-            return executor.await(timeout);
+            return commandExecutor.execute(serviceId, command, timeout);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            executor.cancel();
             return "命令执行被中断";
-        } finally {
-            executor.close();
         }
     }
 
-    /** 信任指定进程（幂等）：外部 attach 的进程首次执行命令前必须信任 */
-    private static void trustProcess(String sid) {
+    @Override
+    public String version() {
         try {
-            final FuncReceivedEvent event =
-                    new FuncReceivedEvent(FuncReceivedEvent.FuncCode.TRUST_ONCE_FUNC, UUID.randomUUID().toString());
-            event.setSid(sid);
-            NotifyReactor.getInstance().publishEvent(event);
-            // 信任事件经 NotifyReactor 异步分发，稍等其生效
-            TimeUnit.MILLISECONDS.sleep(300);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+            io.github.majianzheng.jarboot.api.pojo.ServerRuntimeInfo info =
+                    serverRuntimeService.getServerRuntimeInfo();
+            return null == info ? null : info.getVersion();
         } catch (Exception e) {
-            logger.warn("trust process {} failed: {}", sid, e.getMessage());
+            return null;
         }
     }
 

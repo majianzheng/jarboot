@@ -73,6 +73,10 @@
       <destName>plugins/server/demo-server-plugin.jar</destName>
     </file>
     <file>
+      <source>../plugins/mcp-plugin/target/mcp-plugin.jar</source>
+      <destName>plugins/server/mcp-plugin.jar</destName>
+    </file>
+    <file>
       <source>src/main/conf/cluster.conf</source>
       <destName>conf/cluster.conf</destName>
     </file>

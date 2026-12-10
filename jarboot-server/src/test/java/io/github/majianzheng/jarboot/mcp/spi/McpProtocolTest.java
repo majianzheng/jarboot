@@ -1,6 +1,9 @@
-package io.github.majianzheng.jarboot.mcp;
+package io.github.majianzheng.jarboot.mcp.spi;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.github.majianzheng.jarboot.api.mcp.JarbootMcpServer;
+import io.github.majianzheng.jarboot.api.mcp.McpJson;
+import io.github.majianzheng.jarboot.api.mcp.McpTool;
 import org.junit.Assert;
 import org.junit.Test;
 

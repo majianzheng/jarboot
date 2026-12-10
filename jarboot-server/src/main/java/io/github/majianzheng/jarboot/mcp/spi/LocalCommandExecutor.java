@@ -1,4 +1,4 @@
-package io.github.majianzheng.jarboot.mcp;
+package io.github.majianzheng.jarboot.mcp.spi;
 
 import io.github.majianzheng.jarboot.api.event.JarbootEvent;
 import io.github.majianzheng.jarboot.api.event.Subscriber;
@@ -15,7 +15,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 服务端内部诊断命令执行器。
+ * 宿主（server）内部诊断命令执行器，供 MCP 诊断 SPI 复用。
  * <p>
  * 不依赖 jarboot-client、不经过服务端自身 HTTP/前端 WebSocket 端口：
  * 直接向 {@link NotifyReactor} 发布 {@link FuncReceivedEvent}，由 AgentManager 经已有的

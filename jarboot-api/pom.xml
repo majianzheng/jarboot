@@ -13,4 +13,17 @@
     <artifactId>jarboot-api</artifactId>
     <name>Jarboot API</name>
 
+    <dependencies>
+        <!-- MCP 协议基础（McpJson/McpTool/JarbootMcpServer）以及诊断 SPI 依赖 jackson 与 slf4j，
+             版本由 spring-boot-dependencies BOM 统一管理 -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+        </dependency>
+    </dependencies>
+
 </project>

@@ -1,0 +1,20 @@
+{
+  "name": "模型上下文協議 (MCP)",
+  "eyebrow": "server plugin · mcp over http",
+  "title": "模型上下文協議",
+  "lead": "把 Jarboot 的服務管理與線上診斷能力，透過 Model Context Protocol (MCP) 暴露給 AI 用戶端。無需內建網頁 AI，接入更靈活。",
+  "section.endpoint.title": "接入方式",
+  "section.endpoint.lead": "用戶端向主服務既有連接埠的 POST /mcp 傳送 JSON-RPC 2.0 訊息，使用 JWT 鑑權。工具由宿主提供。",
+  "section.endpoint.bearer": "鑑權：Authorization: Bearer <jwt>",
+  "section.endpoint.methods": "支援的 JSON-RPC 方法：initialize / tools\\/list / tools\\/call / ping",
+  "section.tools.title": "可用工具",
+  "section.tools.lead": "以下工具由宿主 server 經 McpToolProvider SPI 注入，外掛負責協定分發。",
+  "section.tools.list": "list_services / get_service / start_service / stop_service / restart_service / start_single_service / list_jvm_processes / attach_process / execute_command / list_commands / command_help",
+  "section.flow.title": "診斷流程",
+  "section.flow.step1": "用 list_services 或 list_jvm_processes 取得目標的服務名稱或 sid。",
+  "section.flow.step2": "用 list_commands 查看全部診斷指令，command_help 確認單一指令的參數格式。",
+  "section.flow.step3": "用 execute_command 執行並讀取輸出；未附加的行程先 attach_process。",
+  "section.note.title": "說明",
+  "section.note.body": "MCP 協定層與本頁面位於獨立的 mcp-plugin，工具與診斷能力仍由宿主 server 提供，外掛不含任何服務端內部邏輯。",
+  "footer": "外掛頁面位址：/{外掛目錄}/index.html；MCP 端點：POST /mcp"
+}
