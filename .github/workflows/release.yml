@@ -103,7 +103,7 @@ jobs:
 
       # 镜像构建任务复用同一个发行包，保证镜像里的内容和 Release 附件完全一致
       - name: Save distribution for docker build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: jarboot-bin
           path: packaging/target/jarboot-bin-v${{ env.JARBOOT_VERSION }}.zip
