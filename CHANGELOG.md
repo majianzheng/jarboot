@@ -1,15 +1,4 @@
 ## 3.5.3（12，2026）
-安全与发布流程修复版本。
-### 修复
-- 修复 AI 助手会话接口的路径穿越问题：请求中的 sessionId 不再直接作为文件名，改为白名单校验并仅在会话目录内精确匹配
-- 修复 PathGuard 在 Linux 上不把反斜杠视为路径分隔符的问题，`..\\` 形式的越界路径在所有平台上都会被拒绝
-- 文件管理返回的子节点按名称排序，不再依赖文件系统顺序
-- AI 脚本工具生成的临时 PowerShell 脚本改存于 Jarboot 数据目录下的私有随机目录
-- 发布流程：阿里云 ACR 推送镜像时关闭 provenance 证明清单（ACR 不支持）；重新发布同一版本时自动跳过 Maven Central 部署
-- GitHub Actions 升级 actions/checkout@v7、actions/setup-java@v6、actions/setup-node@v7，消除 Node 20 弃用警告
-- Dockerfile 清理构建警告（ENV 改为 key=value、WORKDIR 使用绝对路径）
-
-## 3.5.2（12，2026）
 全新的移动端控制台与 AI 助手：手机、Pad 访问时自动切换到专属移动界面，功能与 PC 端对齐；内置 AI 助手插件，支持接入任意 OpenAI 兼容/Anthropic 模型；MCP 服务改为独立插件；新增在线升级、资源监控历史图表与控制台输出回放；启用全新 Logo。
 ### 新特性
 - 新增移动端控制台（Vue 3 + Vant 4，独立模块 jarboot-mobile）：服务端按 User-Agent 自动识别手机/Pad 并切换到移动版，打包进发行包 fe/jarboot/m，支持暗色主题与中英文
@@ -33,23 +22,6 @@
 - 发布流程可同时构建并推送 Docker 镜像到 Docker Hub、GitHub Container Registry 与阿里云 ACR（可选）
 - 新增 CI（后端单测 + 前端构建）与 Dependabot 依赖更新配置（Maven 与 GitHub Actions）
 - PC 与移动端前端依赖升级到最新稳定版
-### bug修复
-- 修复插件被禁用后仍随 classpath 加载的问题
-- 修复前端刷新后控制台历史输出丢失的问题
-- 修复移动端启动服务时因服务无 host 信息被误拦截的问题
-### 安全加固
-- 全面收敛路径操作：文件管理、服务配置、VM 选项、用户目录、插件与偏好资源、PID 文件、解压等所有涉及用户输入的路径统一经 PathGuard 校验，禁止越出工作空间/日志目录（含软链接逃逸与 zip slip）
-- 下载任意文件仅限日志目录内的堆转储文件；服务名、用户目录、文件名在保存时即校验
-- 启动命令、VM 参数、程序参数与环境变量禁止换行等控制字符，防止注入额外脚本行；在线升级不再拼接 shell 命令
-- HTTP 工具类校验 URL（仅 http/https、拒绝控制字符与 userinfo），所有出站请求统一走校验入口
-- 登录 Cookie 增加 HttpOnly、SameSite=Lax，HTTPS 下自动带 Secure
-- 新增同源校验过滤器：携带 Origin 的写请求必须同源，拦截跨站请求（CLI / MCP 等不带 Origin 的客户端不受影响）
-- AES 加密由 ECB 升级为 GCM（随机 IV），兼容解密历史 ECB 数据
-- 修复响应头拆分与插件页面 XSS 隐患
-
-## 3.4.0（12，2026）
-插件能力升级：新增插件管理界面、插件详情/重命名/卸载、插件页面托管与主题跟随，并提供 server 类型插件开发模板。
-### 新特性
 - 新增插件管理页面，支持卡片/列表视图、关键字搜索、Server/Agent 类型筛选和插件数量统计
 - 新增插件上传（支持拖拽、进度显示），插件详情展示版本、作者、描述、文件大小、更新时间、加载状态、页面资源数量和入口地址
 - 支持在线重命名插件显示名称并持久化保存，卸载插件时同步删除 jar 与 fe 下的插件页面目录
@@ -61,9 +33,28 @@
 - 插件页面静态资源放行字体、wasm、json 等文件类型，接口仍保持登录鉴权
 - 审计日志支持 show_param=false，创建用户、修改密码等操作不再记录密码等敏感参数
 ### bug修复
+- 修复插件被禁用后仍随 classpath 加载的问题
+- 修复前端刷新后控制台历史输出丢失的问题
+- 修复移动端启动服务时因服务无 host 信息被误拦截的问题
+- 修复 AI 助手会话接口的路径穿越问题：请求中的 sessionId 不再直接作为文件名，改为白名单校验并仅在会话目录内精确匹配
+- 修复 PathGuard 在 Linux 上不把反斜杠视为路径分隔符的问题，`..\\` 形式的越界路径在所有平台上都会被拒绝
+- 文件管理返回的子节点按名称排序，不再依赖文件系统顺序
+- AI 脚本工具生成的临时 PowerShell 脚本改存于 Jarboot 数据目录下的私有随机目录
+- 发布流程：阿里云 ACR 推送镜像时关闭 provenance 证明清单（ACR 不支持）；重新发布同一版本时自动跳过 Maven Central 部署
+- GitHub Actions 升级 actions/checkout@v7、actions/setup-java@v6、actions/setup-node@v7，消除 Node 20 弃用警告
+- Dockerfile 清理构建警告（ENV 改为 key=value、WORKDIR 使用绝对路径）
 - 修复删除插件时 type/filename 参数无法绑定导致删除失败的问题
 - 修复开发环境插件页面 404，补充 VITE_PLUGIN_PAGE_ORIGIN 与静态资源目录配置
 - 修复帮助弹窗缺少“操作系统”国际化文案的问题
+### 安全加固
+- 全面收敛路径操作：文件管理、服务配置、VM 选项、用户目录、插件与偏好资源、PID 文件、解压等所有涉及用户输入的路径统一经 PathGuard 校验，禁止越出工作空间/日志目录（含软链接逃逸与 zip slip）
+- 下载任意文件仅限日志目录内的堆转储文件；服务名、用户目录、文件名在保存时即校验
+- 启动命令、VM 参数、程序参数与环境变量禁止换行等控制字符，防止注入额外脚本行；在线升级不再拼接 shell 命令
+- HTTP 工具类校验 URL（仅 http/https、拒绝控制字符与 userinfo），所有出站请求统一走校验入口
+- 登录 Cookie 增加 HttpOnly、SameSite=Lax，HTTPS 下自动带 Secure
+- 新增同源校验过滤器：携带 Origin 的写请求必须同源，拦截跨站请求（CLI / MCP 等不带 Origin 的客户端不受影响）
+- AES 加密由 ECB 升级为 GCM（随机 IV），兼容解密历史 ECB 数据
+- 修复响应头拆分与插件页面 XSS 隐患
 
 ## 3.3.0（8，2025）
 修复已知的bug，修复已知的bug，推出docker compose部署策略，文件上传websocket服务（/jarboot/upload/ws）传入参数格式修改（json字符串base64 url编码）
