@@ -163,7 +163,7 @@ jobs:
           sparse-checkout-cone-mode: true
 
       - name: Download distribution
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: jarboot-bin
           path: docker-context
