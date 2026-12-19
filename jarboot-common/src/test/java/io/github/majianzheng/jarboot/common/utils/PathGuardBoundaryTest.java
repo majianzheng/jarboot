@@ -37,7 +37,8 @@ public class PathGuardBoundaryTest {
     public void resolveInsideNormalizesDotSegmentsAndTrailingSlash() {
         Path root = tmp.getRoot().toPath();
         Path expected = root.toAbsolutePath().normalize().resolve("a").resolve("b");
-        for (String form : new String[]{"a/b", "a/./b", "./a/b", "a/b/", "a//b", "a\\b".replace('\\', File.separatorChar), " a/b "}) {
+        // \ 在所有平台都按分隔符处理（前端可能来自 Windows 浏览器，服务端跑在 Linux）
+        for (String form : new String[]{"a/b", "a/./b", "./a/b", "a/b/", "a//b", "a\\b", " a/b "}) {
             Assert.assertEquals(form, expected, PathGuard.resolveInside(root, form));
         }
         // 目录内的绝对路径（含 . 段）也允许，结果规范化
@@ -84,7 +85,15 @@ public class PathGuardBoundaryTest {
         for (String bad : new String[]{"C:\\Windows\\win.ini", "C:/Windows/win.ini", "\\\\server\\share\\f.txt", "//server/share/f.txt", drive}) {
             assertRejected(() -> PathGuard.resolveInside(root, bad), bad);
         }
-        assertRejected(() -> PathGuard.resolveInside(root, "sub\\..\\..\\x"), "sub\\..\\..\\x");
+    }
+
+    @Test
+    public void resolveInsideRejectsBackslashEscapeOnEveryPlatform() {
+        // 若把 \ 当普通字符，Linux 上 "..\x" 会被当成目录内的一个文件名而绕过越界检查
+        Path root = tmp.getRoot().toPath();
+        for (String bad : new String[]{"sub\\..\\..\\x", "..\\x", "a\\..\\..\\b", "\\..\\x"}) {
+            assertRejected(() -> PathGuard.resolveInside(root, bad), bad);
+        }
     }
 
     @Test

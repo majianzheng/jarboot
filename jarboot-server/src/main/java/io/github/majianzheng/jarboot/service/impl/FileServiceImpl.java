@@ -184,9 +184,16 @@ public class FileServiceImpl implements FileService {
                 }
                 fileNode.getChildren().add(convertFileToNode(child));
             }
+            // listFiles() 的顺序取决于文件系统（NTFS 按名称有序、ext4 为哈希序），前端不再排序，
+            // 这里统一按名称排序（不区分大小写，目录与文件混排），与 Windows 上的习惯一致
+            fileNode.getChildren().sort(CHILD_ORDER);
         }
         return fileNode;
     }
+
+    private static final Comparator<FileNode> CHILD_ORDER = Comparator
+            .comparing(FileNode::getName, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(FileNode::getName);
 
     private static FileNode convertFileToNode(File file) {
         FileNode fileNode = new FileNode();

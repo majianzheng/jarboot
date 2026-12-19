@@ -27,6 +27,9 @@ public final class PathGuard {
 
     /**
      * 把用户传入的路径解析到 {@code baseDir} 之内。
+     * <p>
+     * 分隔符 / 与 \ 均按目录分隔符处理：前端可能来自 Windows 浏览器而服务端跑在 Linux 上，
+     * 若把 \ 当普通字符，{@code ..\x} 在 Linux 上会被当成一个落在目录内的文件名而绕过越界检查。
      *
      * @param baseDir   基础目录（服务端自己决定的，不是用户输入）
      * @param untrusted 用户输入的路径，可以是相对路径，也可以是 baseDir 之下的绝对路径
@@ -40,7 +43,7 @@ public final class PathGuard {
         final Path root = normalize(baseDir);
         final Path candidate;
         try {
-            final Path given = Paths.get(untrusted.trim());
+            final Path given = Paths.get(toPlatformPath(untrusted.trim()));
             candidate = normalize(given.isAbsolute() ? given : root.resolve(given));
         } catch (InvalidPathException e) {
             throw new IllegalArgumentException("invalid path: " + untrusted, e);
@@ -136,5 +139,12 @@ public final class PathGuard {
 
     private static Path normalize(Path p) {
         return p.toAbsolutePath().normalize();
+    }
+
+    /**
+     * 把用户输入里的 \ 统一换成 /。Windows 的 java.io 也接受 /，所以各平台可以无差别地先做这一步。
+     */
+    private static String toPlatformPath(String p) {
+        return p.indexOf('\\') >= 0 ? p.replace('\\', '/') : p;
     }
 }
