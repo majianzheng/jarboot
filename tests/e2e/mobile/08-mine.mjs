@@ -124,7 +124,7 @@ try {
     ctx.expect(/删除成功/.test(toast2 || '') && gone && after === before, `toast="${toast2}" gone=${gone} ${before}→${after}`);
     return `toast="${toast}" / "${toast2}" hosts ${before}→${after}`;
   });
-  await ctx.step('关于：版本 3.5.2 + 检查更新结果', async () => {
+  await ctx.step('关于：版本 3.5.3 + 检查更新结果', async () => {
     await ctx.goto('/about', { settle: 2500 });
     const ver = await ctx.evaluate(`document.querySelector('.about__ver')?.innerText.trim()`);
     const tag = await ctx.evaluate(`document.querySelector('.about__tag')?.innerText.trim() || ''`);

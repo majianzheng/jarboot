@@ -4,7 +4,7 @@
 projectDir=$(cd `dirname $0`/../; pwd)
 
 NAME=jarboot
-VERSION=3.5.2
+VERSION=3.5.3
 
 docker rmi ${NAME}:latest
 

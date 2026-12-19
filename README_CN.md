@@ -172,6 +172,19 @@ Edge >=88
 #### 1. 安装包下载：<a href="https://github.com/majianzheng/jarboot/releases" target="_blank">从 GitHub 下载</a> 或 <a href="https://gitee.com/majz0908/jarboot/releases" target="_blank">从 Gitee 下载</a>
 
 #### 2. 使用<code>Docker</code>
+
+**方式一：直接使用官方镜像**（无需本地构建，每次发布 Release 自动更新）：
+```bash
+# 三个镜像源任选其一拉取（Docker Hub / GitHub Container Registry / 阿里云 ACR）
+sudo docker pull mazheng0908/jarboot:latest
+sudo docker pull ghcr.io/majianzheng/jarboot:latest
+sudo docker pull crpi-48utpk54hx0ugwlb.cn-hangzhou.personal.cr.aliyuncs.com/majianzheng/jarboot:latest
+
+# 启动容器（上面任意一个镜像都可以）
+sudo docker run -itd --name jarboot -p 9899:9899 mazheng0908/jarboot:latest
+```
+
+**方式二：本地构建镜像**：
 ```bash
 # Docker镜像构建，需要 JDK 17+、Maven 3.6+、Node.js 22
 mvn clean install -P prod
@@ -185,10 +198,11 @@ sudo docker run -itd --name jarboot -p 9899:9899 mazheng0908/jarboot
 
 | 仓库 | 镜像地址 | 标签 |
 | --- | --- | --- |
-| Docker Hub | `docker.io/mazheng0908/jarboot` | `3.5.2`、`v3.5.2`、`latest` |
-| GitHub Container Registry | `ghcr.io/majianzheng/jarboot` | `3.5.2`、`v3.5.2`、`latest` |
+| Docker Hub | `docker.io/mazheng0908/jarboot` | `3.5.3`、`v3.5.3`、`latest` |
+| GitHub Container Registry | `ghcr.io/majianzheng/jarboot` | `3.5.3`、`v3.5.3`、`latest` |
+| 阿里云 ACR（国内拉取快） | `crpi-48utpk54hx0ugwlb.cn-hangzhou.personal.cr.aliyuncs.com/majianzheng/jarboot` | `3.5.3`、`latest` |
 
-国内拉取 Docker Hub 较慢时可用 GHCR：`sudo docker run -itd --name jarboot -p 9899:9899 ghcr.io/majianzheng/jarboot:3.5.2`。镜像当前为 `linux/amd64`，端口 `9899`，数据目录见下方 `docker compose` 说明。
+国内拉取 Docker Hub 较慢时改用 GHCR 或阿里云 ACR，例如：`sudo docker run -itd --name jarboot -p 9899:9899 ghcr.io/majianzheng/jarboot:3.5.3`。镜像当前为 `linux/amd64`，端口 `9899`，数据目录见下方 `docker compose` 说明。
 
 #### 3. 使用`docker compose`配置：
 ```shell
@@ -217,7 +231,7 @@ docker compose -f docker-compose.yml up -d
 # 首先需要准备 JDK 17+、Maven 3.6+、Node.js 22（Vite 8 要求 Node >= 20.19 / 22.12），然后执行：
 $ mvn clean install -P prod
 ```
-构建产物为 <code>packaging/target/jarboot-bin-v3.5.2.zip</code>（含 <code>bin/</code>、<code>fe/</code>、<code>plugins/</code> 等）。
+构建产物为 <code>packaging/target/jarboot-bin-v3.5.3.zip</code>（含 <code>bin/</code>、<code>fe/</code>、<code>plugins/</code> 等）。
 
 ### 启动<code>Jarboot</code>服务
 如果是使用的<code>Docker</code>忽略此步骤。

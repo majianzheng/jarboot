@@ -170,6 +170,19 @@ Edge >=88
 #### 1. Download: <a href="https://github.com/majianzheng/jarboot/releases" target="_blank">GitHub Releases</a> or <a href="https://gitee.com/majz0908/jarboot/releases" target="_blank">Gitee Releases</a>
 
 #### 2. Use <code>Docker</code>
+
+**Option A: use the prebuilt official image** (no local build required; published with every GitHub Release):
+```bash
+# Pull from one of the three registries (Docker Hub / GitHub Container Registry / Aliyun ACR)
+sudo docker pull mazheng0908/jarboot:latest
+sudo docker pull ghcr.io/majianzheng/jarboot:latest
+sudo docker pull crpi-48utpk54hx0ugwlb.cn-hangzhou.personal.cr.aliyuncs.com/majianzheng/jarboot:latest
+
+# Start the container (any of the three images above works)
+sudo docker run -itd --name jarboot -p 9899:9899 mazheng0908/jarboot:latest
+```
+
+**Option B: build the image from source**:
 ```bash
 # Build the Jarboot package: JDK 17+, Maven 3.6+, Node.js 22
 mvn clean install -P prod
@@ -183,10 +196,11 @@ Publishing a GitHub Release automatically builds and pushes the official images 
 
 | Registry | Image | Tags |
 | --- | --- | --- |
-| Docker Hub | `docker.io/mazheng0908/jarboot` | `3.5.2`, `v3.5.2`, `latest` |
-| GitHub Container Registry | `ghcr.io/majianzheng/jarboot` | `3.5.2`, `v3.5.2`, `latest` |
+| Docker Hub | `docker.io/mazheng0908/jarboot` | `3.5.3`, `v3.5.3`, `latest` |
+| GitHub Container Registry | `ghcr.io/majianzheng/jarboot` | `3.5.3`, `v3.5.3`, `latest` |
+| Aliyun ACR (faster in mainland China) | `crpi-48utpk54hx0ugwlb.cn-hangzhou.personal.cr.aliyuncs.com/majianzheng/jarboot` | `3.5.3`, `latest` |
 
-If Docker Hub is slow in your region, use GHCR: `sudo docker run -itd --name jarboot -p 9899:9899 ghcr.io/majianzheng/jarboot:3.5.2`. Images are `linux/amd64`, port `9899`; see the `docker compose` section below for volumes.
+If Docker Hub is slow in your region, pull from GHCR or Aliyun ACR instead, e.g. `sudo docker run -itd --name jarboot -p 9899:9899 ghcr.io/majianzheng/jarboot:3.5.3`. Images are `linux/amd64`, port `9899`; see the `docker compose` section below for volumes.
 
 #### 3. Use `docker compose`:
 ```shell
@@ -214,7 +228,7 @@ Skip this step if you install from the zip package or use <code>Docker</code>.
 # Requires JDK 17+, Maven 3.6+ and Node.js 22 (Vite 8 requires Node >= 20.19 / 22.12), then run:
 $ mvn clean install -P prod
 ```
-The build produces <code>packaging/target/jarboot-bin-v3.5.2.zip</code> (containing <code>bin/</code>, <code>fe/</code>, <code>plugins/</code>, etc.).
+The build produces <code>packaging/target/jarboot-bin-v3.5.3.zip</code> (containing <code>bin/</code>, <code>fe/</code>, <code>plugins/</code>, etc.).
 
 ### Start the <code>Jarboot</code> server
 Skip this step if you use <code>Docker</code>.

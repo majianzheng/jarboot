@@ -1,3 +1,14 @@
+## 3.5.3（12，2026）
+安全与发布流程修复版本。
+### 修复
+- 修复 AI 助手会话接口的路径穿越问题：请求中的 sessionId 不再直接作为文件名，改为白名单校验并仅在会话目录内精确匹配
+- 修复 PathGuard 在 Linux 上不把反斜杠视为路径分隔符的问题，`..\\` 形式的越界路径在所有平台上都会被拒绝
+- 文件管理返回的子节点按名称排序，不再依赖文件系统顺序
+- AI 脚本工具生成的临时 PowerShell 脚本改存于 Jarboot 数据目录下的私有随机目录
+- 发布流程：阿里云 ACR 推送镜像时关闭 provenance 证明清单（ACR 不支持）；重新发布同一版本时自动跳过 Maven Central 部署
+- GitHub Actions 升级 actions/checkout@v7、actions/setup-java@v6、actions/setup-node@v7，消除 Node 20 弃用警告
+- Dockerfile 清理构建警告（ENV 改为 key=value、WORKDIR 使用绝对路径）
+
 ## 3.5.2（12，2026）
 全新的移动端控制台与 AI 助手：手机、Pad 访问时自动切换到专属移动界面，功能与 PC 端对齐；内置 AI 助手插件，支持接入任意 OpenAI 兼容/Anthropic 模型；MCP 服务改为独立插件；新增在线升级、资源监控历史图表与控制台输出回放；启用全新 Logo。
 ### 新特性

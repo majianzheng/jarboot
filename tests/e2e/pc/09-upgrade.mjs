@@ -19,14 +19,14 @@ try {
     const t = await visibleDialogText();
     assert(/系统版本/.test(t) && /3\.5\.2/.test(t) && /在线升级/.test(t) && /从外部链接下载/.test(t) && /从本地上传/.test(t), 'upgrade dialog content unexpected: ' + t.slice(0, 500));
     for (const k of ['下载源', 'Gitee', 'GitHub', '关闭']) assert(t.includes(k), 'missing upgrade dialog item: ' + k);
-    return `dialog rendered: 系统版本 v3.5.2, 在线升级, 外部链接/本地上传, 下载源 Gitee/GitHub shot=${await rep.shot('01-upgrade-dialog')}`;
+    return `dialog rendered: 系统版本 v3.5.3, 在线升级, 外部链接/本地上传, 下载源 Gitee/GitHub shot=${await rep.shot('01-upgrade-dialog')}`;
   });
 
   await rep.check('upgrade/check API returns current+latest versions and sources', async () => {
     const r = await b.api('GET', '/api/jarboot/upgrade/check');
     assert(r.status === 200 && r.json?.code === 0 && r.json?.data, 'upgrade check failed: ' + r.status + ' ' + r.text.slice(0, 200));
     const d = r.json.data;
-    assert(String(d.currentVersion) === '3.5.2' && Array.isArray(d.sources) && d.sources.length >= 1, 'unexpected upgrade check data: ' + r.text.slice(0, 300));
+    assert(String(d.currentVersion) === '3.5.3' && Array.isArray(d.sources) && d.sources.length >= 1, 'unexpected upgrade check data: ' + r.text.slice(0, 300));
     const g = d.sources.find((s) => s.source === 'gitee');
     assert(g && g.ok && g.version, 'gitee source unavailable: ' + r.text.slice(0, 300));
     return `current=${d.currentVersion} latest=${d.latestVersion} hasNew=${d.hasNewVersion}; gitee=${g.version} asset=${g.assetName || ''}`;
@@ -53,7 +53,7 @@ try {
     assert(clicked, 'help button not found');
     await b.waitFor(`[...document.querySelectorAll('.el-dialog')].some(d => d.getClientRects().length && /机器码/.test(d.innerText))`, 8000);
     t = await visibleDialogText();
-    for (const k of ['帮助', '系统版本', 'v3.5.2', '机器码', '使用手册', 'API', '命令行工具下载', '操作系统', 'JAVA']) assert(t.includes(k), 'help dialog missing: ' + k + ' in ' + t.slice(0, 300));
+    for (const k of ['帮助', '系统版本', 'v3.5.3', '机器码', '使用手册', 'API', '命令行工具下载', '操作系统', 'JAVA']) assert(t.includes(k), 'help dialog missing: ' + k + ' in ' + t.slice(0, 300));
     assert(/Windows|Linux|macOS|Darwin/.test(t) && /21\.0\.2|java|JDK/i.test(t), 'help OS/JDK info missing: ' + t.slice(0, 300));
     const closed2 = await clickVisibleDialogButton('/^关闭$/');
     assert(closed2, 'help close button missing');
