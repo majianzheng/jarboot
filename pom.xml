@@ -58,7 +58,7 @@
 		<sonar.exclusions>file:**/generated-sources/**,**/test/**</sonar.exclusions>
 
 		<!-- dependency version -->
-		<spring.version>2.7.18</spring.version>
+		<spring.version>4.2.0</spring.version>
 		<bytekit.version>0.0.5</bytekit.version>
 		<commons-io.version>2.18.0</commons-io.version>
 		<jjwt.version>0.11.2</jjwt.version>
