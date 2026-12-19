@@ -65,7 +65,7 @@
 		<cfr.version>0.151</cfr.version>
 		<olgn.version>3.4.13</olgn.version>
 		<pty4j.version>0.12.5</pty4j.version>
-		<groovy.version>2.4.21</groovy.version>
+		<groovy.version>3.0.25</groovy.version>
 		<rsyntaxtextarea.version>3.3.1</rsyntaxtextarea.version>
 		<commons-logging.version>1.2</commons-logging.version>
 		<jansi.version>2.4.1</jansi.version>
