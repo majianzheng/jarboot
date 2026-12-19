@@ -39,7 +39,7 @@ jobs:
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     # Java 自动构建需要与 pom 一致的 JDK
     - name: Set up JDK 17
