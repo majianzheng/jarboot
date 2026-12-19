@@ -133,6 +133,8 @@ public class InnerConsole {
         try {
             process.destroyForcibly();
             process.waitFor(5, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         } catch (Exception e) {
             // ignore
         } finally {

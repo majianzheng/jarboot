@@ -46,7 +46,7 @@ public final class HelpJson {
         invocation.putArray("environmentVariables")
                 .add(CommonConst.JARBOOT_HOST_ENV + "=服务地址，等价于 -h")
                 .add("JARBOOT_USER=用户名，等价于 -u")
-                .add("JARBOOT_PWD=密码，等价于 -p")
+                .add("JARBOOT_PWD：密码，等价于 -p")
                 .add("JARBOOT_TOKEN=Open API token，等价于 -token，优先于用户名密码");
         invocation.set("globalOptions", toJson(JarbootClientCli.GLOBAL_OPTIONS));
 

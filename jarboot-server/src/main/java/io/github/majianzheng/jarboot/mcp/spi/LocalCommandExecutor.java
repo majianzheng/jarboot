@@ -131,7 +131,10 @@ final class LocalCommandExecutor {
                 // 输出已稳定，结束信号未回传：按完成收割
                 break;
             }
-            done.await(200, TimeUnit.MILLISECONDS);
+            if (done.await(200, TimeUnit.MILLISECONDS)) {
+                // 收到结束信号，无需再等静默窗口
+                break;
+            }
         }
         if (done.getCount() == 0 && !success && null != endMessage && !endMessage.isEmpty()) {
             append(System.lineSeparator() + endMessage);

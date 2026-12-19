@@ -63,6 +63,7 @@ final class UploadProgressBar {
             try {
                 Thread.sleep(REFRESH_INTERVAL_MS);
             } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
                 return;
             }
             render();

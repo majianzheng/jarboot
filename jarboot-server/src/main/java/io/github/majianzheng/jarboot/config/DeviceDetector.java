@@ -63,6 +63,6 @@ public final class DeviceDetector {
 
     /** 是否应下发移动版控制台（手机或平板） */
     public static boolean isMobileDevice(String userAgent) {
-        return PC != detect(userAgent);
+        return !PC.equals(detect(userAgent));
     }
 }

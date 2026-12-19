@@ -9,6 +9,7 @@ Run: python packaging/src/main/data/preferences/gen-logo.py
 """
 import math
 import os
+import tempfile
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -153,8 +154,8 @@ def compose(dark=False):
 
 def main():
     light, dark = compose(False), compose(True)
-    out = os.path.join(os.environ.get("TEMP", "/tmp"), "opencode", "logo-art")
-    os.makedirs(out, exist_ok=True)
+    # 用 mkdtemp 建仅本用户可访问的私有目录，而不是在公共临时目录下按固定名字建目录
+    out = tempfile.mkdtemp(prefix="jarboot-logo-")
     # PREVIEW ONLY - do not overwrite the committed logo until the user approves
     light.save(os.path.join(out, "logo-v4.png"), optimize=True)
     dark.save(os.path.join(out, "logo-v4-dark.png"), optimize=True)

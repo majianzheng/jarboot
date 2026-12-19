@@ -64,7 +64,7 @@ public final class AiProviders {
         p.setCustom(false);
         p.setEndpoints(endpoints);
         p.setModelsUrl(modelsUrl);
-        p.setBaseUrl(endpoints.get("openai-completions"));
+        p.setBaseUrl(null == endpoints ? null : endpoints.get("openai-completions"));
         p.setProtocol("openai-completions");
         p.setDisplayName(label);
         p.setApiKey("");

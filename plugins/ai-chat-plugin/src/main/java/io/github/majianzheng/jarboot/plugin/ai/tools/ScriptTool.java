@@ -53,10 +53,14 @@ public class ScriptTool {
         int timeout = timeoutSeconds <= 0 ? 60 : Math.min(timeoutSeconds, 600);
         List<String> cmd = new ArrayList<>();
         File tempScript = null;
+        File tempDir = null;
         try {
             switch (type) {
                 case "powershell": {
-                    tempScript = File.createTempFile("jarboot-ai-", ".ps1");
+                    // 不把可执行脚本直接放在公共可写的系统临时目录里（防止被其他用户替换/抢先创建），
+                    // 而是先建一个仅本用户可访问的私有目录再写入
+                    tempDir = Files.createTempDirectory("jarboot-ai-").toFile();
+                    tempScript = new File(tempDir, "script.ps1");
                     Files.write(tempScript.toPath(), script.getBytes(StandardCharsets.UTF_8));
                     cmd.add("powershell.exe");
                     cmd.add("-NoProfile");
@@ -137,6 +141,9 @@ public class ScriptTool {
         } finally {
             if (null != tempScript && tempScript.isFile() && !tempScript.delete()) {
                 tempScript.deleteOnExit();
+            }
+            if (null != tempDir && tempDir.isDirectory() && !tempDir.delete()) {
+                tempDir.deleteOnExit();
             }
         }
     }

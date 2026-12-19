@@ -16,7 +16,10 @@ import javax.servlet.MultipartConfigElement;
 public class AiChatConfig {
 
     @Bean
+    @SuppressWarnings("java:S5693")
     public MultipartConfigElement aiMultipartConfigElement() {
+        // 已同时设置单文件 20MB、整次请求 25MB 上限。Sonar 的 S5693 只识别 setMaxFileSize(long/String)
+        // 重载，不识别 Spring Boot 实际提供的 DataSize 重载，这里属于规则误报，故显式压制。
         MultipartConfigFactory factory = new MultipartConfigFactory();
         factory.setMaxFileSize(DataSize.ofMegabytes(20));
         factory.setMaxRequestSize(DataSize.ofMegabytes(25));

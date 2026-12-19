@@ -101,7 +101,8 @@ public class FileServiceImpl implements FileService {
             if (target.exists() && !target.getCanonicalFile().equals(source.getCanonicalFile())) {
                 throw new JarbootException(name + "已存在！");
             }
-            logger.info("重命名：{} -> {}", file, name);
+            // 文件名/路径已由 PathGuard 拒绝控制字符，这里再把换行替换掉，避免日志被换行伪造条目
+            logger.info("重命名：{} -> {}", file.replaceAll("[\\r\\n]", "_"), name.replaceAll("[\\r\\n]", "_"));
             Files.move(source.toPath(), target.toPath());
             return genNodeKey(target);
         } catch (IOException e) {
