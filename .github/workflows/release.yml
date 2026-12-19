@@ -133,7 +133,23 @@ jobs:
           server-username: MAVEN_CENTRAL_USERNAME
           server-password: MAVEN_CENTRAL_TOKEN
 
+      # 同一版本在 Maven Central 只能发布一次。删除 tag 重新发布 Release 时版本号没变，
+      # 这里先查中央仓库：已存在就跳过发布，而不是上传后被拒绝导致整个任务标红。
+      - name: Check whether version already on Maven Central
+        id: central
+        shell: bash
+        run: |
+          REV="$(mvn -q -B help:evaluate -Dexpression=revision -DforceStdout)"
+          URL="https://repo1.maven.org/maven2/io/github/majianzheng/jarboot-api/${REV}/jarboot-api-${REV}.pom"
+          if curl -fsSI "$URL" >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::${REV} already published on Maven Central, skipping deploy"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Import GPG signing key
+        if: ${{ steps.central.outputs.published != 'true' }}
         env:
           GPG_PRIVATE_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
         run: |
@@ -143,6 +159,7 @@ jobs:
       # sources / javadoc / gpg 签名由根 pom 的 release profile 统一配置；gpg 走 loopback，无桌面环境也能签名。
       # 口令按 maven-gpg-plugin 的建议放在 MAVEN_GPG_PASSPHRASE 环境变量里（-Dgpg.passphrase 已被标记为不安全）
       - name: Deploy to Maven Central
+        if: ${{ steps.central.outputs.published != 'true' }}
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_CENTRAL_TOKEN: ${{ secrets.MAVEN_CENTRAL_TOKEN }}
