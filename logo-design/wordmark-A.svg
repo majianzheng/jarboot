@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0E2A57"/>
+      <stop offset="0.5" stop-color="#1A3C74"/>
+      <stop offset="1" stop-color="#2E5FA6"/>
+    </linearGradient>
+    <linearGradient id="bodyG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D8E3F4"/>
+    </linearGradient>
+    <linearGradient id="noseG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF6A6E"/>
+      <stop offset="1" stop-color="#E12A44"/>
+    </linearGradient>
+    <linearGradient id="finG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF5A63"/>
+      <stop offset="1" stop-color="#D31E3D"/>
+    </linearGradient>
+    <linearGradient id="flameG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD166"/>
+      <stop offset="1" stop-color="#FF7A3D"/>
+    </linearGradient>
+    <linearGradient id="textGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#C9D8EE"/>
+    </linearGradient>
+  </defs>
+
+  <!-- rounded chip bg -->
+  <rect x="30" y="30" width="1140" height="300" rx="70" fill="url(#bg)"/>
+
+  <!-- rocket mark -->
+  <g transform="translate(70,60) scale(1.05)">
+    <!-- orbit arc -->
+    <path d="M20 200 C 96 252, 220 218, 252 120" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="16" stroke-linecap="round"/>
+    <!-- body -->
+    <path d="M112 20 L112 150 L192 150 L192 20 Z" fill="url(#bodyG)"/>
+    <!-- nose -->
+    <path d="M112 20 L152 -30 L192 20 Z" fill="url(#noseG)"/>
+    <!-- porthole -->
+    <circle cx="152" cy="86" r="17" fill="#142D54"/>
+    <circle cx="152" cy="86" r="12" fill="#3E86C9"/>
+    <circle cx="148" cy="82" r="4" fill="#9ED4F6"/>
+    <!-- fins -->
+    <path d="M112 88 L88 152 L112 150 Z" fill="url(#finG)"/>
+    <path d="M192 88 L216 152 L192 150 Z" fill="url(#finG)"/>
+    <!-- flame -->
+    <path d="M142 150 L152 206 L162 150 Z" fill="url(#flameG)"/>
+    <path d="M147 150 L152 182 L157 150 Z" fill="#FFF3C4"/>
+  </g>
+
+  <!-- wordmark -->
+  <text x="330" y="216" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif"
+        font-size="150" font-weight="700" letter-spacing="-2" fill="url(#textGrad)">jarboot</text>
+  <!-- tagline -->
+  <text x="336" y="272" font-family="'Segoe UI', system-ui, sans-serif"
+        font-size="30" font-weight="500" letter-spacing="6" fill="#3E86C9">JAVA PROCESS MANAGER</text>
+</svg>

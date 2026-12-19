@@ -1,0 +1,43 @@
+/** 资源监控页（历史趋势 / 自动刷新）文案，命名空间 monitorExt，由 src/i18n.ts 自动合并 */
+export default {
+  'zh-CN': {
+    monitorExt: {
+      historyTitle: '历史趋势',
+      cpuHistory: 'CPU 历史趋势',
+      memHistory: '内存历史趋势',
+      jvmHistory: 'JVM 历史趋势',
+      range: '时间范围',
+      range30m: '最近30分钟',
+      range1h: '1小时',
+      range6h: '6小时',
+      rangeHint: '范围：{r}',
+      autoRefresh: '自动刷新',
+      refreshInterval: '刷新间隔',
+      everyN: '每 {n} 秒',
+      noHistory: '暂无历史数据，等待采样…',
+      live: '实时状态',
+      used: '已用',
+      host: '主机',
+    },
+  },
+  'en-US': {
+    monitorExt: {
+      historyTitle: 'History',
+      cpuHistory: 'CPU history',
+      memHistory: 'Memory history',
+      jvmHistory: 'JVM history',
+      range: 'Time range',
+      range30m: 'Last 30 min',
+      range1h: '1 hour',
+      range6h: '6 hours',
+      rangeHint: 'Range: {r}',
+      autoRefresh: 'Auto refresh',
+      refreshInterval: 'Refresh interval',
+      everyN: 'Every {n}s',
+      noHistory: 'No history samples yet',
+      live: 'Live',
+      used: 'Used',
+      host: 'Host',
+    },
+  },
+};

@@ -1,0 +1,36 @@
+{
+  "name": "jarboot-mobile",
+  "version": "3.5.2",
+  "private": true,
+  "description": "JarBoot 移动端控制台（手机 / Pad 触屏设备）",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "type-check": "vue-tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.2",
+    "@vueuse/core": "^15.1.0",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^5.5.0",
+    "axios": "^1.22.0",
+    "echarts": "^6.1.0",
+    "element-plus": "^2.14.9",
+    "pinia": "^4.1.1",
+    "vant": "^4.10.2",
+    "vue": "^3.5.47",
+    "vue-i18n": "^11.5.2",
+    "vue-router": "^5.7.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@vant/auto-import-resolver": "^1.3.0",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "typescript": "^6.0.3",
+    "unplugin-vue-components": "^32.1.0",
+    "vite": "^8.4.4",
+    "vue-tsc": "^3.4.3"
+  }
+}

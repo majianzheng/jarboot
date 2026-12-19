@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.app.json",
+  "include": [
+    "env.d.ts",
+    "../plugins/ai-chat-plugin/frontend/src/**/*.ts",
+    "../plugins/ai-chat-plugin/frontend/src/**/*.vue",
+    "../plugins/ai-chat-plugin/frontend/src/*.d.ts"
+  ],
+  "compilerOptions": {
+    "composite": false,
+    "noEmit": true,
+    "baseUrl": "./",
+    "paths": {
+      "@/*": ["../plugins/ai-chat-plugin/frontend/src/*"],
+      "vue": ["./node_modules/vue"],
+      "vue/*": ["./node_modules/vue/*"]
+    }
+  }
+}

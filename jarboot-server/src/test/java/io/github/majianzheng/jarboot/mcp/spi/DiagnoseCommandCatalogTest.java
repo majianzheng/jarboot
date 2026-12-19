@@ -114,12 +114,68 @@ public class DiagnoseCommandCatalogTest {
     public void toolsIncludeCommandCatalog() {
         final McpToolProviderImpl tools = new McpToolProviderImpl();
         final List<McpTool> list = tools.buildTools();
-        Assert.assertEquals(11, list.size());
+        // 11 个服务/进程/诊断工具 + 2 个服务器监控工具
+        Assert.assertEquals(13, list.size());
         Assert.assertTrue(list.stream().anyMatch(t -> "list_commands".equals(t.getName())));
         Assert.assertTrue(list.stream().anyMatch(t -> "command_help".equals(t.getName())));
         // execute_command 的 schema 保持 service_id/command 必填
         final McpTool exec = list.stream().filter(t -> "execute_command".equals(t.getName())).findFirst().orElseThrow(AssertionError::new);
         final JsonNode required = exec.getInputSchema().get("required");
         Assert.assertEquals(2, required.size());
+        // 工具名不能重复，否则 AI 客户端按名调用时会有歧义
+        Assert.assertEquals(list.size(), list.stream().map(McpTool::getName).distinct().count());
+    }
+
+    @Test
+    public void serviceArrayParamsDeclareItemTypes() {
+        // start/stop/restart 的 services 是数组：必须声明元素类型，严格的模型接口会校验
+        for (String name : new String[]{"start_service", "stop_service", "restart_service"}) {
+            final McpTool tool = new McpToolProviderImpl().buildTools().stream()
+                    .filter(t -> name.equals(t.getName())).findFirst().orElseThrow(AssertionError::new);
+            final JsonNode services = tool.getInputSchema().get("properties").get("services");
+            Assert.assertEquals(name + " 的 services 应为数组", "array", services.get("type").asText());
+            Assert.assertEquals(name + " 的 services 应声明字符串元素", "string", services.get("items").get("type").asText());
+        }
+    }
+
+    @Test
+    public void monitorToolsHaveOptionalParamsOnly() {
+        final List<McpTool> list = new McpToolProviderImpl().buildTools();
+        final McpTool status = list.stream().filter(t -> "get_server_status".equals(t.getName())).findFirst().orElseThrow(AssertionError::new);
+        Assert.assertTrue("get_server_status 无必填参数", status.getInputSchema().get("required").isEmpty());
+        final McpTool history = list.stream().filter(t -> "get_monitor_history".equals(t.getName())).findFirst().orElseThrow(AssertionError::new);
+        final JsonNode props = history.getInputSchema().get("properties");
+        Assert.assertTrue("get_monitor_history 应声明 start/end/limit", props.has("start") && props.has("end") && props.has("limit"));
+        Assert.assertTrue("get_monitor_history 无必填参数", history.getInputSchema().get("required").isEmpty());
+    }
+
+    @Test
+    public void startSingleServiceToolDeclaresUserDirAndGroup() throws Exception {
+        final McpToolProviderImpl tools = new McpToolProviderImpl();
+        final List<McpTool> list = tools.buildTools();
+        final McpTool start = list.stream().filter(t -> "start_single_service".equals(t.getName())).findFirst().orElseThrow(AssertionError::new);
+        // 修复：MCP 工具独立构造 ServiceSetting 会缺少 userDir/sid 导致 NPE，
+        // 故在工具 schema 中补充 userDir/group 声明，入参可显式指定用户目录
+        final JsonNode props = start.getInputSchema().get("properties");
+        Assert.assertTrue("start_single_service 应声明 userDir", props.has("userDir"));
+        Assert.assertTrue("start_single_service 应声明 group", props.has("group"));
+        // name 仍为必填
+        Assert.assertEquals(1, start.getInputSchema().get("required").size());
+        Assert.assertEquals("name", start.getInputSchema().get("required").get(0).asText());
+    }
+
+    @Test
+    public void commandHelpRequiresName() throws Exception {
+        // command_help 声明 name 为必填；缺省时不应返回整个目录，而应报参数错误。
+        final McpToolProviderImpl tools = new McpToolProviderImpl();
+        final McpTool help = tools.buildTools().stream()
+                .filter(t -> "command_help".equals(t.getName())).findFirst().orElseThrow(AssertionError::new);
+        Assert.assertEquals("name", help.getInputSchema().get("required").get(0).asText());
+        try {
+            help.invoke(McpJson.emptyObject());
+            Assert.fail("缺少 name 时 command_help 应抛出 IllegalArgumentException");
+        } catch (IllegalArgumentException e) {
+            Assert.assertTrue(e.getMessage().contains("name is required"));
+        }
     }
 }

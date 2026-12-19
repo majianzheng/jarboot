@@ -56,6 +56,9 @@ public class JarbootAuthConfig {
                 new AntPathRequestMatcher("/api/jarboot/auth/login"),
                 new AntPathRequestMatcher("/api/jarboot/auth/openApiToken"),
                 new AntPathRequestMatcher("/**/public/**"),
+                // 移动端入口目录（index.html 由静态资源处理器补全，无扩展名，需单独放行；接口仍需登录）
+                new AntPathRequestMatcher("/jarboot/m", HttpMethod.GET.name()),
+                new AntPathRequestMatcher("/jarboot/m/", HttpMethod.GET.name()),
                 new AntPathRequestMatcher("/", HttpMethod.GET.name()),
                 new AntPathRequestMatcher("/error"));
     }
@@ -71,7 +74,9 @@ public class JarbootAuthConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, JwtTokenManager tokenProvider) throws Exception {
-        // We don't need CSRF for JWT-based authentication
+        // 前后端分离的单页应用（Cookie维持登录态）无法使用Spring Security默认的CSRF Token机制，故关闭；
+        // CSRF 防护由以下措施承担：登录态Cookie设置 SameSite=Lax（见 AuthController#newCookie），
+        // 以及 {@link OriginCsrfFilter} 对非安全方法请求的 Origin 同源校验（跨站的修改请求返回403）。
         http.csrf().disable().cors()
                 .and().sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 .and().exceptionHandling().authenticationEntryPoint(new JwtAuthenticationEntryPoint());

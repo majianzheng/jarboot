@@ -2,12 +2,12 @@
 
 ## 首次准备
 
-```powershell
+```bash
 # 1. 前端依赖（首次）
 cd jarboot-ui2; npm install
 
 # 2. server 调试所需 JARBOOT_HOME（生成 components-dev-home，含 conf/components/bin/fe）
-powershell -File .vscode\prepare-dev-home.ps1
+python .vscode/prepare-dev-home.py
 
 # 3. 按本机路径修改 .vscode\settings.json 里的 JDK（java.jdt.ls.java.home / runtimes）
 ```
@@ -81,13 +81,23 @@ base64 内容为 `port<CR>serviceName<CR>sid<CR>userDir`（见 `SettingUtils.get
 
 服务起来后：
 
-```powershell
+```python
+import json
+import urllib.request
+
 # 登录取 JWT
-$login = Invoke-RestMethod 'http://127.0.0.1:9899/api/jarboot/auth/login?username=jarboot&password=jarboot' -Method Post
-$h = @{ Authorization = "Bearer " + $login.data.accessToken; 'Content-Type' = 'application/json' }
+login = urllib.request.urlopen(urllib.request.Request(
+    "http://127.0.0.1:9899/api/jarboot/auth/login?username=jarboot&password=jarboot", method="POST"))
+token = json.load(login)["data"]["accessToken"]
 
 # 列出工具
-Invoke-WebRequest http://127.0.0.1:9899/mcp -Method Post -Headers $h -Body '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+req = urllib.request.Request(
+    "http://127.0.0.1:9899/mcp",
+    data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).encode(),
+    headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+    method="POST",
+)
+print(urllib.request.urlopen(req).read().decode())
 ```
 
 MCP 代码入口：`jarboot-server/src/main/java/io/github/majianzheng/jarboot/mcp/`

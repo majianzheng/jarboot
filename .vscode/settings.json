@@ -36,5 +36,6 @@
     // 调试时热代码替换（方法体内改动无需重启）
     "java.debug.settings.hotCodeReplace": "manual",
     "java.debug.settings.console": "integratedTerminal",
-    "java.debug.logLevel": "info"
+    "java.debug.logLevel": "info",
+    "java.compile.nullAnalysis.mode": "automatic"
 }

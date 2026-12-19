@@ -41,7 +41,7 @@
 		<module>spring-boot-starter-jarboot</module>
     </modules>
 	<properties>
-		<revision>3.4.0</revision>
+		<revision>3.5.2</revision>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 		<java.version>17</java.version>
@@ -531,9 +531,10 @@
 				<module>jarboot-agent</module>
 				<module>jarboot-server</module>
 				<module>plugins/shell-plugin</module>
-				<module>plugins/demo-server-plugin</module>
+				<module>plugins/develop-help-plugin</module>
 				<module>plugins/mcp-plugin</module>
 				<module>demo-server</module>
+				<module>plugins/ai-chat-plugin</module>
 				<module>tools</module>
 			</modules>
 			<properties>
@@ -552,9 +553,10 @@
 				<module>jarboot-agent</module>
 				<module>jarboot-server</module>
 				<module>plugins/shell-plugin</module>
-				<module>plugins/demo-server-plugin</module>
+				<module>plugins/develop-help-plugin</module>
 				<module>plugins/mcp-plugin</module>
 				<module>demo-server</module>
+				<module>plugins/ai-chat-plugin</module>
 				<module>tools</module>
 				<module>packaging</module>
 			</modules>
@@ -654,7 +656,8 @@
 						<configuration>
 							<!-- 这里的publishingServerId是在settings.xml中配置的server认证信息 -->
 							<publishingServerId>central</publishingServerId>
-
+							<!-- CI 发布（GitHub Release）时上传的包校验通过后自动发布到 Maven Central，无需再去 Portal 手动点发布 -->
+							<autoPublish>true</autoPublish>
 						</configuration>
 					</plugin>
 					<plugin>
@@ -688,6 +691,13 @@
 						<groupId>org.apache.maven.plugins</groupId>
 						<artifactId>maven-gpg-plugin</artifactId>
 						<version>${maven-gpg-plugin.version}</version>
+						<configuration>
+							<!-- 无桌面环境（GitHub Actions）时 gpg 不能弹 pinentry，必须走 loopback；口令放在环境变量 MAVEN_GPG_PASSPHRASE -->
+							<gpgArguments>
+								<arg>--pinentry-mode</arg>
+								<arg>loopback</arg>
+							</gpgArguments>
+						</configuration>
 						<executions>
 							<execution>
 								<id>sign-artifacts</id>
@@ -724,3 +734,4 @@
 		</repository>
 	</repositories>
 </project>
+

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0C2347"/>
+      <stop offset="0.55" stop-color="#153566"/>
+      <stop offset="1" stop-color="#23508F"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5FD3C4"/><stop offset="1" stop-color="#4E9BE8"/>
+    </linearGradient>
+    <linearGradient id="hub" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C7DBF2"/>
+    </linearGradient>
+    <linearGradient id="textGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C9D8EE"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="30" y="30" width="1140" height="300" rx="70" fill="url(#bg)"/>
+
+  <!-- hub mark (compact) -->
+  <g transform="translate(150,180)">
+    <!-- lines -->
+    <g stroke="url(#line)" stroke-width="7" stroke-linecap="round" opacity="0.7" fill="none">
+      <path d="M0 -30 Q 0 -62 -52 -80"/>
+      <path d="M30 0 Q 62 0 80 -52"/>
+      <path d="M0 30 Q 0 62 60 80"/>
+      <path d="M-30 0 Q -62 0 -80 52"/>
+    </g>
+    <g fill="#EAF6FF">
+      <circle cx="-52" cy="-80" r="5"/><circle cx="80" cy="-52" r="5"/>
+      <circle cx="60" cy="80" r="5"/><circle cx="-80" cy="52" r="5"/>
+    </g>
+    <circle r="46" fill="#0B1E3C"/>
+    <circle r="46" fill="none" stroke="#4E9BE8" stroke-width="4"/>
+    <circle r="36" fill="url(#hub)"/>
+    <g fill="#153566">
+      <circle r="18" fill="none" stroke="#153566" stroke-width="5"/>
+      <circle r="6" fill="#153566"/>
+      <path d="M0 -26 L0 -19 M0 19 L0 26 M-26 0 L-19 0 M19 0 L26 0 M-18 -18 L-13 -13 M13 13 L18 18 M18 -18 L13 -13 M-13 13 L-18 18"
+            stroke="#153566" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- wordmark -->
+  <text x="300" y="204" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif"
+        font-size="140" font-weight="700" letter-spacing="-2" fill="url(#textGrad)">jarboot</text>
+  <text x="304" y="258" font-family="'Segoe UI', system-ui, 'Microsoft YaHei', sans-serif"
+        font-size="30" font-weight="500" letter-spacing="4" fill="#5FD3C4">统一进程管理平台 · 脚本 / 程序 / Java 全能纳管</text>
+</svg>

@@ -1,165 +1,235 @@
-// @ts-ignore
-import CodeMirror from 'codemirror';
-import 'codemirror/mode/apl/apl';
-import 'codemirror/mode/asciiarmor/asciiarmor';
-import 'codemirror/mode/asn.1/asn.1';
-import 'codemirror/mode/asterisk/asterisk';
-import 'codemirror/mode/brainfuck/brainfuck';
-import 'codemirror/mode/clike/clike';
-import 'codemirror/mode/cobol/cobol';
-import 'codemirror/mode/clojure/clojure';
-import 'codemirror/mode/css/css';
-import 'codemirror/mode/cmake/cmake';
-import 'codemirror/mode/coffeescript/coffeescript';
-import 'codemirror/mode/commonlisp/commonlisp';
-import 'codemirror/mode/cypher/cypher';
-import 'codemirror/mode/python/python';
-import 'codemirror/mode/crystal/crystal';
-import 'codemirror/mode/sql/sql';
-import 'codemirror/mode/d/d';
-import 'codemirror/mode/dart/dart';
-import 'codemirror/mode/diff/diff';
-import 'codemirror/mode/django/django';
-import 'codemirror/mode/dockerfile/dockerfile';
-import 'codemirror/mode/dtd/dtd';
-import 'codemirror/mode/dylan/dylan';
-import 'codemirror/mode/ebnf/ebnf';
-import 'codemirror/mode/ecl/ecl';
-import 'codemirror/mode/eiffel/eiffel';
-import 'codemirror/mode/elm/elm';
-import 'codemirror/mode/htmlembedded/htmlembedded';
-import 'codemirror/mode/erlang/erlang';
-import 'codemirror/mode/factor/factor';
-import 'codemirror/mode/fcl/fcl';
-import 'codemirror/mode/forth/forth';
-import 'codemirror/mode/fortran/fortran';
-import 'codemirror/mode/mllike/mllike';
-import 'codemirror/mode/gas/gas';
-import 'codemirror/mode/gherkin/gherkin';
-import 'codemirror/mode/gfm/gfm';
-import 'codemirror/mode/go/go';
-import 'codemirror/mode/groovy/groovy';
-import 'codemirror/mode/haml/haml';
-import 'codemirror/mode/haskell/haskell';
-import 'codemirror/mode/haskell-literate/haskell-literate';
-import 'codemirror/mode/haxe/haxe';
-import 'codemirror/mode/htmlmixed/htmlmixed';
-import 'codemirror/mode/http/http';
-import 'codemirror/mode/idl/idl';
-import 'codemirror/mode/pug/pug';
-import 'codemirror/mode/javascript/javascript';
-import 'codemirror/mode/jsx/jsx';
-import 'codemirror/mode/jinja2/jinja2';
-import 'codemirror/mode/julia/julia';
-import 'codemirror/mode/livescript/livescript';
-import 'codemirror/mode/lua/lua';
-import 'codemirror/mode/markdown/markdown';
-import 'codemirror/mode/mirc/mirc';
-import 'codemirror/mode/mathematica/mathematica';
-import 'codemirror/mode/modelica/modelica';
-import 'codemirror/mode/mumps/mumps';
-import 'codemirror/mode/mbox/mbox';
-import 'codemirror/mode/nginx/nginx';
-import 'codemirror/mode/nsis/nsis';
-import 'codemirror/mode/ntriples/ntriples';
-import 'codemirror/mode/octave/octave';
-import 'codemirror/mode/oz/oz';
-import 'codemirror/mode/pascal/pascal';
-import 'codemirror/mode/pegjs/pegjs';
-import 'codemirror/mode/perl/perl';
-import 'codemirror/mode/php/php';
-import 'codemirror/mode/pig/pig';
-import 'codemirror/mode/powershell/powershell';
-import 'codemirror/mode/properties/properties';
-import 'codemirror/mode/protobuf/protobuf';
-import 'codemirror/mode/puppet/puppet';
-import 'codemirror/mode/q/q';
-import 'codemirror/mode/r/r';
-import 'codemirror/mode/rst/rst';
-import 'codemirror/mode/rpm/rpm';
-import 'codemirror/mode/ruby/ruby';
-import 'codemirror/mode/rust/rust';
-import 'codemirror/mode/sas/sas';
-import 'codemirror/mode/sass/sass';
-import 'codemirror/mode/scheme/scheme';
-import 'codemirror/mode/shell/shell';
-import 'codemirror/mode/sieve/sieve';
-import 'codemirror/mode/slim/slim';
-import 'codemirror/mode/smalltalk/smalltalk';
-import 'codemirror/mode/smarty/smarty';
-import 'codemirror/mode/solr/solr';
-import 'codemirror/mode/soy/soy';
-import 'codemirror/mode/sparql/sparql';
-import 'codemirror/mode/spreadsheet/spreadsheet';
-import 'codemirror/mode/stylus/stylus';
-import 'codemirror/mode/swift/swift';
-import 'codemirror/mode/stex/stex';
-import 'codemirror/mode/verilog/verilog';
-import 'codemirror/mode/tcl/tcl';
-import 'codemirror/mode/textile/textile';
-import 'codemirror/mode/tiddlywiki/tiddlywiki';
-import 'codemirror/mode/tiki/tiki';
-import 'codemirror/mode/toml/toml';
-import 'codemirror/mode/tornado/tornado';
-import 'codemirror/mode/troff/troff';
-import 'codemirror/mode/ttcn/ttcn';
-import 'codemirror/mode/ttcn-cfg/ttcn-cfg';
-import 'codemirror/mode/turtle/turtle';
-import 'codemirror/mode/twig/twig';
-import 'codemirror/mode/webidl/webidl';
-import 'codemirror/mode/vb/vb';
-import 'codemirror/mode/vbscript/vbscript';
-import 'codemirror/mode/velocity/velocity';
-import 'codemirror/mode/vhdl/vhdl';
-import 'codemirror/mode/vue/vue';
-import 'codemirror/mode/xml/xml';
-import 'codemirror/mode/xquery/xquery';
-import 'codemirror/mode/yacas/yacas';
-import 'codemirror/mode/yaml/yaml';
-import 'codemirror/mode/yaml-frontmatter/yaml-frontmatter';
-import 'codemirror/mode/z80/z80';
-import 'codemirror/mode/mscgen/mscgen';
-import 'codemirror/mode/wast/wast';
+import { languages } from '@codemirror/language-data';
+import { LanguageDescription, LanguageSupport } from '@codemirror/language';
+import type { Extension } from '@codemirror/state';
 
-export const parseModeByFilename = (filename: string) => {
-  // 根据文件名推测模式
-  let info = CodeMirror?.findModeByFileName(filename);
-  if (!info) {
-    const index = filename.lastIndexOf('.');
-    if (index > 0) {
-      const ext = filename.substring(index + 1);
-      info = CodeMirror?.findModeByExtension(ext);
-    }
-  }
-  if (info) {
-    if ('javascript' === info.mode) {
-      return { name: 'javascript', json: true };
-    }
-    if (typeof info.mime === 'string' && info.mime) {
-      return info.mime;
-    }
-    return { name: info.mode };
-  }
+/**
+ * 编辑器语言解析（CodeMirror 6）
+ *
+ * 语言集合来自 @codemirror/language-data（lezer 语法 + legacy stream 模式，按需动态加载）。
+ * 这里保留 CodeMirror 5 时代可识别的全部文件名/扩展名集合，并补齐 language-data 缺少的映射。
+ */
+export { languages };
 
-  return 'text/plain';
+/** language-data 之外、按文件名模式匹配的语言（与 CodeMirror 5 meta 的 file 正则保持一致） */
+const FILE_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^dockerfile(\.[^/]+)?$/i, 'Dockerfile'],
+  [/\.dockerfile$/i, 'Dockerfile'],
+  [/^cmakelists\.txt$/i, 'CMake'],
+  [/^cmakeroot\.txt$/i, 'CMake'],
+  [/^nginx[^/]*\.conf$/i, 'Nginx'],
+  [/^extensions\.conf$/i, 'Asterisk'],
+];
+
+/**
+ * 额外的扩展名 → 语言名。CodeMirror 5 有独立模式、language-data 没有对应实现或别名的，归入最接近的语言。
+ */
+const EXTRA_EXT: Readonly<Record<string, string>> = {
+  // CodeMirror 5 的扩展名在 language-data 中缺失的部分
+  cbl: 'Cobol',
+  lhs: 'Haskell',
+  jsonc: 'JSON',
+  json5: 'JSON',
+  mdx: 'Markdown',
+  dockerfile: 'Dockerfile',
+  gradle: 'Groovy',
+  jl: 'Julia',
+  // 模板类语言：CodeMirror 5 为独立模式，CodeMirror 6 无对应实现，按 HTML 处理
+  ejs: 'HTML',
+  erb: 'HTML',
+  aspx: 'HTML',
+  jsp: 'HTML',
+  haml: 'HTML',
+  slim: 'HTML',
+  tpl: 'HTML',
+  smarty: 'HTML',
+  soy: 'HTML',
+  twig: 'HTML',
+  django: 'HTML',
+  jinja: 'Jinja',
+  jinja2: 'Jinja',
 };
 
-function isTextFile(filename: string): boolean {
-  const ext = ['.cmd', '.bat', '.ps1', '.csv', '.tsv', '.dat'];
-  return ext.some(e => filename.endsWith(e));
+/** 旧的 mode 名 / mime → language-data 语言名（CodeMirror 5 命名兼容） */
+const MODE_ALIAS: Readonly<Record<string, string>> = {
+  javascript: 'JavaScript',
+  typescript: 'TypeScript',
+  gfm: 'GitHub Flavored Markdown',
+  markdown: 'Markdown',
+  htmlmixed: 'HTML',
+  htmlembedded: 'HTML',
+  clike: 'C++',
+  'c#': 'C#',
+  csharp: 'C#',
+  'objective-c': 'Objective-C',
+  shell: 'Shell',
+  'text/x-sh': 'Shell',
+  yaml: 'YAML',
+  properties: 'Properties files',
+  protobuf: 'ProtoBuf',
+  dockerfile: 'Dockerfile',
+  mathematica: 'Mathematica',
+  'json-ld': 'JSON-LD',
+  'vb.net': 'VB.NET',
+  stex: 'sTeX',
+  ttcn_cfg: 'TTCN_CFG',
+  'ms sql': 'MS SQL',
+  'mariadb sql': 'MariaDB SQL',
+  // CodeMirror 5 的模板类模式名：CodeMirror 6 无独立实现，按 HTML 处理
+  django: 'HTML',
+  haml: 'HTML',
+  'asp.net': 'HTML',
+  slim: 'HTML',
+  smarty: 'HTML',
+  soy: 'HTML',
+  tornado: 'HTML',
+  twig: 'HTML',
+  'embedded javascript': 'HTML',
+  'embedded ruby': 'HTML',
+  'literate haskell': 'Haskell',
+  'peg.js': 'JavaScript',
+  pegjs: 'JavaScript',
+  xu: 'Xù',
+};
+
+/** mime 类型 → 语言名（language-data 只按名字/别名匹配） */
+const MIME_ALIAS: Readonly<Record<string, string>> = {
+  'application/json': 'JSON',
+  'text/x-json': 'JSON',
+  'text/javascript': 'JavaScript',
+  'application/javascript': 'JavaScript',
+  'application/x-javascript': 'JavaScript',
+  'text/x-typescript': 'TypeScript',
+  'text/x-vue': 'Vue',
+  'application/x-httpd-php': 'PHP',
+  'text/x-ruby': 'Ruby',
+  'text/x-mariadb': 'MariaDB SQL',
+  'text/x-mysql': 'MySQL',
+  'text/x-plsql': 'PLSQL',
+  'text/x-cassandra': 'CQL',
+  'text/x-sql;mode=oracle': 'PLSQL',
+  'application/x-ejs': 'HTML',
+  'application/x-erb': 'HTML',
+  'application/x-aspx': 'HTML',
+  'application/x-jsp': 'HTML',
+  'application/x-slim': 'HTML',
+  'application/n-triples': 'NTriples',
+  'application/n-quads': 'NTriples',
+};
+
+/**
+ * 可编辑但无语法高亮的文本文件扩展名（CodeMirror 5 时代即为纯文本处理）。
+ * .rst 在 CodeMirror 5 有模式，CodeMirror 6 无对应实现，这里退化为纯文本。
+ */
+const PLAIN_TEXT_EXT = ['.cmd', '.bat', '.csv', '.tsv', '.dat', '.rst'] as const;
+
+function baseName(filename: string): string {
+  if (!filename) {
+    return '';
+  }
+  const index = Math.max(filename.lastIndexOf('/'), filename.lastIndexOf('\\'));
+  return filename.substring(index + 1);
 }
 
-export function canEdit(filename: string): boolean {
-  let info = CodeMirror?.findModeByFileName(filename);
-  if (!info) {
-    const index = filename.lastIndexOf('.');
-    if (index > 0) {
-      const ext = filename.substring(index + 1);
-      info = CodeMirror?.findModeByExtension(ext);
-      if (!info && isTextFile(filename)) {
-        return true;
-      }
+function extOf(name: string): string {
+  const index = name.lastIndexOf('.');
+  return index > 0 ? name.substring(index + 1).toLowerCase() : '';
+}
+
+function byName(name: string): LanguageDescription | null {
+  return LanguageDescription.matchLanguageName(languages, name) ?? null;
+}
+
+/** 支持的 mode 入参：语言名、别名、mime、LanguageDescription 或已加载的 LanguageSupport */
+export type ModeInput = string | { name: string } | LanguageDescription | LanguageSupport | Extension | null | undefined;
+
+/** 根据文件名查找语言（含 language-data 的扩展名/文件名模式与上面的补充映射），找不到返回 null */
+export function findLanguageByFilename(filename: string): LanguageDescription | null {
+  const name = baseName(filename);
+  if (!name) {
+    return null;
+  }
+  for (const [pattern, lang] of FILE_PATTERNS) {
+    if (pattern.test(name)) {
+      return byName(lang);
     }
   }
-  return !!info;
+  const ext = extOf(name);
+  if (!ext) {
+    return null;
+  }
+  const extra = EXTRA_EXT[ext];
+  if (extra) {
+    return byName(extra);
+  }
+  // language-data 自身的文件名规则与扩展名（其扩展名区分大小写，故先用原名再退回小写名）
+  return LanguageDescription.matchFilename(languages, name) ?? LanguageDescription.matchFilename(languages, name.toLowerCase());
+}
+
+/** 根据 mode（语言名/别名/mime/{name}/LanguageDescription）查找语言，找不到返回 null */
+export function findLanguageByMode(mode: ModeInput): LanguageDescription | null {
+  if (!mode) {
+    return null;
+  }
+  if (mode instanceof LanguageDescription) {
+    return mode;
+  }
+  if (typeof mode === 'object' && 'name' in mode && typeof (mode as { name: unknown }).name === 'string') {
+    return findLanguageByMode((mode as { name: string }).name);
+  }
+  if (typeof mode !== 'string') {
+    return null;
+  }
+  const name = mode.trim();
+  if (!name || 'text/plain' === name) {
+    return null;
+  }
+  const alias = MODE_ALIAS[name.toLowerCase()] ?? MIME_ALIAS[name.toLowerCase()];
+  return byName(alias ?? name) ?? byName(name.replace(/^(application|text)\/(x-)?/, '')) ?? null;
+}
+
+/** 判断是否为纯文本（可编辑但无高亮）扩展名 */
+function isTextFile(filename: string): boolean {
+  const name = baseName(filename).toLowerCase();
+  return PLAIN_TEXT_EXT.some(e => name.endsWith(e));
+}
+
+/** 文件是否可在编辑器中打开（文本文件且语言可识别，或已知纯文本类型） */
+export function canEdit(filename: string): boolean {
+  return !!findLanguageByFilename(filename) || isTextFile(filename);
+}
+
+/**
+ * 兼容旧接口：根据文件名推测显示模式，返回语言名；未知时返回 'text/plain'。
+ */
+export const parseModeByFilename = (filename: string): string => findLanguageByFilename(filename)?.name ?? 'text/plain';
+
+/**
+ * 把 mode 入参解析为可用的编辑器语言扩展（按需异步加载语言包）。
+ * 传入 LanguageSupport/Extension 时原样返回；找不到语言时返回 null。
+ */
+export async function loadLanguage(mode: ModeInput): Promise<Extension | null> {
+  if (!mode) {
+    return null;
+  }
+  if (mode instanceof LanguageSupport) {
+    return mode;
+  }
+  if (typeof mode === 'object' && !(mode instanceof LanguageDescription)) {
+    if ('name' in mode && typeof (mode as { name: unknown }).name === 'string') {
+      return loadLanguage((mode as { name: string }).name);
+    }
+    // 已是扩展（如 LanguageSupport 以外的 Extension）
+    return mode as Extension;
+  }
+  const desc = findLanguageByMode(mode);
+  return desc ? desc.load() : null;
+}
+
+/** 预加载常用语言，首次打开文件时无需等待语言包加载 */
+export function preloadLanguages(modes: readonly string[]): void {
+  modes.forEach(m => {
+    findLanguageByMode(m)
+      ?.load()
+      .catch(() => void 0);
+  });
 }

@@ -192,10 +192,10 @@ const handleEvent = (event: ConsoleEvent) => {
 const handleClear = (event: ConsoleEvent) => {
   if (isStartLoading) {
     //如果处于加载中，则保留加载的动画
-    consoleRef.value.innerHTML = event?.text || '';
+    consoleRef.value.innerHTML = rawText(event?.text || '');
     consoleRef.value.append(loading);
   } else {
-    consoleRef.value.innerHTML = event?.text || '';
+    consoleRef.value.innerHTML = rawText(event?.text || '');
   }
 };
 const handleConsole = (event: ConsoleEvent) => {
@@ -203,7 +203,8 @@ const handleConsole = (event: ConsoleEvent) => {
 };
 const createConsoleDiv = (event: ConsoleEvent) => {
   if (event.text?.length) {
-    const text = ansiCompile(event.text as string);
+    //服务端输出一律视为不可信文本，先转义再Ansi编译，避免XSS
+    const text = ansiCompile(rawText(event.text as string));
     const div = document.createElement('div');
     div.innerHTML = text;
     return div;
@@ -320,12 +321,13 @@ const removeDeleted = (line: HTMLElement, len: number) => {
     let text = isText ? node.nodeValue || '' : (node as HTMLElement).innerText;
     const remained = len - text.length;
     if (remained > 0) {
-      html += isText ? text : (node as HTMLElement).outerHTML;
+      //文本节点的内容是未转义的纯文本，重新拼接为html时必须转义；元素节点的outerHTML已是转义后的序列化结果
+      html += isText ? rawText(text) : (node as HTMLElement).outerHTML;
       len = remained;
     } else {
       text = 0 === remained ? text : text.substring(0, len);
       if (isText) {
-        html += text;
+        html += rawText(text);
       } else {
         (node as HTMLElement).innerText = text;
         html += (node as HTMLElement).outerHTML;
@@ -389,9 +391,20 @@ const ansiCompile = (content: string): string => {
   }
   return content;
 };
+/**
+ * 将不可信的纯文本转为可安全写入innerHTML的html片段
+ * 全局替换（而非仅替换第一个），并同时转义 &、"、'；
+ * 对已是html实体的 &（如 &lt;、&amp;、&#39;）不再重复转义，保证 rawText(rawText(x)) === rawText(x)
+ * （ansiCompile 内部会对已转义过的文本再次调用 rawText）
+ */
 const rawText = (text: string): string => {
-  if (text.length) {
-    return text.replace('<', '&lt;').replace('>', '&gt;');
+  if (text?.length) {
+    return text
+      .replace(/&(?![a-zA-Z]+;|#\d+;|#x[0-9a-fA-F]+;)/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
   return text;
 };

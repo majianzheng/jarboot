@@ -26,6 +26,7 @@ coverage
 *.njsproj
 *.sln
 *.sw?
-package-lock.json
-*.lock
 components.d.ts
+# 锁文件属于本地产物，不提交（按项目约定）；依赖安装统一使用 npm install
+package-lock.json
+yarn.lock

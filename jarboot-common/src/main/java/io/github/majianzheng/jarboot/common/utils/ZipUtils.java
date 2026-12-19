@@ -5,6 +5,7 @@ import io.github.majianzheng.jarboot.common.JarbootThreadFactory;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.Enumeration;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Semaphore;
@@ -19,6 +20,7 @@ import java.util.zip.*;
 public class ZipUtils {
     /** 2M */
     private static final int  BUFFER_SIZE = 1024 * 1024 * 2;
+    private static final String ZIP_ENTRY_SEPARATOR = "/";
 
     /**
      * 压缩ZIP
@@ -27,6 +29,9 @@ public class ZipUtils {
      * @param keepDirStructure 是否保持目录结构
      */
     public static void toZip(File src, OutputStream out, boolean keepDirStructure) {
+        if (null == src || !src.isDirectory()) {
+            throw new JarbootException("Zip error from ZipUtils, src directory is not exists: " + src);
+        }
         try (ZipOutputStream zos = new ZipOutputStream(out)){
             compress(src, zos, src.getName(), keepDirStructure);
         } catch (Exception e) {
@@ -58,15 +63,23 @@ public class ZipUtils {
         Semaphore semaphore = new Semaphore(0);
         int permits = 0;
         final AtomicReference<Throwable> exceptionRef = new AtomicReference<>(null);
+        final Path destDir = dest.toPath();
         while (entries.hasMoreElements() && null == exceptionRef.get()) {
             ZipEntry zipEle = entries.nextElement();
             //macOS中的跳过__MACOSX
-            File file = new File(dest, zipEle.getName());
-            if (!file.toPath().normalize().startsWith(dest.toPath()) || zipEle.getName().contains("__MACOSX")) {
+            if (zipEle.getName().contains("__MACOSX")) {
+                continue;
+            }
+            //防 zip slip：条目名来自压缩包（可能被篡改），必须解析到目标目录之内，越界的条目直接跳过
+            File file;
+            try {
+                file = PathGuard.resolveInside(destDir, zipEle.getName()).toFile();
+            } catch (IllegalArgumentException e) {
                 continue;
             }
             if (zipEle.isDirectory()) {
-                if (!file.mkdirs()) {
+                // 目录条目可能排在其子文件之后（或重复出现），此时目录已存在，不算失败
+                if (!file.isDirectory() && !file.mkdirs()) {
                     throw new JarbootException("解压缩文件，创建目录失败！");
                 }
             } else {
@@ -132,8 +145,8 @@ public class ZipUtils {
                                  boolean keepDirStructure) throws Exception {
         byte[] buf = new byte[BUFFER_SIZE];
         if(src.isFile()){
-            zos.putNextEntry(new ZipEntry(name));
             try (FileInputStream in = new FileInputStream(src)) {
+                zos.putNextEntry(new ZipEntry(name));
                 int len;
                 while (-1 != (len = in.read(buf))) {
                     zos.write(buf, 0, len);
@@ -149,17 +162,33 @@ public class ZipUtils {
         File[] listFiles = src.listFiles();
         if(null == listFiles || 0 == listFiles.length){
             if(keepDirStructure) {
-                zos.putNextEntry(new ZipEntry(name + File.separator));
+                //zip 规范要求条目名使用 /，否则 Windows 上导出的压缩包在 Linux 上解压会得到带 \ 的文件名
+                zos.putNextEntry(new ZipEntry(name + ZIP_ENTRY_SEPARATOR));
                 zos.closeEntry();
             }
         } else {
             for (File file : listFiles) {
+                //跳过符号链接等指向压缩目录之外的文件，避免把目录外的文件打进压缩包
+                if (!isRealInside(src, file)) {
+                    continue;
+                }
                 if (keepDirStructure) {
-                    compress(file, zos, name + File.separator + file.getName(), true);
+                    compress(file, zos, name + ZIP_ENTRY_SEPARATOR + file.getName(), true);
                 } else {
                     compress(file, zos, file.getName(), false);
                 }
             }
+        }
+    }
+
+    /**
+     * 按真实路径（解析符号链接后）判断 child 是否仍位于 parent 目录之内
+     */
+    private static boolean isRealInside(File parent, File child) {
+        try {
+            return PathGuard.isInside(parent.toPath().toRealPath(), child.toPath().toRealPath());
+        } catch (IOException e) {
+            return false;
         }
     }
 

@@ -1,6 +1,7 @@
 package io.github.majianzheng.jarboot.cluster;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.core.type.TypeReference;
 import io.github.majianzheng.jarboot.api.constant.ClusterServerState;
 import io.github.majianzheng.jarboot.api.constant.CommonConst;
 import io.github.majianzheng.jarboot.api.event.ClusterEvent;
@@ -14,6 +15,7 @@ import io.github.majianzheng.jarboot.common.utils.JsonUtils;
 import io.github.majianzheng.jarboot.common.utils.StringUtils;
 import io.github.majianzheng.jarboot.constant.AuthConst;
 import io.github.majianzheng.jarboot.event.FuncReceivedEvent;
+import io.github.majianzheng.jarboot.monitor.vo.MonitMetric;
 import io.github.majianzheng.jarboot.monitor.vo.Server;
 import io.github.majianzheng.jarboot.security.JwtTokenManager;
 import io.github.majianzheng.jarboot.service.impl.ServiceManagerImpl;
@@ -172,6 +174,15 @@ public class ClusterClient {
         }
     }
 
+    public String renameFile(String path, String newName) {
+        String url = formatUrl("/file/rename");
+        Map<String, String> params = new HashMap<>(4);
+        params.put("path", path);
+        params.put("newName", newName);
+        JsonNode node = HttpUtils.post(url, params, wrapToken());
+        return node.get("data").asText();
+    }
+
     public String writeFileContent(String path, String content) {
         String url = formatUrl("/file/write");
         return wrapFileParam(path, content, url);
@@ -218,6 +229,18 @@ public class ClusterClient {
             logger.error("Get server info error: {}", e.getMessage(), e);
         }
         return null;
+    }
+
+    public List<MonitMetric> getServerHistory(Long start, Long end) {
+        String url = formatUrl(String.format("/monitor/history?start=%s&end=%s", start, end));
+        try {
+            return JsonUtils.treeToValue(HttpUtils.get(url, wrapToken()),
+                    new TypeReference<List<MonitMetric>>() {
+                    });
+        } catch (Exception e) {
+            logger.error("Get server history error: {}", e.getMessage(), e);
+        }
+        return Collections.emptyList();
     }
 
     public boolean upgradeCheck() {

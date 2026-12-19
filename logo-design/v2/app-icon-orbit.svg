@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0C2347"/>
+      <stop offset="0.55" stop-color="#153566"/>
+      <stop offset="1" stop-color="#23508F"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6FE3D0"/>
+      <stop offset="0.5" stop-color="#4E9BE8"/>
+      <stop offset="1" stop-color="#8B7CF6"/>
+    </linearGradient>
+    <linearGradient id="core" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#C7DBF2"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="24" y="24" width="464" height="464" rx="100" fill="url(#bg)"/>
+
+  <!-- orbit ring segments -->
+  <g fill="none" stroke="url(#ring)" stroke-width="14" stroke-linecap="round">
+    <path d="M256 74 A182 182 0 0 1 438 256"/>
+    <path d="M256 438 A182 182 0 0 1 74 256"/>
+  </g>
+  <!-- small nodes on ring -->
+  <g fill="#EAF6FF">
+    <circle cx="338" cy="102" r="8"/>
+    <circle cx="410" cy="174" r="8"/>
+    <circle cx="174" cy="410" r="8"/>
+    <circle cx="102" cy="338" r="8"/>
+  </g>
+
+  <!-- 4 chips arranged around a center, enclosed by ring -->
+  <!-- script -->
+  <g transform="translate(256,140)">
+    <rect x="-34" y="-34" width="68" height="68" rx="18" fill="#6C5CE7"/>
+    <path d="M-14 -12 L-24 0 L-14 12 M14 -12 L24 0 L14 12 M8 -16 L-8 16"
+          stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- executable -->
+  <g transform="translate(372,256)">
+    <rect x="-34" y="-34" width="68" height="68" rx="18" fill="#F5853C"/>
+    <path d="M-16 -16 L4 -16 L4 -4 L-16 -4 Z M-16 2 L4 2 L4 14 L-16 14 Z" fill="none" stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>
+    <circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="4.5"/>
+  </g>
+  <!-- java -->
+  <g transform="translate(256,372)">
+    <rect x="-34" y="-34" width="68" height="68" rx="18" fill="#E84158"/>
+    <path d="M-16 -14 C-16 -22 -4 -22 -4 -14 L-4 6 C-4 16 16 16 16 6 L16 -14 M16 -18 L16 2"
+          stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </g>
+  <!-- guard -->
+  <g transform="translate(140,256)">
+    <rect x="-34" y="-34" width="68" height="68" rx="18" fill="#1FB590"/>
+    <path d="M0 -18 L16 -11 L16 4 C16 15 8 20 0 23 C-8 20 -16 15 -16 4 L-16 -11 Z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-7 1 L-1 8 L9 -5" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- center hub -->
+  <circle cx="256" cy="256" r="64" fill="#0C2347"/>
+  <circle cx="256" cy="256" r="56" fill="url(#core)"/>
+  <g transform="translate(256,256)" fill="#153566">
+    <circle r="28" fill="none" stroke="#153566" stroke-width="7"/>
+    <circle r="9" fill="#153566"/>
+    <path d="M0 -38 L0 -29 M0 29 L0 38 M-38 0 L-29 0 M29 0 L38 0 M-27 -27 L-20 -20 M20 20 L27 27 M27 -27 L20 -20 M-20 20 L-27 27"
+          stroke="#153566" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -8,49 +8,81 @@
   padding: 22px 26px 40px;
 }
 
-/* 插件界面页：铺满父容器，不参与外层滚动
- * 注意：本页现在渲染在 menu-container 的 .setting-content 里（有左侧子菜单与内边距），
- * 因此高度必须跟父容器走（height: 100%），不能再用 100dvh，否则会溢出且 iframe 撑不满 */
+/* 插件界面宿主：插件页面随插件 jar 发布，在运行期直接加载渲染，不使用 iframe。
+ * 注意：本页渲染在 menu-container 的 .setting-content 里（有左侧子菜单与内边距），
+ * 因此高度必须跟父容器走（height: 100%），页面内部自己滚动，不参与外层滚动 */
 .jp-page_detail {
-  display: flex;
-  flex-direction: column;
+  position: relative;
   height: 100%;
   min-height: 0;
   margin: 0;
-  padding: 0 4px 4px 0;
+  padding: 0;
   overflow: hidden;
   box-sizing: border-box;
+}
 
-  .jp-pp-head {
-    flex: none;
+/* 插件原生页面的承载区：铺满宿主，内容超出时在这里滚动（只有这一条滚动条） */
+.jp-plugin-page {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* 页面加载中 / 未提供界面 / 加载失败 的占位状态 */
+.jp-plugin-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 260px;
+  height: 100%;
+  padding: 24px;
+  border: 1px solid var(--jb-line);
+  border-radius: 16px;
+  background: var(--jb-panel);
+  color: var(--jb-text-2);
+  font-size: 12.5px;
+  text-align: center;
+
+  b {
+    color: var(--jb-text);
+    font-size: 15px;
   }
 
-  .jp-frame {
-    flex: 1;
+  code {
+    color: var(--jb-brand-2);
+    font-family: var(--jp-mono);
+    font-size: 11.5px;
+  }
+
+  .jp-acts {
     display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-
-  .jp-frame-body {
-    flex: 1;
-    min-height: 0;
-    position: relative;
-
-    iframe {
-      display: block;
-      width: 100%;
-      height: 100%;
-      border: 0;
-    }
+    gap: 8px;
   }
 }
 
-/* 未注册菜单的插件走旧路由（/plugins/page/...），此时本页是 home.vue 的 <main> 直接子元素、
- * 没有带高度的容器，height:100% 会塌成内容高度（表现为 iframe 只剩一条、内容被遮住）。
- * 这种情况下按视口高度铺满（减去顶部导航），并留出与容器路径一致的内边距。 */
+.jp-plugin-spin {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--jb-line);
+  border-top-color: var(--jb-brand-1);
+  border-radius: 50%;
+  animation: jp-spin 0.8s linear infinite;
+}
+
+@keyframes jp-spin {
+  to {
+    transform: rotate(359deg);
+  }
+}
+
+/* 未注册菜单的插件走独立路由（/plugins/page/...），此时本页是 home.vue 的 <main> 直接子元素、
+ * 没有带高度的容器，height:100% 会塌成内容高度。这种情况下按视口高度铺满（减去顶部导航与移动端底部导航），
+ * 并留出与容器路径一致的内边距。 */
 main > .jp-page_detail {
-  height: calc(100vh - var(--jb-header-h, 52px));
+  height: calc(100vh - var(--jb-header-h, 52px) - var(--jb-bottom-nav-h, 0px));
   padding: 10px;
 }
 
@@ -133,7 +165,8 @@ main > .jp-page_detail {
     flex: 0 0 auto;
   }
 
-  &:hover:not(:disabled) {
+  // 主按钮/危险按钮有自己的渐变底色，悬停只提亮（否则这里会把底色刷成浅色，变成白底白字）
+  &:hover:not(:disabled):not(.jp-primary):not(.jp-danger) {
     border-color: var(--jb-text-3);
     background: var(--jb-fill-hover);
   }
@@ -498,6 +531,67 @@ html:not(.dark) .jp-card:hover {
     background: var(--jb-fill);
     color: var(--jb-text-3);
   }
+
+  &.jp-off {
+    background: var(--jb-warn-bg, rgba(255, 184, 0, 0.14));
+    color: var(--jb-warn);
+  }
+}
+
+/* 启用/禁用开关：卡片与列表行共用，禁用态为灰色 */
+.jp-switch {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 17px;
+  padding: 0;
+  border: 1px solid var(--jb-line);
+  border-radius: 999px;
+  background: var(--jb-fill);
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+
+  i {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--jb-text-3);
+    transition:
+      transform 0.18s ease,
+      background 0.18s ease;
+  }
+
+  &.jp-on {
+    border-color: transparent;
+    background: var(--jb-brand-1);
+
+    i {
+      background: #fff;
+      transform: translateX(13px);
+    }
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--jb-brand-1);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.jp-off-name {
+  color: var(--jb-text-3);
+}
+
+.jp-off-text {
+  color: var(--jb-warn);
 }
 
 .jp-fileline {
@@ -1268,124 +1362,6 @@ html:not(.dark) .jp-card:hover {
   .jp-cur {
     color: var(--jb-text-2);
   }
-}
-
-.jp-pp-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-
-  h1 {
-    margin: 0;
-    color: var(--jb-text);
-    font-size: 20px;
-    font-weight: 650;
-    letter-spacing: -0.2px;
-  }
-
-  .jp-acts {
-    display: flex;
-    gap: 8px;
-    margin-left: auto;
-  }
-}
-
-.jp-frame {
-  display: flex;
-  flex-direction: column;
-  min-height: 420px;
-  overflow: hidden;
-  border: 1px solid var(--jb-line);
-  border-radius: 16px;
-  background: var(--jb-panel);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
-}
-
-.jp-frame-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 14px;
-  border-bottom: 1px solid var(--jb-line-soft);
-  background: var(--jb-panel-3);
-
-  .jp-d {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-  }
-
-  .jp-d1 {
-    background: #ff5f57;
-  }
-  .jp-d2 {
-    background: #febc2e;
-  }
-  .jp-d3 {
-    background: #28c840;
-  }
-
-  .jp-url {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 7px;
-    height: 24px;
-    margin-left: 10px;
-    padding: 0 10px;
-    overflow: hidden;
-    border: 1px solid var(--jb-line);
-    border-radius: 6px;
-    background: var(--jb-panel);
-    color: var(--jb-text-2);
-    font-family: var(--jp-mono);
-    font-size: 11px;
-    white-space: nowrap;
-
-    svg {
-      flex: 0 0 auto;
-      width: 11px;
-      height: 11px;
-      color: var(--jb-ok);
-    }
-
-    span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-  }
-}
-
-.jp-frame-body {
-  position: relative;
-  flex: 1;
-  min-height: 380px;
-  background: var(--jb-panel);
-
-  iframe {
-    width: 100%;
-    height: 100%;
-    border: none;
-    background: var(--jb-bg);
-  }
-}
-
-.jp-frame-state {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 20px;
-  background: var(--jb-panel);
-  color: var(--jb-text-2);
-  font-size: 12.5px;
-  text-align: center;
 }
 
 /* ---------- 响应式 ---------- */

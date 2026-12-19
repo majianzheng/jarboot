@@ -5,6 +5,7 @@ import io.github.majianzheng.jarboot.api.pojo.PluginDetail;
 import io.github.majianzheng.jarboot.api.pojo.PluginInfo;
 import io.github.majianzheng.jarboot.common.JarbootException;
 import io.github.majianzheng.jarboot.common.pojo.ResultCodeConst;
+import io.github.majianzheng.jarboot.common.utils.PathGuard;
 import io.github.majianzheng.jarboot.dao.PluginMetaDao;
 import io.github.majianzheng.jarboot.entity.PluginMeta;
 import io.github.majianzheng.jarboot.service.PluginsService;
@@ -23,14 +24,17 @@ import javax.annotation.Resource;
 import java.io.File;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * @author majianzheng
@@ -41,17 +45,29 @@ public class PluginsServiceImpl implements PluginsService {
     private static final String AGENT_DIR = "agent";
     private static final String SERVER_DIR = "server";
     private static final String PLUGINS_DIR = "plugins";
-    private static final String PAGE_ENTRY = "index.html";
+    /** 旧地址迁移时的默认资源名：插件页面入口脚本（page/index.js） */
+    private static final String PAGE_ENTRY = "index.js";
     private static final String AGENT_DIR_SUFFIX = "-agent";
     private static final String PAGE_ERROR_PREFIX = "插件页面安装失败：";
     private static final String LOADED = "LOADED";
     private static final String LOADED_TEXT = "已加载";
+    private static final String PENDING_ENABLE_TEXT = "已启用，重启 Server 后生效";
     private static final String PENDING_RESTART = "PENDING_RESTART";
     private static final String PENDING_RESTART_TEXT = "待重启 Server 生效";
+    private static final String DISABLED = "DISABLED";
+    private static final String DISABLED_TEXT = "已禁用";
+    private static final String DISABLED_PENDING_TEXT = "已禁用，重启 Server 后生效";
+    private static final String AGENT_PENDING_ENABLE_TEXT = "已启用，需目标进程重启生效";
+    private static final String AGENT_DISABLED_TEXT = "已禁用";
+    private static final String AGENT_DISABLED_PENDING_TEXT = "已禁用，需目标进程重启生效";
     private static final String UNKNOWN = "UNKNOWN";
     private static final String UNKNOWN_TEXT = "需目标进程重启生效";
+    /** 禁用标记文件后缀：plugins/{type}/{jar}.disabled，存在即禁用。启动时 Server 与 Agent 都按它跳过 */
+    public static final String DISABLED_SUFFIX = ".disabled";
     private static final int MAX_SHOW_NAME_LENGTH = 32;
     private static final int MAX_NAME_LENGTH = 255;
+    /** 页面资源路径允许的字符：URL 安全字符，不允许 % 、< > " 等可能注入 Location 响应头或页面的字符 */
+    private static final Pattern SAFE_RESOURCE = Pattern.compile("^[A-Za-z0-9_./~@+-]+$");
 
     @Value("${JARBOOT_HOME:}")
     private String jarbootHome;
@@ -63,11 +79,14 @@ public class PluginsServiceImpl implements PluginsService {
     private PluginPageInstaller pluginPageInstaller;
 
     private volatile long serverStartTime = System.currentTimeMillis();
+    /** Server 启动时处于禁用状态的插件（type:fileName），用于区分"已禁用"与"禁用待生效" */
+    private final Set<String> disabledAtStart = new HashSet<>();
 
     @PostConstruct
     public void init() {
         this.serverStartTime = ManagementFactory.getRuntimeMXBean().getStartTime();
         try {
+            snapshotDisabledAtStart();
             syncPluginMeta(SERVER_DIR);
             syncPluginMeta(AGENT_DIR);
             syncAllPages();
@@ -106,13 +125,38 @@ public class PluginsServiceImpl implements PluginsService {
         detail.setAuthor(meta.getAuthor());
         detail.setDescription(meta.getDescription());
         detail.setHasPage(Boolean.TRUE.equals(meta.getHasPage()));
+        detail.setHasMobilePage(Boolean.TRUE.equals(meta.getHasMobilePage()));
         detail.setPageEntry(meta.getPageEntry());
         detail.setFeDir(meta.getFeDir());
         detail.setPageFiles(meta.getPageFiles());
         detail.setMetaError(meta.getMetaError());
         detail.setMenu(meta.getMenu());
         fillLoadState(detail, pluginType, file);
+        detail.setEnabled(isEnabled(file));
         return detail;
+    }
+
+    @Override
+    public void setPluginEnabled(String type, String filename, boolean enabled) {
+        String pluginType = validateType(type);
+        File file = resolveExistingPluginFile(pluginType, validateFileName(filename));
+        File marker = disabledMarker(file);
+        if (enabled) {
+            if (marker.exists() && !marker.delete()) {
+                throw new JarbootException(ResultCodeConst.INVALID_OPTION, "启用插件失败：无法删除禁用标记 " + marker.getName());
+            }
+            return;
+        }
+        if (marker.exists()) {
+            return;
+        }
+        try {
+            // 只写一行说明，内容不参与判断；用 truncate 保证重复禁用时修改时间更新
+            FileUtils.writeStringToFile(marker, "# disabled at " + new Date() + System.lineSeparator(),
+                    StandardCharsets.UTF_8, false);
+        } catch (IOException e) {
+            throw new JarbootException(ResultCodeConst.INVALID_OPTION, "禁用插件失败: " + e.getMessage(), e);
+        }
     }
 
     @Override
@@ -169,6 +213,10 @@ public class PluginsServiceImpl implements PluginsService {
         File dir = getPluginsDir(pluginType);
         File file = safeResolve(dir, name);
         PluginMeta meta = pluginMetaDao.findByTypeAndFileName(pluginType, name);
+        File marker = disabledMarker(file);
+        if (marker.exists()) {
+            FileUtils.deleteQuietly(marker);
+        }
         if (file.exists()) {
             try {
                 FileUtils.forceDelete(file);
@@ -196,6 +244,10 @@ public class PluginsServiceImpl implements PluginsService {
         String dir = meta.getFeDir();
         if (null == dir) {
             dir = resolveFeDir(pluginType, meta.getName());
+        }
+        // 返回值会原样拼进 Location 响应头，目录名与资源名都只允许 URL 安全字符，防止响应头/页面注入
+        if (!isSafeResource(dir)) {
+            return null;
         }
         String resource = null == file ? "" : file;
         while (resource.startsWith("/")) {
@@ -230,9 +282,11 @@ public class PluginsServiceImpl implements PluginsService {
             info.setLastModified(file.lastModified());
             info.setSize(file.length());
             info.setHasPage(Boolean.TRUE.equals(meta.getHasPage()));
+            info.setHasMobilePage(Boolean.TRUE.equals(meta.getHasMobilePage()));
             info.setDescription(meta.getDescription());
             info.setFeDir(meta.getFeDir());
             info.setMenu(meta.getMenu());
+            info.setEnabled(isEnabled(file));
             result.add(info);
             exists.add(file.getName());
         }
@@ -301,7 +355,8 @@ public class PluginsServiceImpl implements PluginsService {
         PluginPageInstaller.Result result =
                 pluginPageInstaller.sync(meta.getType(), meta.getFileName(), dir, jar, meta.getPageHash());
         meta.setFeDir(dir);
-        meta.setPageEntry("/" + dir + "/" + PAGE_ENTRY);
+        // 插件界面是控制台原生页面，jar 内 page/ 只剩图标与多语言，不再有页面入口地址
+        meta.setPageEntry(null);
         if (result.isOk()) {
             meta.setPageHash(result.getPageHash());
             if (!result.isSkipped()) {
@@ -347,7 +402,9 @@ public class PluginsServiceImpl implements PluginsService {
         PluginMeta meta = pluginMetaDao.findByTypeAndFileName(type, fileName);
         boolean needRead = force || null == meta
                 || !Objects.equals(meta.getJarModified(), file.lastModified())
-                || !Objects.equals(meta.getSize(), file.length());
+                || !Objects.equals(meta.getSize(), file.length())
+                // 旧版本落库的元数据没有移动端页面标记，补读一次 jar
+                || (null != meta && null == meta.getHasMobilePage());
         if (!needRead) {
             return meta;
         }
@@ -365,6 +422,7 @@ public class PluginsServiceImpl implements PluginsService {
         meta.setAuthor(data.getAuthor());
         meta.setDescription(data.getDescription());
         meta.setHasPage(data.isHasPage());
+        meta.setHasMobilePage(data.isHasMobilePage());
         meta.setPageFiles(data.getPageFiles());
         meta.setMenu(data.getMenu());
         meta.setSize(file.length());
@@ -396,7 +454,20 @@ public class PluginsServiceImpl implements PluginsService {
     }
 
     private void fillLoadState(PluginDetail detail, String type, File file) {
+        boolean enabled = isEnabled(file);
+        boolean disabledWhenStarted = disabledAtStart.contains(type + ":" + file.getName());
         if (SERVER_DIR.equals(type)) {
+            if (!enabled) {
+                detail.setLoadState(DISABLED);
+                detail.setLoadStateText(disabledWhenStarted ? DISABLED_TEXT : DISABLED_PENDING_TEXT);
+                return;
+            }
+            if (disabledWhenStarted) {
+                // 启动时被跳过的插件，启用后需要重启才会被 Spring 扫描
+                detail.setLoadState(PENDING_RESTART);
+                detail.setLoadStateText(PENDING_ENABLE_TEXT);
+                return;
+            }
             if (file.lastModified() <= this.serverStartTime) {
                 detail.setLoadState(LOADED);
                 detail.setLoadStateText(LOADED_TEXT);
@@ -406,8 +477,45 @@ public class PluginsServiceImpl implements PluginsService {
             }
             return;
         }
+        if (!enabled) {
+            detail.setLoadState(DISABLED);
+            detail.setLoadStateText(disabledWhenStarted ? AGENT_DISABLED_TEXT : AGENT_DISABLED_PENDING_TEXT);
+            return;
+        }
+        if (disabledWhenStarted) {
+            detail.setLoadState(PENDING_RESTART);
+            detail.setLoadStateText(AGENT_PENDING_ENABLE_TEXT);
+            return;
+        }
         detail.setLoadState(UNKNOWN);
         detail.setLoadStateText(UNKNOWN_TEXT);
+    }
+
+    /** 禁用标记：plugins/{type}/{jar}.disabled，与 jar 同目录；文件系统即状态，启动期无需读库即可判断 */
+    private static File disabledMarker(File jar) {
+        return new File(jar.getAbsolutePath() + DISABLED_SUFFIX);
+    }
+
+    private boolean isEnabled(File jar) {
+        return !disabledMarker(jar).isFile();
+    }
+
+    /** 记录启动时就处于禁用状态的插件，详情里据此区分"已禁用"与"禁用/启用待重启生效" */
+    private void snapshotDisabledAtStart() {
+        disabledAtStart.clear();
+        for (String type : new String[]{SERVER_DIR, AGENT_DIR}) {
+            File dir = getPluginsDir(type);
+            if (!dir.isDirectory()) {
+                continue;
+            }
+            File[] markers = dir.listFiles((d, name) -> name.endsWith(DISABLED_SUFFIX));
+            if (null == markers) {
+                continue;
+            }
+            for (File marker : markers) {
+                disabledAtStart.add(type + ":" + marker.getName().substring(0, marker.getName().length() - DISABLED_SUFFIX.length()));
+            }
+        }
     }
 
     private String displayName(PluginMeta meta) {
@@ -433,7 +541,9 @@ public class PluginsServiceImpl implements PluginsService {
         if (!value.endsWith(CommonConst.JAR_EXT)) {
             throw new JarbootException(ResultCodeConst.INVALID_PARAM, "只支持 .jar 插件包");
         }
-        if (value.contains("/") || value.contains("\\") || value.contains("..") || value.indexOf('\0') >= 0) {
+        try {
+            PathGuard.checkFileName(value);
+        } catch (IllegalArgumentException e) {
             throw new JarbootException(ResultCodeConst.INVALID_PARAM, "非法的插件文件名: " + fileName);
         }
         return value;
@@ -447,14 +557,9 @@ public class PluginsServiceImpl implements PluginsService {
      */
     private File safeResolve(File dir, String fileName) {
         try {
-            Path baseDir = dir.getCanonicalFile().toPath();
-            Path target = new File(dir, fileName).getCanonicalFile().toPath();
-            if (!target.startsWith(baseDir)) {
-                throw new JarbootException(ResultCodeConst.INVALID_PARAM, "非法的插件路径: " + fileName);
-            }
-            return target.toFile();
-        } catch (IOException e) {
-            throw new JarbootException("Resolve plugin path failed: " + fileName, e);
+            return PathGuard.resolveInside(dir.toPath(), fileName).toFile();
+        } catch (IllegalArgumentException e) {
+            throw new JarbootException(ResultCodeConst.INVALID_PARAM, "非法的插件路径: " + fileName);
         }
     }
 
@@ -466,12 +571,22 @@ public class PluginsServiceImpl implements PluginsService {
         return file;
     }
 
+    /**
+     * 页面资源路径只允许 URL 安全的相对路径：不允许 ..、反斜杠、以 / 开头、盘符、% 及任何可能注入响应头的字符
+     */
     private boolean isSafeResource(String filename) {
         if (null == filename || filename.trim().isEmpty()) {
             return false;
         }
-        return !filename.contains("..") && !filename.contains("\\")
-                && !filename.startsWith("/") && filename.indexOf('\0') < 0;
+        if (!SAFE_RESOURCE.matcher(filename).matches()) {
+            return false;
+        }
+        try {
+            PathGuard.checkRelativePath(filename);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     private List<File> listJarFiles(File dir) {

@@ -2,6 +2,7 @@ package io.github.majianzheng.jarboot.service.impl;
 
 import io.github.majianzheng.jarboot.api.pojo.FileNode;
 import io.github.majianzheng.jarboot.common.JarbootException;
+import io.github.majianzheng.jarboot.common.utils.PathGuard;
 import io.github.majianzheng.jarboot.dao.FileUploadProgressDao;
 import io.github.majianzheng.jarboot.service.FileService;
 import io.github.majianzheng.jarboot.utils.SettingUtils;
@@ -18,6 +19,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.nio.file.Path;
 import java.util.*;
 
 /**
@@ -31,8 +35,10 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public List<FileNode> getWorkspaceFiles(String baseDir, boolean withRoot) {
-        check(baseDir);
-        File base = FileUtils.getFile(SettingUtils.getWorkspace(), baseDir);
+        // baseDir 为空表示工作空间根目录
+        File base = (null == baseDir || baseDir.trim().isEmpty())
+                ? FileUtils.getFile(SettingUtils.getWorkspace())
+                : resolve(baseDir);
         FileNode fileNode = getFileNode(base);
         fileNode.setParent(null);
         if (withRoot) {
@@ -43,9 +49,8 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public String getContent(String file) {
-        check(file);
         try {
-            return FileUtils.readFileToString(FileUtils.getFile(SettingUtils.getWorkspace(), file), StandardCharsets.UTF_8);
+            return FileUtils.readFileToString(resolve(file), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new JarbootException(e.getMessage(), e);
         }
@@ -53,20 +58,61 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public void deleteFile(String file) {
-        check(file);
         logger.info("删除文件：{}", file);
         try {
-            FileUtils.forceDelete(FileUtils.getFile(SettingUtils.getWorkspace(), file));
+            File target = resolve(file);
+            // "."、"sub/.." 等解析后就是工作空间根目录本身，禁止删除
+            Path workspacePath = Paths.get(SettingUtils.getWorkspace()).toAbsolutePath().normalize();
+            if (target.toPath().equals(workspacePath)) {
+                throw new JarbootException("非法路径：不允许删除工作空间根目录");
+            }
+            FileUtils.forceDelete(target);
         } catch (IOException e) {
             throw new JarbootException(e.getMessage(), e);
         }
     }
 
     @Override
+    public String renameFile(String file, String newName) {
+        File source = resolve(file);
+        final String name = null == newName ? "" : newName.trim();
+        if (name.isEmpty() || ".".equals(name) || "..".equals(name) || name.endsWith(".")) {
+            throw new JarbootException("文件名不合法");
+        }
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (c < 32 || "<>:\"/\\|?*".indexOf(c) >= 0) {
+                throw new JarbootException("文件名不能包含 < > : \" / \\ | ? * 等字符");
+            }
+        }
+        try {
+            Path workspacePath = Paths.get(SettingUtils.getWorkspace()).toAbsolutePath().normalize();
+            if (source.toPath().equals(workspacePath)) {
+                throw new JarbootException("非法文件路径");
+            }
+            if (!source.exists()) {
+                throw new JarbootException("文件不存在：" + file);
+            }
+            if (name.equals(source.getName())) {
+                return genNodeKey(source);
+            }
+            File target = new File(source.getParentFile(), name);
+            // Windows 文件系统不区分大小写：仅改大小写时 canonical 路径相同，允许继续
+            if (target.exists() && !target.getCanonicalFile().equals(source.getCanonicalFile())) {
+                throw new JarbootException(name + "已存在！");
+            }
+            logger.info("重命名：{} -> {}", file, name);
+            Files.move(source.toPath(), target.toPath());
+            return genNodeKey(target);
+        } catch (IOException e) {
+            throw new JarbootException("重命名失败：" + e.getMessage(), e);
+        }
+    }
+
+    @Override
     public void uploadFile(String file, InputStream is) {
-        check(file);
         logger.info("上传文件：{}", file);
-        try (OutputStream os = FileUtils.openOutputStream(FileUtils.getFile(SettingUtils.getWorkspace(), file))) {
+        try (OutputStream os = FileUtils.openOutputStream(resolve(file))) {
             IOUtils.copy(is, os);
         } catch (Exception e) {
             throw new JarbootException(e.getMessage(), e);
@@ -75,9 +121,8 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public void download(String file, OutputStream os) {
-        check(file);
         logger.info("下载文件：{}", file);
-        try (InputStream is = FileUtils.openInputStream(FileUtils.getFile(SettingUtils.getWorkspace(), file))) {
+        try (InputStream is = FileUtils.openInputStream(resolve(file))) {
             IOUtils.copy(is, os);
         } catch (Exception e) {
             throw new JarbootException(e.getMessage(), e);
@@ -86,9 +131,8 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public String writeFile(String file, String content) {
-        check(file);
         logger.info("写入文件：{}", file);
-        File file1 = FileUtils.getFile(SettingUtils.getWorkspace(), file);
+        File file1 = resolve(file);
         try {
             FileUtils.writeStringToFile(file1, content, StandardCharsets.UTF_8);
         } catch (Exception e) {
@@ -99,7 +143,7 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public String newFile(String file, String content) {
-        File file1 = FileUtils.getFile(SettingUtils.getWorkspace(), file);
+        File file1 = resolve(file);
         if (file1.exists()) {
             throw new JarbootException(file + "已存在！");
         }
@@ -110,8 +154,7 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public String addDirectory(String file) {
-        check(file);
-        File file1 = FileUtils.getFile(SettingUtils.getWorkspace(), file);
+        File file1 = resolve(file);
         if (file1.exists()) {
             throw new JarbootException(file + "已存在！");
         }
@@ -167,13 +210,18 @@ public class FileServiceImpl implements FileService {
         return String.valueOf(file.getAbsolutePath().hashCode());
     }
 
-    private void check(String path) {
+    /**
+     * 把前端传来的路径（相对工作空间，可能含子目录，分隔符为 /）解析到工作空间目录之内，
+     * 越界（..、外部绝对路径、符号链接）直接拒绝
+     */
+    private static File resolve(String path) {
         if (null == path) {
             throw new JarbootException("目录为null");
         }
-        final String rel = "..";
-        if (path.contains(rel)) {
-            throw new JarbootException("禁用相对目录");
+        try {
+            return PathGuard.resolveInside(SettingUtils.getWorkspace(), path).toFile();
+        } catch (IllegalArgumentException e) {
+            throw new JarbootException("非法路径：" + path);
         }
     }
 

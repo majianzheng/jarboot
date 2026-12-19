@@ -9,12 +9,15 @@ import io.github.majianzheng.jarboot.api.pojo.JvmProcess;
 import io.github.majianzheng.jarboot.api.pojo.ServiceInstance;
 import io.github.majianzheng.jarboot.api.pojo.ServiceSetting;
 import io.github.majianzheng.jarboot.api.service.ServiceManager;
+import io.github.majianzheng.jarboot.common.utils.StringUtils;
+import io.github.majianzheng.jarboot.utils.SettingUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -42,6 +45,9 @@ public class McpToolProviderImpl implements io.github.majianzheng.jarboot.api.mc
     @Autowired
     private io.github.majianzheng.jarboot.service.ServerRuntimeService serverRuntimeService;
 
+    @Autowired
+    private io.github.majianzheng.jarboot.monitor.MonitorService monitorService;
+
     @Value("${jarboot.mcp.command-timeout-ms:60000}")
     private long commandTimeoutMillis;
 
@@ -50,7 +56,7 @@ public class McpToolProviderImpl implements io.github.majianzheng.jarboot.api.mc
      * @return 工具列表
      */
     public List<McpTool> buildTools() {
-        List<McpTool> tools = new ArrayList<>(11);
+        List<McpTool> tools = new ArrayList<>(13);
         tools.add(listServices());
         tools.add(getService());
         tools.add(startService());
@@ -62,7 +68,52 @@ public class McpToolProviderImpl implements io.github.majianzheng.jarboot.api.mc
         tools.add(executeCommand());
         tools.add(listCommands());
         tools.add(commandHelp());
+        tools.add(getServerStatus());
+        tools.add(getMonitorHistory());
         return tools;
+    }
+
+    /** 服务器资源监控：CPU / 内存 / JVM / 磁盘实时快照 */
+    public McpTool getServerStatus() {
+        return new McpTool("get_server_status",
+                "获取服务器实时资源状态：CPU 使用率、物理内存、JVM 内存、操作系统与各磁盘分区的用量。",
+                McpJson.objectSchema(), params -> toJson(McpJson.MAPPER.valueToTree(monitorService.getServerInfo())));
+    }
+
+    /** 服务器监控历史指标 */
+    public McpTool getMonitorHistory() {
+        ObjectNode schema = McpJson.objectSchema();
+        McpJson.property(schema, "start", "number", "可选，起始时间戳（毫秒）。为空则取最近 1 小时");
+        McpJson.property(schema, "end", "number", "可选，结束时间戳（毫秒）。为空则取当前时间");
+        McpJson.property(schema, "limit", "integer", "可选，最多返回的采样点数量（默认 60，等间隔抽取）。数据最多保留 6 小时");
+        return new McpTool("get_monitor_history",
+                "获取服务器历史监控指标（CPU / 内存 / JVM 内存的时间序列，约每 10 秒一个采样点），用于分析资源使用趋势。",
+                schema, params -> {
+                    final long hour = 3600_000L;
+                    final long now = System.currentTimeMillis();
+                    final Long start = getLong(params, "start", now - hour);
+                    final Long end = getLong(params, "end", now);
+                    int limit = (int) getLong(params, "limit", 60L);
+                    List<io.github.majianzheng.jarboot.monitor.vo.MonitMetric> all =
+                            monitorService.getHistory(null, start, end);
+                    ObjectNode result = McpJson.emptyObject();
+                    result.put("count", all.size());
+                    result.set("metrics", McpJson.MAPPER.valueToTree(sample(all, limit <= 0 ? 60 : Math.min(limit, 500))));
+                    return toJson(result);
+                });
+    }
+
+    /** 等间隔抽取采样点，避免长时间范围返回过多数据 */
+    private static <T> List<T> sample(List<T> all, int limit) {
+        if (all.size() <= limit) {
+            return all;
+        }
+        List<T> out = new ArrayList<>(limit);
+        double step = (double) all.size() / limit;
+        for (int i = 0; i < limit; i++) {
+            out.add(all.get((int) (i * step)));
+        }
+        return out;
     }
 
     /** 列出全部在线诊断命令 */
@@ -80,7 +131,13 @@ public class McpToolProviderImpl implements io.github.majianzheng.jarboot.api.mc
         McpJson.required(schema, "name");
         return new McpTool("command_help",
                 "查看单个在线诊断命令的详细用法：usage 行、参数、选项及说明。在 execute_command 前调用以确认命令参数格式。",
-                schema, params -> commandCatalog.describe(getString(params, "name", "")));
+                schema, params -> {
+                    final String name = getString(params, "name", "");
+                    if (name.isBlank()) {
+                        throw new IllegalArgumentException("name is required");
+                    }
+                    return commandCatalog.describe(name);
+                });
     }
 
     /** 查看服务列表 */
@@ -129,6 +186,12 @@ public class McpToolProviderImpl implements io.github.majianzheng.jarboot.api.mc
         if (name.isBlank()) {
             throw new IllegalArgumentException("name is required");
         }
+        // 服务目录不存在时 TaskRunCache.getService 仍会返回一个"伪造"的 STOPPED 实例，
+        // 会误导 AI 认为服务存在只是未启动。此处先校验目录，不存在则明确报错。
+        File serviceDir = new File(SettingUtils.getServicePath(SettingUtils.getCurrentUserDir(), name));
+        if (!serviceDir.isDirectory()) {
+            throw new IllegalArgumentException("服务不存在: " + name);
+        }
         ServiceInstance instance = serviceManager.getService(name);
         if (null == instance) {
             return toJson(McpJson.emptyObject());
@@ -139,7 +202,7 @@ public class McpToolProviderImpl implements io.github.majianzheng.jarboot.api.mc
     /** 启动服务 */
     public McpTool startService() {
         ObjectNode schema = McpJson.objectSchema();
-        McpJson.property(schema, "services", "array", "要启动的服务名列表");
+        McpJson.property(schema, "services", "array", "要启动的服务名列表").putObject("items").put("type", "string");
         McpJson.required(schema, "services");
         return new McpTool("start_service", "启动一个或多个服务",
                 schema, this::doStartService);
@@ -150,6 +213,7 @@ public class McpToolProviderImpl implements io.github.majianzheng.jarboot.api.mc
         if (services.isEmpty()) {
             throw new IllegalArgumentException("services is required");
         }
+        validateServicesExist(services, "启动");
         serviceManager.startService(services);
         return "服务已启动: " + services;
     }
@@ -157,7 +221,7 @@ public class McpToolProviderImpl implements io.github.majianzheng.jarboot.api.mc
     /** 停止服务 */
     public McpTool stopService() {
         ObjectNode schema = McpJson.objectSchema();
-        McpJson.property(schema, "services", "array", "要停止的服务名列表");
+        McpJson.property(schema, "services", "array", "要停止的服务名列表").putObject("items").put("type", "string");
         McpJson.required(schema, "services");
         return new McpTool("stop_service", "停止一个或多个服务",
                 schema, this::doStopService);
@@ -168,6 +232,7 @@ public class McpToolProviderImpl implements io.github.majianzheng.jarboot.api.mc
         if (services.isEmpty()) {
             throw new IllegalArgumentException("services is required");
         }
+        validateServicesExist(services, "停止");
         serviceManager.stopService(services);
         return "服务已停止: " + services;
     }
@@ -175,7 +240,7 @@ public class McpToolProviderImpl implements io.github.majianzheng.jarboot.api.mc
     /** 重启服务 */
     public McpTool restartService() {
         ObjectNode schema = McpJson.objectSchema();
-        McpJson.property(schema, "services", "array", "要重启的服务名列表");
+        McpJson.property(schema, "services", "array", "要重启的服务名列表").putObject("items").put("type", "string");
         McpJson.required(schema, "services");
         return new McpTool("restart_service", "重启一个或多个服务",
                 schema, this::doRestartService);
@@ -186,6 +251,7 @@ public class McpToolProviderImpl implements io.github.majianzheng.jarboot.api.mc
         if (services.isEmpty()) {
             throw new IllegalArgumentException("services is required");
         }
+        validateServicesExist(services, "重启");
         serviceManager.restartService(services);
         return "服务已重启: " + services;
     }
@@ -198,6 +264,8 @@ public class McpToolProviderImpl implements io.github.majianzheng.jarboot.api.mc
         McpJson.property(schema, "args", "string", "传入 main 函数的启动参数");
         McpJson.property(schema, "workDirectory", "string", "工作目录");
         McpJson.property(schema, "jdkPath", "string", "指定 JDK 路径");
+        McpJson.property(schema, "group", "string", "所属组名");
+        McpJson.property(schema, "userDir", "string", "用户目录，为空则使用当前登录用户的默认目录");
         McpJson.required(schema, "name");
         return new McpTool("start_single_service", "按自定义配置启动单个服务",
                 schema, this::doStartSingleService);
@@ -215,6 +283,23 @@ public class McpToolProviderImpl implements io.github.majianzheng.jarboot.api.mc
         String group = getString(params, "group", null);
         if (null != group) {
             setting.setGroup(group);
+        }
+        // MCP 工具独立构造 ServiceSetting，userDir/sid 不会被 workspace 扫描填充；
+        // 不设置会导致 TaskRunCache/AgentManager 以 null sid 触发 NPE（ConcurrentHashMap 不允许 null key），
+        // 故此处补齐：userDir 缺省取当前登录用户目录，sid 按「路径」规则推导，保证与服务生命周期一致。
+        String userDir = getString(params, "userDir", null);
+        if (null == userDir || userDir.isBlank()) {
+            userDir = SettingUtils.getCurrentUserDir();
+        }
+        setting.setUserDir(userDir);
+        setting.setSid(SettingUtils.createSid(SettingUtils.getServicePath(userDir, setting.getName())));
+        // 未自定义启动命令/工作目录时，服务目录必须存在，否则只是"提交启动"却什么都不会发生，
+        // 会误导调用方以为成功。这里做前置校验，不存在则明确报错。
+        if (StringUtils.isBlank(setting.getCommand()) && StringUtils.isBlank(setting.getWorkDirectory())) {
+            File serviceDir = new File(SettingUtils.getServicePath(userDir, setting.getName()));
+            if (!serviceDir.isDirectory()) {
+                throw new IllegalArgumentException("服务不存在: " + setting.getName());
+            }
         }
         serviceManager.startSingleService(setting);
         return "已提交启动: " + setting.getName();
@@ -330,6 +415,14 @@ public class McpToolProviderImpl implements io.github.majianzheng.jarboot.api.mc
         return value.isBlank() ? defaultValue : value;
     }
 
+    private static long getLong(JsonNode params, String name, long defaultValue) {
+        JsonNode node = params.get(name);
+        if (null == node || node.isNull() || !node.isNumber()) {
+            return defaultValue;
+        }
+        return node.asLong();
+    }
+
     private static List<String> getStringList(JsonNode params) {
         List<String> list = new ArrayList<>();
         JsonNode node = params.get("services");
@@ -337,6 +430,32 @@ public class McpToolProviderImpl implements io.github.majianzheng.jarboot.api.mc
             node.forEach(n -> list.add(n.asText()));
         }
         return list;
+    }
+
+    /**
+     * 校验待操作的每个服务都存在。
+     * <p>ServiceManager.startService/stopService/restartService 对不存在的服务会静默忽略，
+     * 返回"成功"但实际上什么都没做，会误导调用方（AI）。这里先校验，不存在则明确报错。
+     * @param services 服务名列表
+     * @param action   操作名（启动/停止/重启），用于错误提示
+     */
+    private void validateServicesExist(List<String> services, String action) {
+        if (null == services || services.isEmpty()) {
+            return;
+        }
+        List<String> known = new ArrayList<>();
+        for (ServiceInstance instance : serviceManager.getServiceList()) {
+            known.add(instance.getName());
+        }
+        List<String> missing = new ArrayList<>();
+        for (String name : services) {
+            if (!known.contains(name)) {
+                missing.add(name);
+            }
+        }
+        if (!missing.isEmpty()) {
+            throw new IllegalArgumentException("以下服务不存在，无法" + action + ": " + missing);
+        }
     }
 
     private static boolean match(ServiceInstance instance, String keyword, String name) {

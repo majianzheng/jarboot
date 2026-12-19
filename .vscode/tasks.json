@@ -10,8 +10,8 @@
             // 这里改为复用语言服务已编译的 tools/target/classes，仅打包成带 manifest 的普通 jar，零 Maven 依赖、秒级完成。
             "label": "build-dev-agent",
             "type": "shell",
-            "command": "powershell",
-            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}\\.vscode\\build-dev-agent.ps1"],
+            "command": "python",
+            "args": ["${workspaceFolder}\\.vscode\\build-dev-agent.py", "--repo", "${workspaceFolder}"],
             "options": {
                 "cwd": "${workspaceFolder}"
             },

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0E2A57"/>
+      <stop offset="0.5" stop-color="#1A3C74"/>
+      <stop offset="1" stop-color="#2E5FA6"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D8E3F4"/>
+    </linearGradient>
+    <linearGradient id="nose" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF6A6E"/>
+      <stop offset="1" stop-color="#E12A44"/>
+    </linearGradient>
+    <linearGradient id="fin" x1="0" y1="0" x2="1" y2="1.2">
+      <stop offset="0" stop-color="#FF5A63"/>
+      <stop offset="1" stop-color="#D31E3D"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD166"/>
+      <stop offset="1" stop-color="#FF7A3D"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="24" y="24" width="464" height="464" rx="96" fill="url(#bg)"/>
+
+  <!-- launch orbit arc -->
+  <path d="M84 400 C 210 486, 416 402, 452 220" fill="none"
+        stroke="rgba(255,255,255,0.13)" stroke-width="30" stroke-linecap="round"/>
+  <path d="M92 404 C 216 480, 404 402, 440 232" fill="none"
+        stroke="rgba(255,255,255,0.08)" stroke-width="14" stroke-linecap="round"/>
+
+  <!-- rocket -->
+  <g>
+    <!-- body -->
+    <path d="M206 124 L206 316 L306 316 L306 124 Z" fill="url(#body)"/>
+    <!-- body accent stripe -->
+    <path d="M206 150 L306 150 L306 158 L206 158 Z" fill="#E9F0FB"/>
+    <!-- nose cone -->
+    <path d="M206 124 L256 56 L306 124 Z" fill="url(#nose)"/>
+    <!-- highlight on nose -->
+    <path d="M220 118 L248 66 L254 74 L230 122 Z" fill="#FFB3B6" opacity="0.7"/>
+    <!-- porthole -->
+    <circle cx="256" cy="208" r="32" fill="#142D54"/>
+    <circle cx="256" cy="208" r="24" fill="#3E86C9"/>
+    <circle cx="248" cy="200" r="8" fill="#9ED4F6" opacity="0.95"/>
+    <path d="M244 220 a18 18 0 0 0 10 6" stroke="#BFE3FA" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <!-- fins -->
+    <path d="M206 244 L170 348 L206 318 Z" fill="url(#fin)"/>
+    <path d="M306 244 L342 348 L306 318 Z" fill="url(#fin)"/>
+    <!-- fin inner cut -->
+    <path d="M206 318 L206 268 L184 340 Z" fill="#B51831" opacity="0.55"/>
+  </g>
+
+  <!-- exhaust flame -->
+  <g>
+    <path d="M238 316 L256 408 L274 316 Z" fill="url(#flame)"/>
+    <path d="M247 316 L256 372 L265 316 Z" fill="#FFF3C4"/>
+    <!-- small side exhaust -->
+    <path d="M226 316 L216 352 L236 316 Z" fill="#FF9E5A" opacity="0.85"/>
+    <path d="M286 316 L296 352 L276 316 Z" fill="#FF9E5A" opacity="0.85"/>
+  </g>
+</svg>

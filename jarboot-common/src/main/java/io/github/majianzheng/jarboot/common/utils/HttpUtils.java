@@ -25,18 +25,32 @@ import javax.net.ssl.SSLContext;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
  * Http工具类
+ * <p>
+ * 所有对外方法在发起请求前都会先调用 {@link #validateUrl(String)} 校验目标地址。
+ * 信任边界：通过本工具类发起的请求地址均来自服务端自身配置或已登录管理员提交的配置
+ * （如集群节点地址、在线升级的下载地址），管理员可能合法地指向内网镜像，
+ * 因此这里只校验协议与格式，不禁止内网/私有地址；若后续有来自非管理员或未认证用户的地址，
+ * 调用方必须自行限制目标地址。
+ * </p>
  * @author majianzheng
  */
 public class HttpUtils {
     /** 连接超时 */
     private static final int CONNECT_TIMEOUT = 30000;
+    /** 控制字符（含CR/LF） */
+    private static final Pattern CONTROL_CHAR = Pattern.compile("[\\x00-\\x1f\\x7f]");
+    private static final String SCHEME_HTTP = "http";
+    private static final String SCHEME_HTTPS = "https";
 
     public static final String CONTENT_TYPE = "content-type";
     public static final String CONTENT_TYPE_JSON = "application/json;charset=UTF-8";
@@ -46,8 +60,45 @@ public class HttpUtils {
     public static final SSLConnectionSocketFactory SSL_CONNECTION_SOCKET_FACTORY;
     private static final CloseableHttpClient HTTP_CLIENT;
 
+    /**
+     * 校验请求地址，仅允许http/https协议，host不能为空，不允许携带用户信息及控制字符
+     * @param url 请求地址
+     * @return 去掉首尾空白后的请求地址
+     * @throws JarbootException 地址不合法
+     */
+    public static String validateUrl(String url) {
+        if (StringUtils.isBlank(url)) {
+            throw new JarbootException("Invalid url, url is empty!");
+        }
+        // 先校验控制字符再trim：含CR/LF的地址一律拒绝
+        if (CONTROL_CHAR.matcher(url).find()) {
+            throw new JarbootException("Invalid url, contains control character!");
+        }
+        final String trimmed = url.trim();
+        final URI uri;
+        try {
+            uri = new URI(trimmed);
+        } catch (URISyntaxException e) {
+            throw new JarbootException("Invalid url, url syntax error!");
+        }
+        final String scheme = uri.getScheme();
+        if (!SCHEME_HTTP.equalsIgnoreCase(scheme) && !SCHEME_HTTPS.equalsIgnoreCase(scheme)) {
+            throw new JarbootException("Invalid url, only http/https is allowed!");
+        }
+        if (StringUtils.isBlank(uri.getHost())) {
+            throw new JarbootException("Invalid url, host is empty!");
+        }
+        if (null != uri.getRawUserInfo()) {
+            throw new JarbootException("Invalid url, userinfo is not allowed!");
+        }
+        if (uri.getPort() > 65535) {
+            throw new JarbootException("Invalid url, port is out of range!");
+        }
+        return trimmed;
+    }
+
     public static JsonNode get(String url, Map<String, String> header) {
-        HttpGet request = new HttpGet(url);
+        HttpGet request = new HttpGet(validateUrl(url));
         try (CloseableHttpResponse response = doRequest(request, CONTENT_TYPE_FORM, header);
              InputStream is = response.getEntity().getContent()) {
             return JsonUtils.readAsJsonNode(is);
@@ -67,7 +118,7 @@ public class HttpUtils {
      * @return 期望的结构
      */
     public static <T> T getObj(String url, Class<T> type, Map<String, String> header) {
-        HttpGet request = new HttpGet(url);
+        HttpGet request = new HttpGet(validateUrl(url));
         try (CloseableHttpResponse response = doRequest(request, CONTENT_TYPE_FORM, header);
              InputStream is = response.getEntity().getContent()) {
             return JsonUtils.readValue(is, type);
@@ -115,7 +166,7 @@ public class HttpUtils {
     }
 
     public static JsonNode delete(String url, Map<String, String> header) {
-        HttpDelete request = new HttpDelete(url);
+        HttpDelete request = new HttpDelete(validateUrl(url));
         try (CloseableHttpResponse response = doRequest(request, CONTENT_TYPE_FORM, header);
              InputStream is = response.getEntity().getContent()) {
             return JsonUtils.readAsJsonNode(is);
@@ -127,7 +178,7 @@ public class HttpUtils {
     }
 
     public static JsonNode doPost(String url, HttpEntity request, String contentType, Map<String, String> header) {
-        HttpPost httpPost = new HttpPost(url);
+        HttpPost httpPost = new HttpPost(validateUrl(url));
         httpPost.setEntity(request);
         try (CloseableHttpResponse response = doRequest(httpPost, contentType, header);
              InputStream is = response.getEntity().getContent()) {
@@ -140,7 +191,7 @@ public class HttpUtils {
     }
 
     public static <T> T  doPost(String url, HttpEntity request, String contentType, Map<String, String> header, Class<T> cls) {
-        HttpPost httpPost = new HttpPost(url);
+        HttpPost httpPost = new HttpPost(validateUrl(url));
         httpPost.setEntity(request);
         try (CloseableHttpResponse response = doRequest(httpPost, contentType, header);
              InputStream is = response.getEntity().getContent()) {
@@ -153,7 +204,7 @@ public class HttpUtils {
     }
 
     public static void get(String url, OutputStream os, Map<String, String> header) {
-        HttpGet httpGet = new HttpGet(url);
+        HttpGet httpGet = new HttpGet(validateUrl(url));
         try (CloseableHttpResponse response = doRequest(httpGet, null, header);
              InputStream is = response.getEntity().getContent()) {
             IOUtils.copy(is, os);
@@ -165,7 +216,7 @@ public class HttpUtils {
     }
 
     public static String getString(String url, Map<String, String> header) {
-        HttpGet httpGet = new HttpGet(url);
+        HttpGet httpGet = new HttpGet(validateUrl(url));
         try (CloseableHttpResponse response = doRequest(httpGet, null, header);
              InputStream is = response.getEntity().getContent()) {
             return IOUtils.toString(is, StandardCharsets.UTF_8);
@@ -177,7 +228,7 @@ public class HttpUtils {
     }
 
     public static void post(String url, OutputStream os, Map<String, String> param, Map<String, String> header) {
-        HttpPost httpPost = new HttpPost(url);
+        HttpPost httpPost = new HttpPost(validateUrl(url));
         HttpEntity request = convertFormEntity(param);
         httpPost.setEntity(request);
         try (CloseableHttpResponse response = doRequest(httpPost, null, header);
@@ -192,7 +243,7 @@ public class HttpUtils {
 
     public static void upload(String url, InputStream is, String filename, Map<String, String> param, Map<String, String> header) {
         // 把一个普通参数和文件上传给下面这个地址 是一个servlet
-        HttpPost httpPost = new HttpPost(url);
+        HttpPost httpPost = new HttpPost(validateUrl(url));
         fillHeader(httpPost, header);
         MultipartEntityBuilder builder = MultipartEntityBuilder.create()
                 // 相当于<input type="file" name="file"/>

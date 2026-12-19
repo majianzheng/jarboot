@@ -9,6 +9,8 @@ import io.github.majianzheng.jarboot.common.utils.OSUtils;
 import io.github.majianzheng.jarboot.api.constant.CommonConst;
 import io.github.majianzheng.jarboot.api.pojo.ServiceSetting;
 import io.github.majianzheng.jarboot.common.PidFileHelper;
+import io.github.majianzheng.jarboot.common.pojo.ResultCodeConst;
+import io.github.majianzheng.jarboot.common.utils.PathGuard;
 import io.github.majianzheng.jarboot.common.utils.StringUtils;
 import io.github.majianzheng.jarboot.common.utils.VMUtils;
 import org.apache.commons.io.FileUtils;
@@ -17,6 +19,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.util.CollectionUtils;
 
 import java.io.*;
+import java.util.regex.Pattern;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -27,6 +30,8 @@ import java.util.concurrent.*;
  */
 public class TaskUtils {
     private static final Logger logger = LoggerFactory.getLogger(TaskUtils.class);
+    /** 服务 sid 由 createSid 生成，只允许普通标识符字符，防止拼进脚本文件名后越界 */
+    private static final Pattern SID_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
 
     /** 任务调度线程池 */
     private static final ScheduledExecutorService TASK_EXECUTOR;
@@ -117,7 +122,8 @@ public class TaskUtils {
         String workHome = getServiceWorkHome(setting);
         String javaCmd = OSUtils.isWindows() ? "\"%JAVA_CMD%\"" : "\"${JAVA_CMD}\"";
         cmdBuilder.insert(0, javaCmd);
-        String cmd = cmdBuilder.toString();
+        //启动命令由管理员配置，但必须是单行且不含控制字符
+        String cmd = StartScriptGuard.checkCommandLine(cmdBuilder.toString(), "启动命令");
         String jdkPath = getJdkPath(setting, serverPath);
         File bashFile = getStartBashFile(sid, serverPath);
         initServiceEnv(setting, bashFile);
@@ -131,30 +137,38 @@ public class TaskUtils {
 
     private static void initServiceEnv(ServiceSetting setting, File bashFile) {
         StringBuilder sb = new StringBuilder();
+        //以下值会写入脚本的 export/set 行，不能含换行等控制字符
+        final String sid = StartScriptGuard.checkScriptValue(setting.getSid(), "服务sid");
+        final String name = StartScriptGuard.checkScriptValue(setting.getName(), "服务名");
+        final String userDir = StartScriptGuard.checkScriptValue(setting.getUserDir(), "用户目录");
+        final String appType = StartScriptGuard.checkScriptValue(setting.getApplicationType(), "应用类型");
+        final String priority = StartScriptGuard.checkScriptValue(String.valueOf(setting.getPriority()), "优先级");
+        final String daemon = StartScriptGuard.checkScriptValue(String.valueOf(setting.getDaemon()), "daemon");
+        final String scheduleType = StartScriptGuard.checkScriptValue(setting.getScheduleType(), "调度类型");
         String catalinaHome = String.join(File.separator, SettingUtils.getHomePath(), ".cache", "catalina_home");
         if (OSUtils.isWindows()) {
             sb.append("@echo off").append(StringUtils.LINE_BREAK)
                     .append("setlocal enabledelayedexpansion").append(StringUtils.LINE_BREAK).append(StringUtils.LINE_BREAK)
-                    .append("set \"SID=").append(setting.getSid()).append('"').append(StringUtils.LINE_BREAK)
-                    .append("set \"SERVICE_NAME=").append(setting.getName()).append('"').append(StringUtils.LINE_BREAK)
-                    .append("set \"USER_DIR=").append(setting.getUserDir()).append('"').append(StringUtils.LINE_BREAK)
-                    .append("set \"SERVICE_APP_TYPE=").append(setting.getApplicationType()).append('"').append(StringUtils.LINE_BREAK)
-                    .append("set \"SERVICE_PRIORITY=").append(setting.getPriority()).append('"').append(StringUtils.LINE_BREAK)
-                    .append("set \"SERVICE_DAEMON=").append(setting.getDaemon()).append('"').append(StringUtils.LINE_BREAK)
+                    .append("set \"SID=").append(sid).append('"').append(StringUtils.LINE_BREAK)
+                    .append("set \"SERVICE_NAME=").append(name).append('"').append(StringUtils.LINE_BREAK)
+                    .append("set \"USER_DIR=").append(userDir).append('"').append(StringUtils.LINE_BREAK)
+                    .append("set \"SERVICE_APP_TYPE=").append(appType).append('"').append(StringUtils.LINE_BREAK)
+                    .append("set \"SERVICE_PRIORITY=").append(priority).append('"').append(StringUtils.LINE_BREAK)
+                    .append("set \"SERVICE_DAEMON=").append(daemon).append('"').append(StringUtils.LINE_BREAK)
                     .append("set \"CATALINA_BASE=").append(catalinaHome).append('"').append(StringUtils.LINE_BREAK)
                     .append("set \"CATALINA_HOME=").append(catalinaHome).append('"').append(StringUtils.LINE_BREAK)
-                    .append("set \"SERVICE_SCH_TYPE=").append(setting.getScheduleType()).append('"').append(StringUtils.LINE_BREAK);
+                    .append("set \"SERVICE_SCH_TYPE=").append(scheduleType).append('"').append(StringUtils.LINE_BREAK);
         } else {
             sb.append("#!/bin/bash").append(StringUtils.LINE_BREAK).append(StringUtils.LINE_BREAK)
-                    .append("export SID=\"").append(setting.getSid()).append('"').append(StringUtils.LINE_BREAK)
-                    .append("export SERVICE_NAME=\"").append(setting.getName()).append('"').append(StringUtils.LINE_BREAK)
-                    .append("export USER_DIR=\"").append(setting.getUserDir()).append('"').append(StringUtils.LINE_BREAK)
-                    .append("export SERVICE_APP_TYPE=\"").append(setting.getApplicationType()).append('"').append(StringUtils.LINE_BREAK)
-                    .append("export SERVICE_PRIORITY=\"").append(setting.getPriority()).append('"').append(StringUtils.LINE_BREAK)
-                    .append("export SERVICE_DAEMON=\"").append(setting.getDaemon()).append('"').append(StringUtils.LINE_BREAK)
+                    .append("export SID=\"").append(sid).append('"').append(StringUtils.LINE_BREAK)
+                    .append("export SERVICE_NAME=\"").append(name).append('"').append(StringUtils.LINE_BREAK)
+                    .append("export USER_DIR=\"").append(userDir).append('"').append(StringUtils.LINE_BREAK)
+                    .append("export SERVICE_APP_TYPE=\"").append(appType).append('"').append(StringUtils.LINE_BREAK)
+                    .append("export SERVICE_PRIORITY=\"").append(priority).append('"').append(StringUtils.LINE_BREAK)
+                    .append("export SERVICE_DAEMON=\"").append(daemon).append('"').append(StringUtils.LINE_BREAK)
                     .append("export CATALINA_BASE=\"").append(catalinaHome).append('"').append(StringUtils.LINE_BREAK)
                     .append("export CATALINA_HOME=\"").append(catalinaHome).append('"').append(StringUtils.LINE_BREAK)
-                    .append("export SERVICE_SCH_TYPE=\"").append(setting.getScheduleType()).append('"').append(StringUtils.LINE_BREAK);
+                    .append("export SERVICE_SCH_TYPE=\"").append(scheduleType).append('"').append(StringUtils.LINE_BREAK);
         }
         sb.append(StringUtils.LINE_BREAK);
         List<String> bootEnvs = SecurityEnvUtils.getEnv(bashFile.getParent());
@@ -252,9 +266,13 @@ public class TaskUtils {
     }
 
     private static File getStartBashFile(String sid, String serverPath) {
+        if (null == sid || !SID_PATTERN.matcher(sid).matches()) {
+            throw new JarbootException(ResultCodeConst.INVALID_PARAM, "非法的服务sid：" + sid);
+        }
         final String bashFileExt = OSUtils.isWindows() ? "cmd" : "sh";
         String bashName = String.format("shell_%s.%s", sid, bashFileExt);
-        return FileUtils.getFile(serverPath, bashName);
+        //脚本只能生成在服务目录之内
+        return PathGuard.resolveInside(serverPath, bashName).toFile();
     }
 
     /**
@@ -317,11 +335,21 @@ public class TaskUtils {
      */
     private static String getAbsolutePath(String s, String serverPath) {
         if (SettingUtils.isAbsolutePath(s)) {
-            return s;
+            //JDK、工作目录的绝对路径由管理员配置，必须是规范的绝对路径
+            try {
+                return SettingUtils.checkConfiguredAbsolutePath(s);
+            } catch (IllegalArgumentException e) {
+                throw new JarbootException(ResultCodeConst.INVALID_PARAM, e.getMessage());
+            }
         }
-        File dir = FileUtils.getFile(serverPath, s);
-        if (dir.exists() && dir.isDirectory()) {
-            return dir.getPath();
+        //相对路径只能相对于服务目录，不允许越界
+        try {
+            File dir = PathGuard.resolveInside(serverPath, s).toFile();
+            if (dir.exists() && dir.isDirectory()) {
+                return dir.getPath();
+            }
+        } catch (IllegalArgumentException e) {
+            throw new JarbootException(ResultCodeConst.INVALID_PARAM, "非法的路径：" + e.getMessage());
         }
         return serverPath;
     }
@@ -337,6 +365,10 @@ public class TaskUtils {
     public static Process startTask(String command, List<String> environment, String workHome, File bashFile, String jdkPath) {
         StringBuilder sb = new StringBuilder();
         try {
+            //写入脚本的命令行、JDK 路径不能含换行等控制字符
+            command = StartScriptGuard.checkCommandLine(command, "启动命令");
+            jdkPath = StartScriptGuard.checkScriptValue(jdkPath, "JDK路径");
+            workHome = StringUtils.isEmpty(workHome) ? null : SettingUtils.checkConfiguredAbsolutePath(workHome);
             initRunningEnv(jdkPath, sb);
             initEnv(environment, workHome, sb);
             if (OSUtils.isWindows()) {
@@ -384,6 +416,8 @@ public class TaskUtils {
             return;
         }
         for (String env : envsList) {
+            //环境变量行写入脚本的 export/set 行，不能含换行等控制字符
+            env = StartScriptGuard.checkScriptValue(env, "环境变量");
             if (isQuoted(env)) {
                 if (env.length() < 5 || !env.contains("=")) {
                     continue;
@@ -483,7 +517,7 @@ public class TaskUtils {
     private static File toCurrentDir(String workHome) {
         File dir = null;
         if (StringUtils.isNotEmpty(workHome)) {
-            dir = new File(workHome);
+            dir = new File(SettingUtils.checkConfiguredAbsolutePath(workHome));
             if (!dir.exists() || !dir.isDirectory()) {
                 dir = null;
             }
@@ -493,7 +527,10 @@ public class TaskUtils {
 
     private static List<String> parseFromEnvFile(String workDir) {
         List<String> envs = new ArrayList<>();
-        File envFile = new File(workDir, SettingPropConst.ENV_FILE);
+        if (StringUtils.isEmpty(workDir)) {
+            return envs;
+        }
+        File envFile = PathGuard.resolveInside(workDir, SettingPropConst.ENV_FILE).toFile();
         if (envFile.exists()) {
             try (BufferedReader reader = new BufferedReader(new FileReader(envFile))) {
                 String line;

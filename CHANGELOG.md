@@ -1,3 +1,41 @@
+## 3.5.2（12，2026）
+全新的移动端控制台与 AI 助手：手机、Pad 访问时自动切换到专属移动界面，功能与 PC 端对齐；内置 AI 助手插件，支持接入任意 OpenAI 兼容/Anthropic 模型；MCP 服务改为独立插件；新增在线升级、资源监控历史图表与控制台输出回放；启用全新 Logo。
+### 新特性
+- 新增移动端控制台（Vue 3 + Vant 4，独立模块 jarboot-mobile）：服务端按 User-Agent 自动识别手机/Pad 并切换到移动版，打包进发行包 fe/jarboot/m，支持暗色主题与中英文
+- 移动端功能与 PC 对齐：服务启停/重启/批量操作/导入导出/新增与配置、JVM 在线诊断（Attach/Detach）、控制台（实时日志、dashboard 面板、jad、heapdump 下载、取消执行、信任远程主机）、终端、文件管理、资源监控历史图表、插件管理、全部设置页（偏好/系统/用户/角色/权限/OpenAPI Token/白名单/审计）、关于与在线升级
+- 移动端可直接打开 PC 插件页面（兼容模式），非移动原生的插件在手机上同样可用
+- 新增 AI 助手插件 plugins/ai-chat-plugin：内置 PC 与移动端对话界面，支持任意 OpenAI 兼容/Anthropic 服务商、多服务商与多模型管理、显示名称、上下文窗口、推理等级档位、多会话、上下文压缩、附件、工具调用（服务查询与启停、在线诊断命令、脚本、联网搜索）
+- MCP over HTTP 改为独立 server 插件 plugins/mcp-plugin（JSON-RPC 2.0），jarboot 主服务不再内嵌 MCP 服务，页面提供接入说明
+- 新增插件开发帮助插件 plugins/develop-help-plugin（开发文档、示例接口与在线调试，同时作为 server 类型插件模板），移除 demo-server-plugin
+- 插件页面改为由控制台运行期直接加载渲染（不再使用 iframe），提供 window.Jarboot SDK（vue/router/elementPlus/request/stores/多语言/注册页面）
+- 插件在 jarboot-plugin.properties 中自行声明菜单位置（顶级菜单或挂到已有菜单下）
+- 支持启用/禁用插件：禁用的 server 插件不注册 Spring Bean，禁用的 agent 插件不追加到目标进程类路径，可随时再启用
+- shell-plugin 为在线诊断扩充 cat/ls/cd/pwd/sh 等命令
+- 新增在线升级：检查 Gitee/GitHub 最新版本、在线升级或上传安装包升级，进度实时推送；移动端"关于"页同样可用
+- 资源监控新增历史指标落库与趋势图（30 分钟/1 小时/6 小时），支持自动刷新间隔配置与集群节点切换
+- 服务控制台历史输出在服务端缓存，刷新页面或重新打开控制台时自动回放
+- 文件管理支持上传与重命名
+- client-cli 重做终端与帮助系统（移除 JLine 依赖），支持 token 登录与 --json 输出
+- 服务端与 Agent 的通信协议改为 JSON，移除 Java 序列化
+- 全新 Logo 与图标，登录页支持自定义背景
+- 新增 GitHub Actions 发布流程，发布包文件名带版本号（jarboot-bin-v3.5.2.zip），tag 与 pom 版本不一致时构建失败
+- 发布流程可同时构建并推送 Docker 镜像到 Docker Hub、GitHub Container Registry 与阿里云 ACR（可选）
+- 新增 CI（后端单测 + 前端构建）与 Dependabot 依赖更新配置（Maven 与 GitHub Actions）
+- PC 与移动端前端依赖升级到最新稳定版
+### bug修复
+- 修复插件被禁用后仍随 classpath 加载的问题
+- 修复前端刷新后控制台历史输出丢失的问题
+- 修复移动端启动服务时因服务无 host 信息被误拦截的问题
+### 安全加固
+- 全面收敛路径操作：文件管理、服务配置、VM 选项、用户目录、插件与偏好资源、PID 文件、解压等所有涉及用户输入的路径统一经 PathGuard 校验，禁止越出工作空间/日志目录（含软链接逃逸与 zip slip）
+- 下载任意文件仅限日志目录内的堆转储文件；服务名、用户目录、文件名在保存时即校验
+- 启动命令、VM 参数、程序参数与环境变量禁止换行等控制字符，防止注入额外脚本行；在线升级不再拼接 shell 命令
+- HTTP 工具类校验 URL（仅 http/https、拒绝控制字符与 userinfo），所有出站请求统一走校验入口
+- 登录 Cookie 增加 HttpOnly、SameSite=Lax，HTTPS 下自动带 Secure
+- 新增同源校验过滤器：携带 Origin 的写请求必须同源，拦截跨站请求（CLI / MCP 等不带 Origin 的客户端不受影响）
+- AES 加密由 ECB 升级为 GCM（随机 IV），兼容解密历史 ECB 数据
+- 修复响应头拆分与插件页面 XSS 隐患
+
 ## 3.4.0（12，2026）
 插件能力升级：新增插件管理界面、插件详情/重命名/卸载、插件页面托管与主题跟随，并提供 server 类型插件开发模板。
 ### 新特性

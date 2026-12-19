@@ -1,13 +1,16 @@
 package io.github.majianzheng.jarboot.inner.controller;
 
 import io.github.majianzheng.jarboot.api.constant.CommonConst;
+import io.github.majianzheng.jarboot.api.pojo.ReleaseInfo;
 import io.github.majianzheng.jarboot.cluster.ClusterClient;
 import io.github.majianzheng.jarboot.cluster.ClusterClientManager;
 import io.github.majianzheng.jarboot.common.JarbootException;
 import io.github.majianzheng.jarboot.common.JarbootThreadFactory;
 import io.github.majianzheng.jarboot.common.pojo.ResponseSimple;
+import io.github.majianzheng.jarboot.common.pojo.ResponseVo;
 import io.github.majianzheng.jarboot.common.utils.HttpResponseUtils;
 import io.github.majianzheng.jarboot.service.UpgradeService;
+import io.github.majianzheng.jarboot.service.ReleaseService;
 import io.github.majianzheng.jarboot.utils.CommonUtils;
 import io.github.majianzheng.jarboot.utils.MessageUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -16,6 +19,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -42,6 +46,45 @@ import java.util.concurrent.*;
 public class UpgradeController {
     @Resource
     private UpgradeService upgradeService;
+    @Resource
+    private ReleaseService releaseService;
+
+    /**
+     * 检查新版本：同时查询 Gitee 与 GitHub 的最新发布，Gitee 优先
+     * @param force 是否跳过缓存强制刷新
+     * @return 各来源的最新版本与安装包信息
+     */
+    @GetMapping("check")
+    public ResponseVo<ReleaseInfo> checkLatest(@RequestParam(value = "force", required = false) Boolean force) {
+        return HttpResponseUtils.success(releaseService.checkLatest(Boolean.TRUE.equals(force)));
+    }
+
+    /**
+     * 在线升级：自动从 Gitee / GitHub 的最新发布解析安装包地址并下载安装（下载与安装进度走 WebSocket 推送）
+     * @param source 下载源：auto（默认，Gitee 优先）/ gitee / github
+     * @param version 目标版本，为空取最新
+     * @param dryRun true 时只解析安装包地址不执行升级（用于前端预览 / 自检）
+     * @return 执行结果
+     */
+    @PostMapping("online")
+    public ResponseVo<ReleaseInfo.SourceRelease> upgradeOnline(
+            @RequestParam(value = "source", required = false) String source,
+            @RequestParam(value = "version", required = false) String version,
+            @RequestParam(value = "dryRun", required = false) Boolean dryRun) {
+        checkNotUpgrading();
+        ReleaseInfo.SourceRelease release = releaseService.resolveDownload(source, version);
+        if (Boolean.TRUE.equals(dryRun)) {
+            return HttpResponseUtils.success(release);
+        }
+        String url = release.getDownloadUrl();
+        String name = release.getAssetName();
+        log.info("Online upgrade from {}, package: {}, url: {}", release.getSource(), name, url);
+        upgradeService.updateProgress("已选择安装包 " + (null == name ? "" : name) + "（来源：" + release.getSource() + "）",
+                CommonConst.STEP_FILE_INIT);
+        doUpgradeByUrl(url);
+        return HttpResponseUtils.success(null);
+    }
+
     /**
      * 上传安装包升级
      * @param file 文件
@@ -66,12 +109,24 @@ public class UpgradeController {
     @PostMapping("url")
     public ResponseSimple upgradeByUrl(
             @RequestParam(value = "url", required = false) String url) {
+        checkNotUpgrading();
+        doUpgradeByUrl(url);
+        return HttpResponseUtils.success();
+    }
+
+    private void checkNotUpgrading() {
+        if (upgradeService.isUpgrading()) {
+            throw new JarbootException("正在升级中，请稍后...");
+        }
+    }
+
+    /** 本机与集群节点按同一个安装包地址升级 */
+    private void doUpgradeByUrl(String url) {
         if (ClusterClientManager.getInstance().isEnabled()) {
             List<ClusterClient> clients = getAllNeedUpgradeClient();
             upgradeClusterClient(clients, url);
         }
         upgradeService.upgrade(url);
-        return HttpResponseUtils.success();
     }
 
     private void handleUpload(File instFile) {

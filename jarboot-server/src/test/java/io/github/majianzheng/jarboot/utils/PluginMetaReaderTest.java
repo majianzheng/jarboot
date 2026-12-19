@@ -95,14 +95,14 @@ public class PluginMetaReaderTest {
     }
 
     @Test
-    public void realDemoPluginDeclaresToolsSubMenu() throws Exception {
+    public void realDevelopHelpPluginDeclaresToolsSubMenu() throws Exception {
         // 仓库内 demo 插件的 jar（由 mvn 构建）；未构建时跳过
-        final File jar = new File("../plugins/demo-server-plugin/target/demo-server-plugin.jar");
+        final File jar = new File("../plugins/develop-help-plugin/target/develop-help-plugin.jar");
         if (!jar.exists()) {
             return;
         }
         final String menu = PluginMetaReader.read(jar).getMenu();
-        Assert.assertNotNull("demo 插件应声明菜单", menu);
+        Assert.assertNotNull("develop-help 插件应声明菜单", menu);
         Assert.assertTrue(menu, menu.contains("\"parent\":\"TOOLS\""));
     }
 
@@ -110,8 +110,41 @@ public class PluginMetaReaderTest {
     public void tempJarIsReadableAndEmptyPage() throws Exception {
         final File jar = pluginJar("name=x\n");
         final PluginMetaReader.PluginMetaData data = PluginMetaReader.read(jar);
-        Assert.assertFalse("无 page/index.html 时 hasPage=false", data.isHasPage());
+        Assert.assertFalse("jar 内没有 page/ 资源时 hasPage=false", data.isHasPage());
+        Assert.assertEquals(0, data.getPageFiles());
         Assert.assertNull(data.getMetaError());
         Files.deleteIfExists(jar.toPath());
+    }
+
+    @Test
+    public void pageEntryScriptDecidesHasPage() throws Exception {
+        // 插件界面随插件 jar 发布：入口是 page/index.js（控制台运行期加载），只有图标/多语言不算有界面
+        final File jar = File.createTempFile("plugin-page-", ".jar");
+        jar.deleteOnExit();
+        try (JarOutputStream out = new JarOutputStream(new FileOutputStream(jar))) {
+            out.putNextEntry(new JarEntry("META-INF/jarboot-plugin.properties"));
+            out.write("name=x\nmenu.parent=TOOLS\nmenu.keepAlive=true\n".getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+            for (final String entry : new String[] {"page/", "page/icon.svg", "page/i18n/", "page/i18n/zh-CN.json"}) {
+                out.putNextEntry(new JarEntry(entry));
+                out.write("{}".getBytes(StandardCharsets.UTF_8));
+                out.closeEntry();
+            }
+        }
+        final PluginMetaReader.PluginMetaData data = PluginMetaReader.read(jar);
+        Assert.assertFalse("没有 page/index.js 时 hasPage=false", data.isHasPage());
+        Assert.assertEquals("目录条目不计入文件数", 2, data.getPageFiles());
+        Assert.assertTrue(data.getMenu(), data.getMenu().contains("\"keepAlive\":true"));
+        Files.deleteIfExists(jar.toPath());
+
+        final File withPage = File.createTempFile("plugin-page-", ".jar");
+        withPage.deleteOnExit();
+        try (JarOutputStream out = new JarOutputStream(new FileOutputStream(withPage))) {
+            out.putNextEntry(new JarEntry("page/index.js"));
+            out.write("Jarboot.registerPlugin('x', {})".getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        Assert.assertTrue("存在 page/index.js 时 hasPage=true", PluginMetaReader.read(withPage).isHasPage());
+        Files.deleteIfExists(withPage.toPath());
     }
 }

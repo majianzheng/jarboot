@@ -54,6 +54,8 @@ public class UpgradeServiceImpl implements UpgradeService {
         if (!upgrading.compareAndSet(false, true)) {
             throw new JarbootException("正在升级中，请稍后...");
         }
+        // 先确认环境允许升级（docker / 源码启动），再开始下载，避免白下一遍安装包
+        checkEnvOrRelease();
         File instFile = installPackage();
         if (instFile.exists()) {
             FileUtils.deleteQuietly(instFile);
@@ -75,6 +77,7 @@ public class UpgradeServiceImpl implements UpgradeService {
         if (!upgrading.compareAndSet(false, true)) {
             throw new JarbootException("正在升级中，请稍后...");
         }
+        checkEnvOrRelease();
         File instFile = installPackage();
         if (instFile.exists()) {
             FileUtils.deleteQuietly(instFile);
@@ -96,6 +99,24 @@ public class UpgradeServiceImpl implements UpgradeService {
         if (Boolean.TRUE.equals(info.getInDocker())) {
             throw new JarbootException("当前服务运行在docker中，请使用docker compose升级");
         }
+        if (Boolean.TRUE.equals(info.getDev())) {
+            throw new JarbootException("当前 Jarboot 以开发/调试模式运行（源码或 IDE 启动，非解压的发行包），不支持安装包升级");
+        }
+    }
+
+    /** 入口处的环境检查：不允许升级时要把 upgrading 标记还回去，否则后续升级都会提示"正在升级中" */
+    private void checkEnvOrRelease() {
+        try {
+            checkEnv();
+        } catch (RuntimeException e) {
+            updatingFailed(e);
+            throw e;
+        }
+    }
+
+    private void updatingFailed(RuntimeException e) {
+        upgrading.set(false);
+        log.warn("Upgrade rejected: {}", e.getMessage());
     }
 
     private void checkAllShutdown() {
@@ -159,6 +180,7 @@ public class UpgradeServiceImpl implements UpgradeService {
     private void startUpgradeScript(File distDir) throws IOException {
         String home = SettingUtils.getHomePath();
         File workDir;
+        File upgradeLog = null;
         List<String> cmd;
         if (OSUtils.isWindows()) {
             workDir = FileUtils.getFile(distDir, "bin", "windows");
@@ -167,15 +189,19 @@ public class UpgradeServiceImpl implements UpgradeService {
             cmd = Arrays.asList(javaw, "WinUpgradeSilent", workDir.getAbsolutePath(), home);
         } else {
             workDir = FileUtils.getFile(distDir, "bin");
-            String command = String.format(
-                    "nohup bash upgrade.sh -d '%s' -y >\"%s/logs/upgrade.log\" 2>&1 &",
-                    home.replace("'", "'\"'\"'"), // 转义单引号
-                    home
-            );
-            cmd = Arrays.asList("bash", "-c", command);
+            //以参数数组方式启动升级脚本，不再把路径拼成字符串交给 bash -c 执行；home 由服务端决定且必须是规范的绝对路径
+            String checkedHome = SettingUtils.checkConfiguredAbsolutePath(home);
+            upgradeLog = FileUtils.getFile(checkedHome, "logs", "upgrade.log");
+            cmd = Arrays.asList("nohup", "bash", "upgrade.sh", "-d", checkedHome, "-y");
         }
         updateProgress("即将开始执行升级脚本，系统将会关闭！", CommonConst.STEP_START_UPGRADE);
-        new ProcessBuilder(cmd).directory(workDir).start();
+        ProcessBuilder pb = new ProcessBuilder(cmd).directory(workDir);
+        if (null != upgradeLog) {
+            //等价于原来 nohup ... > upgrade.log 2>&1 &
+            FileUtils.forceMkdirParent(upgradeLog);
+            pb.redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.to(upgradeLog));
+        }
+        pb.start();
         updateProgress("正在执行升级脚本，系统即将关闭，请稍后...", CommonConst.STEP_START_UPGRADE);
     }
 

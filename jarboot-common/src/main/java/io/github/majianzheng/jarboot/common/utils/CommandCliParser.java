@@ -110,8 +110,17 @@ public class CommandCliParser {
                     int index = arguments.size();
                     Argument argument = argumentMap.getOrDefault(index, null);
                     if (null == argument && !argumentMap.isEmpty()) {
-                        // 输入的参数多于了命令限定的数量
-                        throw new JarbootException("无法识别的参数:" + s);
+                        // 输入的参数多于了命令限定的数量。
+                        // 顶层命令（如 client-cli）的 command 参数要求整条命令作为一个字符串，
+                        // 用户直接输入 "client-cli <cmd> <args>"（不带引号）时会被拆分成多个位置参数。
+                        // 追加到最后一个位置参数上，使其还原为原始命令字符串，避免误报"无法识别的参数"。
+                        if (!arguments.isEmpty()) {
+                            int last = arguments.size() - 1;
+                            arguments.set(last, arguments.get(last) + " " + s);
+                        } else {
+                            throw new JarbootException("无法识别的参数:" + s);
+                        }
+                        continue;
                     }
                     arguments.add(s);
                 } else {

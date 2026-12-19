@@ -2,9 +2,25 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8">
-    <link rel="icon" href="/preferences/image/favicon.ico">
+    <link rel="icon" href="/jarboot/preferences/image/favicon.ico">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Jarboot</title>
+    <script>
+      /*
+       * iPadOS 13+ 的 Safari 默认发送桌面版 Macintosh UA；服务端单看 UA 会进入 PC 版。
+       * 用触控能力补充识别：Macintosh UA + 多指触控 ⇒ 平板，直接进入移动版入口。
+       */
+      (function () {
+        try {
+          var ua = navigator.userAgent || '';
+          var isTouchMac = /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
+          if (!isTouchMac) return;
+          window.location.replace(new URL('m/', window.location.href).href);
+        } catch (e) {
+          /* 老环境缺 URL 等 API 时忽略，保持 PC 版可用 */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

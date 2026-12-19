@@ -92,7 +92,7 @@ public class PropertyFileUtils {
      */
     public static ServiceSetting getServiceSetting(String userDir, String serviceName) {
         String path = SettingUtils.getServicePath(userDir, serviceName);
-        File dir = FileUtils.getFile(path);
+        File dir = SettingUtils.getServiceDir(path);
         if (dir.exists() && dir.isDirectory()) {
             ServiceSetting setting = getServiceSettingByPath(path);
             setting.setUserDir(userDir);

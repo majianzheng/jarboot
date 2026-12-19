@@ -1,0 +1,53 @@
+name: CI
+
+# 每次 push / PR 都跑一遍后端单测和两个前端的构建，这样 Dependabot 等依赖升级 PR 在合并前就能暴露问题。
+# 前端使用 npm install（项目按约定不提交锁文件），这里同时验证依赖能正常安装并构建通过。
+
+on:
+  push:
+    branches: [ master, develop ]
+  pull_request:
+    branches: [ master, develop ]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  java:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Run unit tests
+        run: mvn -B test
+
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dir: jarboot-ui2
+            build: npm run build-only
+          - dir: jarboot-mobile
+            build: npm run build
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies (npm install)
+        run: npm install
+      - name: Build
+        run: ${{ matrix.build }}

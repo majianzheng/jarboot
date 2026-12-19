@@ -34,6 +34,10 @@ public abstract class AbstractMessageEvent implements JarbootEvent {
         return sid;
     }
 
+    public String getBody() {
+        return body;
+    }
+
     public FrontEndNotifyEventType getType() {
         return type;
     }

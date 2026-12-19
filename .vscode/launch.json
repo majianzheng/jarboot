@@ -7,11 +7,11 @@
     //      "not a valid java project"），由 mainClass 在工作区自动解析。
     //      若仍报导入错误：Ctrl+Shift+P → "Java: Clean Java Language Server Workspace" → 重启。
     //   2. settings.json 里 java.jdt.ls.java.home / runtimes 按本机 JDK 路径修改。
-    //   3. server 调试需要 JARBOOT_HOME：运行 .vscode\prepare-dev-home.ps1 生成 components-dev-home
+    //   3. server 调试需要 JARBOOT_HOME：运行 python .vscode\prepare-dev-home.py 生成 components-dev-home
     //      （server 用 target/classes + Maven 依赖启动，无需先 package fat jar）。
     //   4. 前端调试需先在 jarboot-ui2 下 npm install。
     //
-    // server 插件（plugins/server/*.jar）：通过 preLaunchTask 构建 jarboot-tools.jar，
+    // server 插件（plugins/server/*.jar）：通过 preLaunchTask 构建 jarboot-dev-agent.jar，
     //   再以 -javaagent 注入（DevClasspathAgent 把插件 jar 追加进 classpath，等价于生产的 loader.path），
     //   这样插件 Controller 在 IDE 调试时也可用，插件页面接口不会 404。
     "version": "0.2.0",

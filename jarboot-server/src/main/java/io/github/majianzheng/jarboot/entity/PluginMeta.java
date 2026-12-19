@@ -39,6 +39,9 @@ public class PluginMeta extends AbstractBaseEntity {
 
     private Boolean hasPage;
 
+    /** jar 内是否带 page/mobile/index.js（移动端控制台插件页面入口） */
+    private Boolean hasMobilePage;
+
     @Column(length = 512)
     private String pageEntry;
 
@@ -147,6 +150,14 @@ public class PluginMeta extends AbstractBaseEntity {
 
     public void setHasPage(Boolean hasPage) {
         this.hasPage = hasPage;
+    }
+
+    public Boolean getHasMobilePage() {
+        return hasMobilePage;
+    }
+
+    public void setHasMobilePage(Boolean hasMobilePage) {
+        this.hasMobilePage = hasMobilePage;
     }
 
     public String getPageEntry() {

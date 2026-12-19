@@ -19,6 +19,7 @@ import io.github.majianzheng.jarboot.utils.PropertyFileUtils;
 import io.github.majianzheng.jarboot.utils.SettingUtils;
 import io.github.majianzheng.jarboot.utils.TaskUtils;
 import io.github.majianzheng.jarboot.event.*;
+import io.github.majianzheng.jarboot.ws.WebSocketMainServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import javax.websocket.Session;
@@ -687,12 +688,16 @@ public class AgentManager {
     }
 
     private void changeWindowState(String sid, String sessionId, boolean active) {
+        // 记录是否为新激活（sessionId 首次加入），仅新激活时回放历史，避免重连重复回放
+        final boolean[] firstActive = {false};
         activeWindow.compute(sid, (k, v) -> {
             if (null == v) {
                 v = new HashMap<>(16);
             }
             if (active) {
-                v.put(sessionId, System.currentTimeMillis());
+                if (null == v.putIfAbsent(sessionId, System.currentTimeMillis())) {
+                    firstActive[0] = true;
+                }
             } else {
                 v.remove(sessionId);
             }
@@ -702,6 +707,10 @@ public class AgentManager {
             return v;
         });
         windowActive(sid, sessionId, active);
+        if (active && firstActive[0]) {
+            //浏览器刷新后重新打开窗口时，回放该服务已缓存的控制台历史
+            WebSocketMainServer.replayConsole(sid, sessionId);
+        }
     }
 
     private void windowActive(String sid, String sessionId, boolean active) {

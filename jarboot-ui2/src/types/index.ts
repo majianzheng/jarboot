@@ -218,9 +218,11 @@ export interface PluginInfo {
   author?: string;
   /** 插件描述 */
   description?: string;
-  /** 是否提供 page/index.html */
+  /** jar 内是否存在 page/index.js（插件页面脚本）；有无界面以此为准，见 pluginHasPage */
   hasPage?: boolean;
-  /** 前端资源落盘目录名，插件页面地址为 /{feDir}/index.html */
+  /** 是否启用（默认 true）。禁用的插件不注册菜单与页面路由，重启 Jarboot 后后端也不再加载 */
+  enabled?: boolean;
+  /** 前端资源落盘目录名：插件包内 page/ 解包到 fe/{feDir}（index.js/index.css/icon.svg/i18n） */
   feDir?: string;
   /** 菜单注册声明 JSON 字符串（后端透传），结构见 PluginMenuDecl */
   menu?: string | null;
@@ -232,6 +234,7 @@ export interface PluginInfo {
  * - new：新建主菜单（module 名）
  * - title：新主菜单显示名（缺省用插件展示名）
  * - icon / order：图标与同级排序
+ * - keepAlive：页面是否被控制台 keep-alive 缓存（menu.keepAlive=true，如 AI 对话页切走再回来不丢状态）
  */
 export interface PluginMenuDecl {
   parent?: string;
@@ -239,6 +242,7 @@ export interface PluginMenuDecl {
   title?: string;
   icon?: string;
   order?: number;
+  keepAlive?: boolean;
 }
 
 /**
@@ -256,15 +260,57 @@ export interface PluginDetail {
   author?: string;
   description?: string;
   hasPage?: boolean;
-  /** 插件页面入口相对地址，无页面时为 null */
+  /** 兼容旧客户端保留，控制台不再读取该字段 */
   pageEntry?: string | null;
-  /** 前端资源落盘目录名，插件页面地址为 /{feDir}/index.html */
+  /** 前端资源落盘目录名：插件包内 page/ 解包到 fe/{feDir}（index.js/index.css/icon.svg/i18n） */
   feDir?: string;
-  /** jar 内 page 目录下文件数 */
+  /** jar 内 page 目录下文件数（图标、多语言等静态资源） */
   pageFiles?: number;
-  /** LOADED / PENDING_RESTART / UNKNOWN */
-  loadState?: 'LOADED' | 'PENDING_RESTART' | 'UNKNOWN';
+  /** 是否启用（默认 true），见 PluginInfo.enabled */
+  enabled?: boolean;
+  /** LOADED / PENDING_RESTART / DISABLED / UNKNOWN */
+  loadState?: 'LOADED' | 'PENDING_RESTART' | 'DISABLED' | 'UNKNOWN';
   loadStateText?: string;
   /** 元数据解析异常信息 */
   metaError?: string | null;
+}
+
+/**
+ * 某个下载源（Gitee / GitHub）上的最新发布，对应后端 ReleaseInfo.SourceRelease
+ */
+export interface ReleaseSource {
+  /** gitee / github */
+  source: string;
+  /** 是否检查成功 */
+  ok?: boolean;
+  /** 失败原因，如「连接超时」 */
+  error?: string | null;
+  /** 发布 tag，如 3.3.0 */
+  tagName?: string | null;
+  /** 规范化后的版本号 */
+  version?: string | null;
+  releaseName?: string | null;
+  publishedAt?: string | null;
+  /** 发布说明页地址 */
+  releaseNotesUrl?: string | null;
+  releaseNotes?: string | null;
+  /** 安装包文件名，如 jarboot-bin-v3.3.0.zip */
+  assetName?: string | null;
+  assetSize?: number | null;
+  downloadUrl?: string | null;
+}
+
+/**
+ * 检查更新结果，对应 GET /api/jarboot/upgrade/check
+ */
+export interface ReleaseInfo {
+  currentVersion?: string;
+  /** 首选可用来源（Gitee 优先）的最新版本；两个来源都不可用时为 null */
+  latestVersion?: string | null;
+  hasNewVersion?: boolean;
+  /** 首选来源：gitee / github */
+  source?: string | null;
+  /** 各来源的检查结果 */
+  sources?: ReleaseSource[];
+  checkedAt?: number;
 }

@@ -1,5 +1,100 @@
 # Jarboot 插件页面设计与开发文档
 
+# 2026-12 改造：插件页面随插件发布、运行期加载（取消 iframe，控制台不内置插件代码）
+
+> 本节是当前生效的方案。下文所有"iframe 承载插件页面 / `page/index.html` 入口 / `?theme=` `?locale=` 透传"的描述均为历史设计，已被本节取代；
+> 其余内容（插件列表、详情、上传、卸载、菜单注册、`fe/{dir}` 落盘、i18n 与图标约定）仍然有效。
+
+## 结论
+
+插件界面是**随插件 jar 发布的 Vue 页面**，由控制台在运行期直接加载并渲染到内容区：
+
+* **不使用 iframe**：页面与控制台同一文档，共享主题、语言、登录态与 Element Plus；
+* **不内置插件代码**：控制台包里没有任何插件页面；安装插件 → `fe/{dir}` 解包出页面 → 菜单出现；卸载插件 → 目录删除 → 菜单与页面一起消失，满足插件独立性；
+* **两种写法都支持**：
+  1. 无构建（推荐给简单页面）：`page/index.js` 里 `Jarboot.registerPlugin(dir, { template, setup })`，template 字符串由控制台的完整版 Vue 在运行期编译；
+  2. 工程化（复杂页面，如 ai-chat-plugin）：Vite lib 模式把 SFC 预编译成 IIFE 包，`vue` external 映射到 `Jarboot.vue`，入口 `export default 组件`。
+
+| 项目 | 旧方案（已废弃）                 | 新方案                                              |
+| --- |------------------------------|---------------------------------------------------|
+| 页面来源   | jar 内 `page/index.html`        | jar 内 `page/index.js` + `page/index.css`          |
+| 承载方式   | `plugin-page.vue` 里用 iframe   | 宿主注入 `<script src=/{dir}/index.js>`，取出组件后 `<component :is>` 直接渲染 |
+| 主题      | 地址带 `?theme=`，页面自己处理     | 直接用控制台 `--jb-*` 变量，自动切换                      |
+| 语言      | 地址带 `?locale=`，页面自己加载 json | 文案由控制台合并进 vue-i18n，页面用 `Jarboot.usePluginMessages()` 读取 |
+| 共享能力   | 无（iframe 隔离）                 | `window.Jarboot` SDK：Vue / Router / Element Plus / Icons / Pinia / Request |
+| jar 内 page/ | 必须有 `index.html`            | 必须有 `index.js`；`index.css`、`icon.svg`、`i18n/*.json` 可选       |
+| 有无界面判定 | 后端 `hasPage`（有 index.html）  | 后端 `hasPage`（有 index.js）                         |
+
+## 插件 SDK：`window.Jarboot`
+
+由 `jarboot-ui2/src/common/plugin-sdk.ts` 在 `app.mount` 后安装，结构与用法见该文件注释。要点：
+
+* `Jarboot.vue`：控制台同一份 Vue（完整构建，含运行时模板编译器，因此 template 字符串可用）；
+* `Jarboot.router.useRoute/useRouter`、`Jarboot.usePluginMessages(name)`：依赖 inject，必须在 `setup()` 内调用；
+* `Jarboot.request`：控制台的请求封装（同源、自动带登录态、按 code/msg/data 解包）；
+* `Jarboot.elementPlus` / `Jarboot.icons`：ElMessage 等；`el-*` 组件与图标已由控制台全局注册，模板里直接用；
+* `Jarboot.registerPlugin(dir, 组件)`：页面脚本注册自己；Vite lib（IIFE，name=`JarbootPlugin`）产物通过 `window.JarbootPlugin` 交接。
+
+无构建示例（develop-help-plugin）：
+
+```js
+(function () {
+  var Jarboot = window.Jarboot;
+  Jarboot.registerPlugin('develop-help-plugin', {
+    template: '<div class="jp-np"><h1>{{ t(\'title\') }}</h1><el-input v-model="name" /></div>',
+    setup: function () {
+      var t = Jarboot.usePluginMessages('develop-help-plugin').t;
+      return { t: t, name: Jarboot.vue.ref('') };
+    },
+  });
+})();
+```
+
+工程化（ai-chat-plugin）：源码在 `plugins/ai-chat-plugin/frontend/`，`jarboot-ui2` 下执行 `npm run build:plugin-ai`
+（配置 `vite.ai-plugin.config.ts`：`external: ['vue']`、`globals: { vue: 'Jarboot.vue' }`、`formats: ['iife']`），
+产物 `page/index.js` + `page/index.css` 提交进插件仓库随 jar 发布。
+
+## 宿主：`plugin-page.vue`
+
+* 目录名来源不变：路由参数 `name` / `meta.pluginDir` / 路由名 `plugin:<name>`；只处理属于本实例路由的变化（`ownRouteKey`），
+  被 keep-alive 缓存期间不会去加载别的插件的页面。
+* 状态：`loading`（注入脚本）→ `ready`（渲染）/ `missing`（jar 内没有 `page/index.js`，提示路径并给出回「插件」页按钮）/
+  `error`（脚本加载失败或未调用 `registerPlugin`，可「重新加载」）。
+* 样式：`index.css` 以 `<link data-jarboot-plugin-css=dir>` 挂在 `<head>`，同一插件只挂一份、按实例引用计数；
+  页面真正卸载时移除，被 keep-alive 缓存的页面保留。宿主自己只提供 `.jp-plugin-page`（滚动容器）与状态占位样式。
+* 脚本用普通 `<script>` 注入（非 module）：同源/跨源都能加载，执行完即移除节点；服务端对 `fe/{dir}` 资源设置 `Cache-Control: no-cache`，插件升级后拿到的是新文件。
+* 页面内运行时错误由 `onErrorCaptured` 记录，不把整页替换成错误态。
+
+## 菜单与路由
+
+* `hasPage = jar 内存在 `page/index.js``（`PluginMetaReader`）；`pageEntry` 字段废弃（恒为 null）。
+* `registerPluginMenus` / `registerPluginRoutes` 只为 `hasPage=true` 且声明了 `menu.parent` / `menu.new` 的插件注册。
+* `menu.new` 容器的**第一个**插件页面直接落在容器路径上（如 `/ai`，而不是 `/ai/plugin-ai-chat-plugin`），页面可用 `?query` 管理自己的状态；
+  之后加入同容器的插件才用子路径。
+* 新增 `menu.keepAlive=true`：页面被控制台 keep-alive 缓存（ai-chat-plugin 用它保证切走再回来不丢会话与流式输出）。
+  `menu-container.vue` 内层 router-view 对此再做一层 keep-alive，并在容器被缓存期间继续渲染最后一个子页（不接管其它容器的路由）。
+
+## 页面高度
+
+* 宿主 `.jp-page_detail`：在 `menu-container` 内 `height:100%`（单页面主菜单的内容区无内边距），独立路由下
+  `calc(100vh - 顶部导航 - 移动端底部导航)`（`--jb-header-h` / `--jb-bottom-nav-h`）。
+* 插件页面根元素用 `height:100%` 铺满宿主，自己内部滚动；整页只有一条滚动条。
+
+## 后端改动
+
+* `PluginMetaReader`：`PAGE_ENTRY = page/index.js`，`hasPage` 以此判定；`menu.keepAlive` 透传到菜单声明 JSON。
+* `PluginsServiceImpl`：`pageEntry` 不再写入口地址（置 null，字段保留兼容）；`getPluginPageLocation` 默认资源改为 `index.js`。
+* `PluginPageInstaller` / 静态资源处理器不变：仍把 `page/` 解包到 `fe/{dir}` 并对外提供（`Cache-Control: no-cache`）。
+* 官方插件：shell / mcp / develop-help（原 demo-server-plugin，已扩展为插件开发文档 + 接口在线调试）改为 `page/index.js` + `index.css`（无构建）；ai-chat-plugin 页面由 `frontend/` 预编译进 `page/`，
+  并恢复 `menu.new=AI`（+`menu.keepAlive=true`）；控制台的静态 `/ai` 路由与 `views/ai` 已删除。
+
+## 验收
+
+1. 「工具」下 演示插件 / MCP / Shell 命令 与顶部「AI」菜单都由插件注册，页面原生渲染，`document.querySelectorAll('iframe').length === 0`；
+2. 插件管理页 4 个插件都显示「打开界面」；把插件 jar 移走并重启后，对应菜单与 `fe/{dir}` 一起消失，控制台包不变；
+3. AI 页：`#/ai` 空白欢迎页、点会话进 `#/ai?session=...`、刷新恢复、新会话清空 query；切到别的菜单再回来，侧栏状态与流式输出都保留；
+4. 切换主题、语言，插件页面即时跟随；直接访问没有 `page/index.js` 的插件目录显示"未提供界面"而不是空白。
+
 # 概述
 
 本文把原型文件「完整 jarboot 原型.html」落成一份可执行的实现方案，对象是 jarboot-ui2 前端与 jarboot-server 插件接口。原型是一个 hash 路由的单页 HTML，用原生 JS 写的交互，视觉参照 jarboot-ui2 的深色界面；文档要解决的是它怎么变成 Vue 3 + Element Plus 的真实页面，以及需要后端补什么。

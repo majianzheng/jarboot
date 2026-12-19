@@ -24,9 +24,26 @@ const PLUGIN_PAGE_ORIGIN = (import.meta.env.VITE_PLUGIN_PAGE_ORIGIN || '').repla
 export const HOST_LOCALES = ['zh-CN', 'zh-TW', 'en-US'] as const;
 export type HostLocale = (typeof HOST_LOCALES)[number];
 
+/**
+ * 插件文案在主界面 i18n 中的命名空间：`plugin.<插件代号>.<key>`。
+ * 每个插件一个命名空间，插件之间不会互相覆盖；与主界面的 key 也天然不冲突。
+ */
+export const PLUGIN_I18N_ROOT = 'plugin';
+/** 菜单文案使用的 key（插件 i18n 资源里的字段名） */
+export const PLUGIN_I18N_NAME_KEY = 'name';
+
 /** 插件 i18n 资源地址 */
 export function pluginI18nUrl(dir: string, locale: string): string {
   return `${PLUGIN_PAGE_ORIGIN}/${encodeURIComponent(dir)}/i18n/${encodeURIComponent(locale)}.json`;
+}
+
+/** 插件页面脚本/样式的入口文件名（随插件 jar 发布，运行期由控制台直接加载，不使用 iframe） */
+export const PLUGIN_PAGE_ENTRY = 'index.js';
+export const PLUGIN_PAGE_STYLE = 'index.css';
+
+/** 插件 jar 内 page/ 下某个资源对外提供的地址（开发态指向后端源，生产态同源） */
+export function pluginAssetUrl(dir: string, file: string): string {
+  return `${PLUGIN_PAGE_ORIGIN}/${encodeURIComponent(dir)}/${file.split('/').map(encodeURIComponent).join('/')}`;
 }
 
 /** 插件菜单图标地址 */
@@ -43,7 +60,10 @@ export function pluginIconUrl(plugin: PluginInfo): string {
  * 优先级：显式声明 menu.icon > 约定 page/icon.svg。
  * 显式声明既可以是图标名（icon-xxx / HomeFilled），也可以是地址（/path/x.svg、http(s):、data:）。
  */
-export function resolvePluginIcon(plugin: PluginInfo, declared?: string): { kind: 'font'; icon: string } | { kind: 'url'; iconUrl: string } | null {
+export function resolvePluginIcon(
+  plugin: PluginInfo,
+  declared?: string
+): { kind: 'font'; icon: string } | { kind: 'url'; iconUrl: string } | null {
   if (declared) {
     if (isIconName(declared)) {
       return { kind: 'font', icon: declared };
@@ -133,7 +153,7 @@ export function validateMessages(data: unknown, path = ''): string[] {
  */
 export async function loadPluginI18n(
   dir: string,
-  merge: (locale: HostLocale, messages: Record<string, unknown>) => void,
+  merge: (locale: HostLocale, messages: Record<string, unknown>) => void
 ): Promise<HostLocale[]> {
   const loaded: HostLocale[] = [];
   await Promise.all(
@@ -154,7 +174,7 @@ export async function loadPluginI18n(
       } catch (e) {
         console.warn(`[plugin-i18n] 加载 ${dir} ${locale} 失败`, e);
       }
-    }),
+    })
   );
   return loaded;
 }

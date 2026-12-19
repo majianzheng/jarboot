@@ -12,6 +12,7 @@ import 'uno.css';
 import App from './App.vue';
 import router from './router';
 import { i18n } from './common/i18n-instance';
+import { installPluginSdk } from './common/plugin-sdk';
 import './assets/iconfont/iconfont.css';
 import './assets/iconfont/iconfont.js';
 import './assets/main.less';
@@ -28,3 +29,5 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
 }
 
 app.mount('#app');
+// 插件 SDK：插件页面脚本（随插件 jar 发布，运行期加载）通过 window.Jarboot 使用控制台的 Vue/Router/Request 等
+installPluginSdk();

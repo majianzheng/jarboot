@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0C2347"/>
+      <stop offset="0.55" stop-color="#153566"/>
+      <stop offset="1" stop-color="#23508F"/>
+    </linearGradient>
+    <linearGradient id="hub" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#C7DBF2"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5FD3C4"/>
+      <stop offset="1" stop-color="#4E9BE8"/>
+    </linearGradient>
+    <linearGradient id="chipScript" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8B7CF6"/><stop offset="1" stop-color="#5A46D6"/>
+    </linearGradient>
+    <linearGradient id="chipExe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFB05C"/><stop offset="1" stop-color="#F07A32"/>
+    </linearGradient>
+    <linearGradient id="chipJava" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF6E7B"/><stop offset="1" stop-color="#E23A52"/>
+    </linearGradient>
+    <linearGradient id="chipGuard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4ED8B0"/><stop offset="1" stop-color="#1CA887"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="10" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect x="24" y="24" width="464" height="464" rx="100" fill="url(#bg)"/>
+
+  <!-- connection lines from hub to 4 process chips -->
+  <g stroke="url(#line)" stroke-width="10" stroke-linecap="round" opacity="0.65" fill="none">
+    <path d="M256 206 Q 256 150 160 118"/>
+    <path d="M306 256 Q 370 256 396 170"/>
+    <path d="M256 306 Q 256 366 356 396"/>
+    <path d="M206 256 Q 140 256 116 344"/>
+  </g>
+  <!-- flowing dots on lines -->
+  <g fill="#EAF6FF">
+    <circle cx="200" cy="146" r="6"/><circle cx="352" cy="248" r="6"/>
+    <circle cx="306" cy="356" r="6"/><circle cx="160" cy="310" r="6"/>
+  </g>
+
+  <!-- 4 process chips: 脚本 / 可执行 / Java / 守护 -->
+  <!-- script -->
+  <g transform="translate(160,118)">
+    <circle r="42" fill="url(#chipScript)"/>
+    <path d="M-14 -12 L-24 0 L-14 12 M14 -12 L24 0 L14 12 M8 -16 L-8 16"
+          stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- executable -->
+  <g transform="translate(396,170)">
+    <circle r="42" fill="url(#chipExe)"/>
+    <path d="M-16 -16 L4 -16 L4 -4 L-16 -4 Z M-16 2 L4 2 L4 14 L-16 14 Z"
+          stroke="#fff" stroke-width="4.5" fill="none" stroke-linejoin="round"/>
+    <circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="4.5"/>
+  </g>
+  <!-- java -->
+  <g transform="translate(356,396)">
+    <circle r="42" fill="url(#chipJava)"/>
+    <path d="M-16 -14 C-16 -22 -4 -22 -4 -14 L-4 6 C-4 16 16 16 16 6 L16 -14"
+          stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M16 -18 L16 2" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <!-- guard -->
+  <g transform="translate(116,344)">
+    <circle r="42" fill="url(#chipGuard)"/>
+    <path d="M0 -18 L16 -11 L16 4 C16 15 8 20 0 23 C-8 20 -16 15 -16 4 L-16 -11 Z"
+          fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-7 1 L-1 8 L9 -5" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- central hub -->
+  <g filter="url(#glow)">
+    <circle cx="256" cy="256" r="72" fill="#0B1E3C" opacity="0.9"/>
+  </g>
+  <circle cx="256" cy="256" r="72" fill="none" stroke="#4E9BE8" stroke-width="5"/>
+  <circle cx="256" cy="256" r="58" fill="url(#hub)"/>
+  <!-- hub core: gear/control symbol -->
+  <g transform="translate(256,256)" fill="#153566">
+    <circle r="30" fill="none" stroke="#153566" stroke-width="7"/>
+    <circle r="10" fill="#153566"/>
+    <path d="M0 -40 L0 -30 M0 30 L0 40 M-40 0 L-30 0 M30 0 L40 0 M-28 -28 L-21 -21 M21 21 L28 28 M28 -28 L21 -21 M-21 21 L-28 28"
+          stroke="#153566" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</svg>

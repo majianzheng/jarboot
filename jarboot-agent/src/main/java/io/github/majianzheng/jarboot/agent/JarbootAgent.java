@@ -172,6 +172,11 @@ public class JarbootAgent {
         if (null != jarFiles && jarFiles.length > 0) {
             for (File jarFile : jarFiles) {
                 try {
+                    // 控制台「禁用」插件时会在 jar 旁写一个 {jar}.disabled 标记文件，被禁用的插件不追加到类路径
+                    if (new File(jarFile.getAbsolutePath() + DISABLED_PLUGIN_SUFFIX).isFile()) {
+                        ps.println("skip disabled agent plugin: " + jarFile.getName());
+                        continue;
+                    }
                     JarFile jar = new JarFile(jarFile);
                     inst.appendToSystemClassLoaderSearch(jar);
                 } catch (IOException e) {
@@ -180,6 +185,9 @@ public class JarbootAgent {
             }
         }
     }
+
+    /** 禁用标记后缀，与 Server 端 PluginsServiceImpl.DISABLED_SUFFIX 一致 */
+    private static final String DISABLED_PLUGIN_SUFFIX = ".disabled";
     
     private static void bind(ClassLoader classLoader, Instrumentation inst, String args, boolean isPremain)
             throws ClassNotFoundException, NoSuchMethodException, InvocationTargetException, IllegalAccessException {

@@ -111,6 +111,7 @@ export default [
       hideMenu: true,
     },
   },
+
   {
     path: '/setting',
     name: PAGE_SETTING,

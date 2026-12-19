@@ -2,6 +2,7 @@ package io.github.majianzheng.jarboot.utils;
 
 import io.github.majianzheng.jarboot.common.JarbootException;
 import io.github.majianzheng.jarboot.common.utils.AesUtils;
+import io.github.majianzheng.jarboot.common.utils.PathGuard;
 import io.github.majianzheng.jarboot.common.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
@@ -19,12 +20,23 @@ import java.util.List;
 public class SecurityEnvUtils {
     private static final String ENV_FILE = ".boot.env";
 
+    /**
+     * 服务目录必须位于工作空间内，返回其下 .boot.env 文件
+     */
+    private static File getEnvFile(String serviceDir) {
+        try {
+            return PathGuard.resolveInside(SettingUtils.getWorkspace(), serviceDir).resolve(ENV_FILE).toFile();
+        } catch (IllegalArgumentException e) {
+            throw new JarbootException("非法的服务目录：" + e.getMessage());
+        }
+    }
+
     public static List<String> getEnv(String serviceDir) {
         List<String> envs = new ArrayList<>();
         if (StringUtils.isEmpty(serviceDir)) {
             return envs;
         }
-        File envFile = FileUtils.getFile(serviceDir, ENV_FILE);
+        File envFile = getEnvFile(serviceDir);
         if (!envFile.exists()) {
             return envs;
         }
@@ -50,7 +62,7 @@ public class SecurityEnvUtils {
         if (StringUtils.isEmpty(serviceDir)) {
             return;
         }
-        File envFile = FileUtils.getFile(serviceDir, ENV_FILE);
+        File envFile = getEnvFile(serviceDir);
         List<String> encEnvs = envs.stream().filter(StringUtils::isNotEmpty).map(AesUtils::encrypt).toList();
         try {
             FileUtils.writeLines(envFile, encEnvs);

@@ -138,6 +138,26 @@ public class FileController {
     }
 
     /**
+     * 重命名文件或文件夹
+     * @param clusterHost 集群host
+     * @param path 文件相对于工作目录的路径
+     * @param newName 新名称（仅当前层级名称，不含路径）
+     * @return 执行结果
+     */
+    @PostMapping("file/rename")
+    @EnableAuditLog("重命名文件")
+    public ResponseVo<String> renameFile(
+            @RequestParam(required = false) String clusterHost,
+            @RequestParam("path") String path,
+            @RequestParam("newName") String newName) {
+        if (CommonUtils.needProxy(clusterHost)) {
+            ClusterClient client = ClusterClientManager.getInstance().getClient(clusterHost);
+            return HttpResponseUtils.success(client.renameFile(path, newName));
+        }
+        return HttpResponseUtils.success(fileService.renameFile(path, newName));
+    }
+
+    /**
      * 写文件
      * @param clusterHost 集群host
      * @param path 文件相对于工作目录的路径

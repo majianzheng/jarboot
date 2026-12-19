@@ -37,13 +37,15 @@ public class PluginPageInstaller {
     private static final Logger logger = LoggerFactory.getLogger(PluginPageInstaller.class);
     private static final String FE_DIR = "fe";
     private static final String PAGE_PREFIX = "page/";
-    private static final String MARKER_FILE = ".jarboot-plugin";
+    /** 插件前端目录的标记文件；对外公开，供缓存策略判断某个目录是否为插件页面 */
+    public static final String MARKER_FILE = ".jarboot-plugin";
     private static final long MAX_FILE_BYTES = 10L * 1024 * 1024;
     private static final long MAX_TOTAL_BYTES = 100L * 1024 * 1024;
     private static final int MAX_FILES = 2000;
     private static final Pattern DIR_PATTERN = Pattern.compile("[A-Za-z0-9._-]{1,128}");
     /** 与控制台、接口文档、静态资源同名的目录不允许插件占用 */
-    private static final Set<String> RESERVED_DIRS = new HashSet<>(Arrays.asList("jarboot", "api-doc", "api", "assets", "public"));
+    // "m" 为移动端控制台目录（/jarboot/m/），禁止插件占用
+    private static final Set<String> RESERVED_DIRS = new HashSet<>(Arrays.asList("jarboot", "api-doc", "api", "assets", "public", "m"));
 
     @Value("${JARBOOT_HOME:}")
     private String jarbootHome;

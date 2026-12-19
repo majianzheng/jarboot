@@ -49,7 +49,7 @@ public final class CliMain {
 
         // 2. 解析顶层连接/认证选项
         final JarbootClientCli cli = new JarbootClientCli();
-        final boolean json = hasFlag(safeArgs, CommandMeta.JSON_SHORT);
+        final boolean json = hasFlag(safeArgs, CommandMeta.JSON_SHORT) || jsonFlagInsideCommand(safeArgs);
         cli.setJson(json);
         // --json 只用于切换输出格式，顶层未把它声明为选项，交给参数解析器前必须剔除
         final String[] businessArgs = json ? removeFlag(safeArgs, CommandMeta.JSON_SHORT) : safeArgs;
@@ -94,7 +94,7 @@ public final class CliMain {
      * @return 退出码
      */
     private static int printHelp(String[] args) {
-        final boolean json = hasFlag(args, CommandMeta.JSON_SHORT);
+        final boolean json = hasFlag(args, CommandMeta.JSON_SHORT) || jsonFlagInsideCommand(args);
         final String topic = helpTopic(args);
         if (StringUtils.isNotEmpty(topic)) {
             final CommandMeta meta = ClientCommandRegistry.find(topic);
@@ -152,6 +152,31 @@ public final class CliMain {
         for (String arg : args) {
             if (name.equalsIgnoreCase(plainFlag(arg))) {
                 return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 命令字符串（以一个参数传入的整条命令，如 {@code "service status --json"}）内部是否含 {@code --json} 开关。
+     * <p>当用户把命令用引号整体传入时（如 {@code client-cli "service status --json"}），顶层是以单个参数呈现，
+     * {@link #hasFlag} 只按参数前缀判断，无法识别命令内部的 {@code --json}。这里用命令解析器的分词规则
+     * 检查命令字符串内的开关，保证 {@code --json} 能穿透到输出格式。
+     * @param args 参数
+     * @return 是否含 --json
+     */
+    static boolean jsonFlagInsideCommand(String[] args) {
+        if (null == args) {
+            return false;
+        }
+        for (String arg : args) {
+            if (null == arg || arg.trim().startsWith("-")) {
+                continue;
+            }
+            for (String token : CommandCliParser.splitArgs(arg)) {
+                if (CommandMeta.JSON_SHORT.equalsIgnoreCase(plainFlag(token))) {
+                    return true;
+                }
             }
         }
         return false;

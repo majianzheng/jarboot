@@ -1,8 +1,10 @@
 package io.github.majianzheng.jarboot.ws;
 
+import io.github.majianzheng.jarboot.common.JarbootException;
 import io.github.majianzheng.jarboot.common.pojo.UploadFileParam;
 import io.github.majianzheng.jarboot.common.utils.AesUtils;
 import io.github.majianzheng.jarboot.common.utils.JsonUtils;
+import io.github.majianzheng.jarboot.common.utils.PathGuard;
 import io.github.majianzheng.jarboot.common.utils.StringUtils;
 import io.github.majianzheng.jarboot.config.WsConfigurator;
 import io.github.majianzheng.jarboot.dao.FileUploadProgressDao;
@@ -89,10 +91,12 @@ public class UploadFileServer {
         String filename = param.getFilename();
         String relativePath = param.getRelativePath();
         long totalSize = param.getTotalSize();
-        String baseDir = param.getBaseDir();
+        String encryptedBaseDir = param.getBaseDir();
+        String baseDir = null;
         String dstPath = param.getDstPath();
         this.sendCountOnce = param.getSendCountOnce();
         this.intervalUpdate = totalSize < INTERVAL_UPDATE_THRESHOLD;
+        this.fileUploadProgress.setTotalSize(totalSize);
         // home、service、 workspace
         switch (param.getUploadMode()) {
             case "service":
@@ -106,14 +110,27 @@ public class UploadFileServer {
                 baseDir = SettingUtils.getHomePath();
                 break;
             default:
-                baseDir = StringUtils.isEmpty(baseDir) ? SettingUtils.getHomePath() : AesUtils.decrypt(baseDir);
+                break;
+        }
+        try {
+            if (null == baseDir) {
+                //加密后的基础目录只能解密为工作空间（或其子目录），不允许指向其它任意路径
+                baseDir = StringUtils.isEmpty(encryptedBaseDir) ? SettingUtils.getHomePath()
+                        : PathGuard.resolveInside(SettingUtils.getWorkspace(), AesUtils.decrypt(encryptedBaseDir)).toString();
+            }
+            dstFile = resolveDstFile(baseDir, dstPath);
+        } catch (IllegalArgumentException | JarbootException e) {
+            // AesUtils.decrypt 对非法密文抛出 JarbootException，同样按非法上传路径处理，不能让异常冒泡到容器
+            logger.error("非法的上传路径：{}，{}", dstPath, e.getMessage());
+            this.fileUploadProgress.setErrorMsg("非法的上传路径：" + e.getMessage());
+            this.updateProgress(session, EVENT_STATUS);
+            return;
         }
         boolean append = true;
         String tempClusterHost  = clusterHost;
         if (StringUtils.isEmpty(tempClusterHost)) {
             tempClusterHost = SettingUtils.getLocalhost();
         }
-        dstFile = FileUtils.getFile(baseDir, dstPath);
         fileUploadProgress = fileUploadProgressDao.getByClusterHostAndAbsolutePath(tempClusterHost, dstFile.getAbsolutePath());
         if (null == fileUploadProgress) {
             FileUploadProgress temp = new FileUploadProgress();
@@ -180,7 +197,8 @@ public class UploadFileServer {
                 fileUploadProgressDao.save(fileUploadProgress);
                 fileUploadProgressDao.deleteFinished();
             }
-            if (this.importService && Objects.equals(fileUploadProgress.getUploadSize(), fileUploadProgress.getTotalSize())) {
+            if (this.importService && null != dstFile
+                    && Objects.equals(fileUploadProgress.getUploadSize(), fileUploadProgress.getTotalSize())) {
                 // 导入服务处理
                 serverRuntimeService.recoverService(session.getUserPrincipal().getName(), dstFile);
             }
@@ -287,6 +305,15 @@ public class UploadFileServer {
             }
         }
     }
+
+    /**
+     * 上传目标只能是基础目录下的相对路径，不允许绝对路径、.. 段或符号链接逃逸
+     * @throws IllegalArgumentException 路径非法
+     */
+    private static File resolveDstFile(String baseDir, String dstPath) {
+        return PathGuard.resolveInside(baseDir, PathGuard.checkRelativePath(dstPath)).toFile();
+    }
+
     private void setExecutable() {
         if (null == dstFile || !dstFile.isFile() || !dstFile.exists()) {
             return;

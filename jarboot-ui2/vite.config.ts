@@ -20,6 +20,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.join(rootDir, './src'),
+      // 完整构建（含运行时模板编译器）：插件页面以 template 字符串随 jar 发布，由控制台在运行期编译
+      vue: 'vue/dist/vue.esm-bundler.js',
     },
   },
   server: {
@@ -27,6 +29,8 @@ export default defineConfig({
       '/api': host,
       '/jarboot/plugins': host,
       '/jarboot/preferences': host,
+      // 桌面 / 移动端切换入口（后端下发 Cookie 后 302 到对应控制台）
+      '/jarboot/ui': host,
     },
   },
   css: {
@@ -40,6 +44,9 @@ export default defineConfig({
       '@vueuse/core',
       'echarts',
       'codemirror',
+      // CodeMirror 6：按需加载的语言包（避免开发期首次打开文件时触发依赖预构建刷新）
+      '@codemirror/language-data',
+      '@codemirror/merge',
       '@xterm/xterm',
       '@xterm/addon-attach',
       '@xterm/addon-canvas',

@@ -11,10 +11,10 @@
 *.yml text eol=lf
 *.yaml text eol=lf
 
-# Windows脚本文件使用CRLF
+# Windows命令脚本使用CRLF；Python脚本统一LF
 *.bat text eol=crlf
 *.cmd text eol=crlf
-*.ps1 text eol=crlf
+*.py text eol=lf
 
 # Linux/Unix脚本文件使用LF
 *.sh text eol=lf

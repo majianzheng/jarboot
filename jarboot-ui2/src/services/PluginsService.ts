@@ -35,6 +35,17 @@ export default class PluginsService {
   }
 
   /**
+   * 启用或禁用插件
+   * 禁用后不注册菜单与页面路由；jar 保留在原位，重启 Jarboot 后后端也不再加载该插件
+   * @param type 插件类型 agent / server
+   * @param filename jar 文件名
+   * @param enabled true 启用，false 禁用
+   */
+  public static setPluginEnabled(type: string, filename: string, enabled: boolean) {
+    return Request.post<string>(`${baseUrl}/enable`, { type, filename, enabled });
+  }
+
+  /**
    * 上传插件
    * @param file jar 文件
    * @param type 插件类型 agent / server

@@ -8,6 +8,8 @@
   --jp-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
   /* 顶部导航栏高度，插件界面等整屏页面据此计算可视高度 */
   --jb-header-h: 52px;
+  /* 移动端底部导航栏高度：桌面端为 0，main.mobile 时为 50px，整屏页面据此让出底部空间 */
+  --jb-bottom-nav-h: 0px;
 
   /* 品牌与语义色 */
   --jb-brand-1: #1da57a;
@@ -95,6 +97,11 @@
   --panel-header-bg-color: rgba(226, 230, 239, 0.6);
   --board-panel-body-color: #ffffff;
   --bottom-nav-color: #2f2d31;
+}
+
+/* 移动端：底部导航固定在视口底部 50px，所有整屏页面都要让出这段高度（见 bottom-nav.vue） */
+main.mobile {
+  --jb-bottom-nav-h: 50px;
 }
 
 html.dark {

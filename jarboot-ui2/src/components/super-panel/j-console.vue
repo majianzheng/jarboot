@@ -196,7 +196,6 @@ function init() {
     state.searchResult.cnt = evt.resultCount;
   });
 
-  emit('ready', termOption.term);
   state.loading = false;
   const { pubsub, id } = props;
   if (pubsub) {
@@ -211,6 +210,9 @@ function init() {
   termOption.term.setCurrent = setCurrent;
   runTerminal();
   prompt();
+  // 终端初始化、pubsub 订阅全部就绪后再通知父组件，避免父组件在回放历史时
+  // 因订阅尚未建立而丢失消息（浏览器刷新后重建终端的历史回放依赖此时序）。
+  emit('ready', termOption.term);
 }
 
 function fit() {

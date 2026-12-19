@@ -9,13 +9,17 @@
 !.vscode/settings.json
 !.vscode/tasks.json
 !.vscode/DEBUG.md
-!.vscode/prepare-dev-home.ps1
-!.vscode/build-dev-agent.ps1
+!.vscode/prepare-dev-home.py
+!.vscode/build-dev-agent.py
+!.vscode/sync-dev-plugin.py
+!.vscode/sync-mobile.py
+!.vscode/verify-mobile-entry.py
 *.img
 target
 dependency-reduced-pom.xml
 .flattened-pom.xml
 *.lock
+package-lock.json
 lib
 __unconfig_vite.config.ts
 .uuid
@@ -25,22 +29,18 @@ docker/workspace1
 docker/workspace2
 logs
 components.d.ts
-/node_modules/.bin/yarn
-/node_modules/.bin/yarn.cmd
-/node_modules/.bin/yarn.ps1
-/node_modules/.bin/yarnpkg
-/node_modules/.bin/yarnpkg.cmd
-/node_modules/.bin/yarnpkg.ps1
-/node_modules/yarn/bin/yarn
-/node_modules/yarn/bin/yarn.cmd
-/node_modules/yarn/bin/yarn.js
-/node_modules/yarn/bin/yarnpkg
-/node_modules/yarn/bin/yarnpkg.cmd
-/node_modules/yarn/LICENSE
-/node_modules/yarn/package.json
-/node_modules/yarn/preinstall.js
-/node_modules/yarn/README.md
-/node_modules/.package-lock.json
+node_modules/
 
 # local debug runtime home
 components-dev-home
+.workbuddy
+
+# local machine-only debug helpers
+dev-classpath.txt
+start-ai-test.py
+
+# throwaway e2e debug/probe scripts
+tests/e2e/**/dbg*.mjs
+tests/e2e/**/_fix.cjs
+tests/e2e/**/_patch.mjs
+tests/e2e/**/_probe.mjs

@@ -62,6 +62,8 @@
 import { computed, onMounted, onUnmounted, reactive, watch } from 'vue';
 import { pubsub, PUB_TOPIC } from '@/views/services/ServerPubsubImpl';
 import { CONSOLE_TOPIC } from '@/types';
+import { WsManager } from '@/common/WsManager';
+import { FuncCode } from '@/common/EventConst';
 import StringUtil from '@/common/StringUtil';
 import { useBasicStore } from '@/stores';
 import CommonNotice from '@/common/CommonNotice';
@@ -149,6 +151,10 @@ function onClose() {
 }
 function onReady(t: Terminal) {
   term = t;
+  // 终端（j-console）已完全就绪（pubsub 订阅建立、终端初始化完成）后，
+  // 重新激活当前服务窗口以触发服务端回放控制台历史（浏览器刷新后恢复历史输出）。
+  // ACTIVE_WINDOW 为幂等操作，重复调用无副作用。
+  WsManager.callFunc(FuncCode.ACTIVE_WINDOW, props.sid, props.clusterHost || '');
 }
 
 function onCommand(cmd: string) {

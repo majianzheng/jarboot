@@ -14,16 +14,31 @@ public class PluginDetail {
     private String version;
     private String author;
     private String description;
+    /** jar 内是否带 page/index.js 页面脚本（随 jar 发布的 Vue 页面，由控制台运行期加载） */
     private Boolean hasPage;
+    /** jar 内是否带 page/mobile/index.js（移动端插件页面） */
+    private Boolean hasMobilePage;
+    /** 兼容旧客户端保留，不再使用 */
     private String pageEntry;
-    /** 前端资源落盘目录名，插件页面地址为 /{feDir}/index.html */
+    /** 前端资源落盘目录名 fe/{feDir}（index.js / index.css / icon.svg / i18n） */
     private String feDir;
     private Integer pageFiles;
+    /** LOADED / PENDING_RESTART / DISABLED / UNKNOWN */
     private String loadState;
     private String loadStateText;
     private String metaError;
+    /** 是否启用：plugins/{type}/{jar}.disabled 标记文件不存在即启用 */
+    private Boolean enabled;
     /** 菜单注册声明 JSON，见 {@link PluginInfo#getMenu()} */
     private String menu;
+
+    public Boolean getEnabled() {
+        return enabled;
+    }
+
+    public void setEnabled(Boolean enabled) {
+        this.enabled = enabled;
+    }
 
     public String getMenu() {
         return menu;
@@ -111,6 +126,14 @@ public class PluginDetail {
 
     public void setHasPage(Boolean hasPage) {
         this.hasPage = hasPage;
+    }
+
+    public Boolean getHasMobilePage() {
+        return hasMobilePage;
+    }
+
+    public void setHasMobilePage(Boolean hasMobilePage) {
+        this.hasMobilePage = hasMobilePage;
     }
 
     public String getPageEntry() {

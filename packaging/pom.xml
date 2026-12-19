@@ -16,6 +16,10 @@
     <properties>
         <maven.install.skip>true</maven.install.skip>
         <maven.deploy.skip>true</maven.deploy.skip>
+        <!-- 打包前在 jarboot-ui2 里执行的依赖安装命令；CI 可先自行 npm install，再用 -Djarboot.ui.skip=true 跳过 -->
+        <jarboot.ui.install.cmd>npm</jarboot.ui.install.cmd>
+        <!-- true：跳过前端编译（dist 已就绪时使用），由 CI / 本地按需覆盖 -->
+        <jarboot.ui.skip>false</jarboot.ui.skip>
     </properties>
     <build>
         <plugins>
@@ -32,7 +36,11 @@
         <profile>
             <id>prod</id>
             <build>
-                <finalName>jarboot</finalName>
+                <!--
+                  目录格式的产物固定为 target/jarboot-bin/（docker 脚本与本地开发 application-dev.yml 都依赖它）；
+                  zip 在 package 阶段由 antrun 改名为 jarboot-bin-v{版本}.zip（版本来自根 pom 的 revision）
+                -->
+                <finalName>jarboot-bin</finalName>
                 <plugins>
                     <!-- 打包前，编译jarboot-ui前端代码并部署到static下 -->
                     <plugin>
@@ -47,8 +55,13 @@
                                     <goal>exec</goal>
                                 </goals>
                                 <configuration>
-                                    <executable>yarn</executable>
+                                    <executable>${jarboot.ui.install.cmd}</executable>
                                     <workingDirectory>../jarboot-ui2</workingDirectory>
+                                    <!-- 项目不提交锁文件，按 package.json 的版本范围安装 -->
+                                    <arguments>
+                                        <argument>install</argument>
+                                    </arguments>
+                                    <skip>${jarboot.ui.skip}</skip>
                                 </configuration>
                             </execution>
                             <!-- 执行编译，会自动将编译输出部署到static下 -->
@@ -59,11 +72,46 @@
                                     <goal>exec</goal>
                                 </goals>
                                 <configuration>
+                                    <skip>${jarboot.ui.skip}</skip>
                                     <executable>npm</executable>
                                     <workingDirectory>../jarboot-ui2</workingDirectory>
                                     <arguments>
                                         <argument>run</argument>
                                         <argument>build-only</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                            <!-- 移动端控制台（jarboot-mobile：Vue 3 + Vant 4），产物 dist/ 由 assembly 放到 fe/jarboot/m -->
+                            <execution>
+                                <id>jarboot-mobile-init</id>
+                                <phase>prepare-package</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <executable>npm</executable>
+                                    <workingDirectory>../jarboot-mobile</workingDirectory>
+                                    <skip>${jarboot.ui.skip}</skip>
+                                    <arguments>
+                                        <argument>install</argument>
+                                        <argument>--no-audit</argument>
+                                        <argument>--no-fund</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>compile-jarboot-mobile</id>
+                                <phase>prepare-package</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <skip>${jarboot.ui.skip}</skip>
+                                    <executable>npm</executable>
+                                    <workingDirectory>../jarboot-mobile</workingDirectory>
+                                    <arguments>
+                                        <argument>run</argument>
+                                        <argument>build</argument>
                                     </arguments>
                                 </configuration>
                             </execution>
@@ -81,9 +129,36 @@
                                     <goal>single</goal>
                                 </goals>
                                 <configuration>
+                                    <!-- 文件名由 finalName 决定，不再拼接 assembly id：目录 jarboot-bin/、jarboot-bin.zip -->
+                                    <appendAssemblyId>false</appendAssemblyId>
                                     <descriptors>
                                         <descriptor>src/main/assembly/assembly.xml</descriptor>
                                     </descriptors>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <!-- 发布包文件名带版本：jarboot-bin.zip -> jarboot-bin-v{revision}.zip（同一 phase 内按声明顺序执行，在 assembly 之后） -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-antrun-plugin</artifactId>
+                        <version>3.1.0</version>
+                        <executions>
+                            <execution>
+                                <id>versioned-bin-zip</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <target>
+                                        <move
+                                            file="${project.build.directory}/jarboot-bin.zip"
+                                            tofile="${project.build.directory}/jarboot-bin-v${revision}.zip"
+                                            overwrite="true"
+                                            failonerror="true"/>
+                                        <echo>Release package: ${project.build.directory}/jarboot-bin-v${revision}.zip</echo>
+                                    </target>
                                 </configuration>
                             </execution>
                         </executions>

@@ -1,0 +1,6 @@
+{
+  "name": "Plugin Dev",
+  "title": "Jarboot Plugin Development",
+  "lead": "A complete guide for standalone plugin projects: no Jarboot source needed. Build server / agent plugins in your own Maven project — independent pom, backend integration, Vue 3 pages, packaging & distribution, plus a live API console.",
+  "doc": "The documentation body is currently written in Chinese."
+}

@@ -126,8 +126,14 @@ const submitForm = async (formEl: FormInstance | undefined) => {
     return false;
   }
   loading.value = true;
-  await userStore.login(loginForm.username, loginForm.password);
-  loading.value = false;
+  try {
+    await userStore.login(loginForm.username, loginForm.password);
+  } catch {
+    // 登录失败（密码错误、网络错误）：Request 拦截器已经用 toast 提示过，这里只需吞掉 reject
+  } finally {
+    // 必须复位 loading，否则按钮一直转圈且不可再次点击
+    loading.value = false;
+  }
 };
 const openDoc = () => window.open(DOCS_URL);
 

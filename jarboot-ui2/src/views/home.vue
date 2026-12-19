@@ -203,7 +203,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <main>
+  <main :class="{ mobile: basic.mobileDevice }">
     <header>
       <img alt="Jarboot logo" class="logo" :class="{ mobile: basic.mobileDevice }" :src="logoUrl" />
       <div class="wrapper" v-if="!basic.mobileDevice">
@@ -220,6 +220,7 @@ onMounted(() => {
       <div style="flex: auto"></div>
       <div class="right-extra">
         <div class="tools-box">
+          <div class="menu-button"></div>
           <div class="menu-button">
             <file-upload></file-upload>
           </div>
@@ -277,6 +278,9 @@ header {
   display: flex;
   align-items: center;
   height: 52px;
+  /* 让 1px 底边框计入 52px 高度，避免实际渲染高 53px，
+     导致「100vh - 52px」的整屏页面（如设置/插件页）溢出 1px 出现最外层滚动条 */
+  box-sizing: border-box;
   padding: 0 18px 0 16px;
   background: color-mix(in srgb, var(--jb-panel) 88%, transparent);
   /* backdrop-filter 会让 header 成为 fixed 子元素的包含块，
@@ -290,6 +294,13 @@ header {
     &.mobile {
       margin: 6px 0 6px 5px;
     }
+  }
+  /* 导航容器撑满头部高度，菜单项的 height:100% 才有参照，
+     悬停/点击的底色才是整条导航的高度而不是一行文字的高度 */
+  .wrapper {
+    display: flex;
+    align-items: stretch;
+    height: 100%;
   }
   nav {
     display: flex;

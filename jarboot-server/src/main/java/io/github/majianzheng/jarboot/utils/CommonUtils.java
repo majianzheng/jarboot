@@ -100,6 +100,8 @@ public class CommonUtils {
 
     public static void setDownloadHeader(HttpServletResponse response, String filename) {
         if (StringUtils.isNotEmpty(filename)) {
+            // 文件名可能来自请求参数，先去除CR/LF及控制字符，再把引号、反斜杠替换掉，防止响应头注入（响应拆分）
+            filename = sanitizeFilename(filename);
             try {
                 //支持中文、空格
                 filename = new String(filename.getBytes("gb2312"), StandardCharsets.ISO_8859_1);
@@ -111,6 +113,17 @@ public class CommonUtils {
         }
         response.setHeader("content-type", "file");
         response.setContentType("application/octet-stream");
+    }
+
+    /**
+     * 净化下载文件名：去除CR/LF与控制字符，引号、反斜杠替换为下划线
+     * @param filename 原始文件名
+     * @return 净化后的文件名
+     */
+    static String sanitizeFilename(String filename) {
+        return filename.replaceAll("[\\r\\n]", "")
+                .replaceAll("\\p{Cntrl}", "")
+                .replaceAll("[\"\\\\]", "_");
     }
 
     public static String createJvmSid(String pid) {

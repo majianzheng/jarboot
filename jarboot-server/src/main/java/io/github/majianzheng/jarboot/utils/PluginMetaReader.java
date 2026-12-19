@@ -27,7 +27,11 @@ import java.util.zip.ZipEntry;
 public final class PluginMetaReader {
     private static final Logger logger = LoggerFactory.getLogger(PluginMetaReader.class);
     private static final String META_ENTRY = "META-INF/jarboot-plugin.properties";
-    private static final String PAGE_ENTRY = "page/index.html";
+    /** 插件页面入口：普通脚本，由控制台运行期直接加载并渲染（不使用 iframe，也不打进控制台包） */
+    private static final String PAGE_ENTRY = "page/index.js";
+    /** 移动端页面入口：插件 jar 内 page/mobile/index.js（独立 Vue/Vant 包，由移动端控制台宿主加载） */
+    private static final String MOBILE_PAGE_ENTRY = "page/mobile/index.js";
+    /** 插件 jar 内的静态资源目录：index.js/index.css（页面）、icon.svg（菜单图标）、i18n/（多语言） */
     private static final String PAGE_PREFIX = "page/";
     private static final int MAX_VERSION_LEN = 64;
     private static final int MAX_AUTHOR_LEN = 128;
@@ -61,13 +65,16 @@ public final class PluginMetaReader {
                     manifestValue(manifest, "Implementation-Vendor-Id")), MAX_AUTHOR_LEN));
             data.setDescription(truncate(firstNotEmpty(properties.getProperty("description"),
                     manifestValue(manifest, "Jarboot-Plugin-Description")), MAX_DESCRIPTION_LEN));
+            // 插件界面随插件 jar 发布：hasPage = jar 内存在 page/index.js（页面脚本），解包到 fe/{dir} 后由控制台运行期加载
             data.setHasPage(null != jar.getEntry(PAGE_ENTRY));
+            data.setHasMobilePage(null != jar.getEntry(MOBILE_PAGE_ENTRY));
             data.setPageFiles(countPageFiles(jar));
             data.setMenu(readMenuDeclaration(properties));
         } catch (Exception e) {
             logger.warn("Read plugin meta failed, jar: " + jarFile.getAbsolutePath(), e);
-            data.setHasPage(false);
-            data.setPageFiles(0);
+        data.setHasPage(false);
+        data.setHasMobilePage(false);
+        data.setPageFiles(0);
             data.setMetaError(truncate(e.getMessage(), MAX_ERROR_LEN));
         }
         return data;
@@ -113,6 +120,7 @@ public final class PluginMetaReader {
      *   <li>{@code menu.parent=TOOLS}：注册为某主菜单的子菜单</li>
      *   <li>{@code menu.new=MY_MENU}：新建主菜单（可配合 {@code menu.icon}、{@code menu.order}）</li>
      *   <li>{@code menu.title}：新建主菜单时的显示名（缺省用插件展示名）</li>
+     *   <li>{@code menu.keepAlive}：为 true 时页面被控制台 keep-alive 缓存</li>
      * </ul>
      * 二者互斥，同时给出时以 {@code menu.parent} 优先；都不合法时返回 null（不进菜单）。
      * @param properties 插件属性
@@ -153,6 +161,10 @@ public final class PluginMetaReader {
             } catch (NumberFormatException ignored) {
                 // 非法排序值忽略，走默认顺序
             }
+        }
+        // menu.keepAlive=true：页面被控制台 keep-alive 缓存（切走再回来不丢状态，如 AI 对话页）
+        if (Boolean.parseBoolean(trimToNull(properties.getProperty("menu.keepAlive")))) {
+            menu.put("keepAlive", true);
         }
         try {
             final String json = JsonUtils.toJsonString(menu);
@@ -202,6 +214,7 @@ public final class PluginMetaReader {
         private String author;
         private String description;
         private boolean hasPage;
+        private boolean hasMobilePage;
         private int pageFiles;
         private String metaError;
         /** 菜单注册声明 JSON，null 表示不进菜单 */
@@ -241,6 +254,14 @@ public final class PluginMetaReader {
 
         public boolean isHasPage() {
             return hasPage;
+        }
+
+        public boolean isHasMobilePage() {
+            return hasMobilePage;
+        }
+
+        public void setHasMobilePage(boolean hasMobilePage) {
+            this.hasMobilePage = hasMobilePage;
         }
 
         public void setHasPage(boolean hasPage) {

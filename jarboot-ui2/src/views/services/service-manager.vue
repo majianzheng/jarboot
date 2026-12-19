@@ -211,7 +211,8 @@ function currentChange(data: ServiceInstance, node: any, event: PointerEvent) {
   if (node.isLeaf && 1 !== data.nodeType) {
     const index = serviceState.activatedList.findIndex(item => item.sid === data.sid);
     if (-1 === index) {
-      WsManager.callFunc(FuncCode.ACTIVE_WINDOW, data.sid || '', data.host);
+      // 激活窗口的 ACTIVE_WINDOW 消息由 super-panel 在终端（j-console）就绪后统一发送，
+      // 以便服务端在回放历史时终端已完成订阅（浏览器刷新后恢复历史依赖此时序）。
       serviceState.activatedList = [...serviceState.activatedList, data];
     }
     serviceState.activated = data;

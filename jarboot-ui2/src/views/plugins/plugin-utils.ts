@@ -45,33 +45,20 @@ export function pluginPageDir(plugin: PluginInfo): string {
   return plugin.feDir || pluginCodeName(plugin);
 }
 
-/** 插件页面所在的服务端源：开发态由 VITE_PLUGIN_PAGE_ORIGIN 指向后端，生产态同源取空串 */
-const PLUGIN_PAGE_ORIGIN = (import.meta.env.VITE_PLUGIN_PAGE_ORIGIN || '').replace(/\/+$/, '');
-
-/** 当前控制台语言（与 i18n 实例的 locale 一致），透传给插件页面 */
-export function currentLocale(): string {
-  try {
-    return localStorage.getItem('locale') || 'zh-CN';
-  } catch {
-    return 'zh-CN';
-  }
+/**
+ * 插件是否提供界面：以插件 jar 为准（后端 hasPage = jar 内存在 page/index.js）。
+ * 页面随插件安装/卸载，控制台不内置任何插件代码。
+ */
+export function pluginHasPage(plugin: PluginInfo): boolean {
+  return plugin.hasPage !== false;
 }
 
-/** 按目录名拼插件页面入口地址，资源由静态处理器从 fe/{dir} 直接返回 */
-export function pluginPageUrlByDir(dir: string, theme?: 'dark' | 'light', locale?: string): string {
-  const url = `${PLUGIN_PAGE_ORIGIN}/${encodeURIComponent(dir)}/index.html`;
-  // 把当前主题与语言透传给插件页面，插件可按需适配亮/暗两套配色与多语言
-  const query = new URLSearchParams();
-  if (theme) {
-    query.set('theme', theme);
-  }
-  query.set('locale', locale || currentLocale());
-  return `${url}?${query.toString()}`;
-}
-
-/** 插件页面入口地址，资源由静态处理器从 fe/{dir} 直接返回 */
-export function pluginPageUrl(plugin: PluginInfo): string {
-  return pluginPageUrlByDir(pluginPageDir(plugin));
+/**
+ * 插件是否启用：后端 enabled=false（plugins/{type}/{jar}.disabled 标记存在）为禁用，
+ * 旧版本后端不返回该字段时视为启用
+ */
+export function pluginEnabled(plugin: PluginInfo): boolean {
+  return plugin.enabled !== false;
 }
 
 /** jar 大小，未知时返回占位符 */
@@ -104,7 +91,8 @@ export function normalizePlugin(plugin: PluginInfo): PluginInfo {
     version: plugin.version || PLUGIN_FIELD_DEFAULTS.version,
     author: plugin.author || PLUGIN_FIELD_DEFAULTS.author,
     description: plugin.description || PLUGIN_FIELD_DEFAULTS.description,
-    hasPage: plugin.hasPage !== false,
+    hasPage: pluginHasPage(plugin),
+    enabled: pluginEnabled(plugin),
   };
 }
 

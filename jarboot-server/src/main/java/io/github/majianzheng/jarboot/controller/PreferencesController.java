@@ -6,6 +6,7 @@ import io.github.majianzheng.jarboot.common.annotation.EnableAuditLog;
 import io.github.majianzheng.jarboot.common.annotation.PrivilegeCheck;
 import io.github.majianzheng.jarboot.common.pojo.ResponseSimple;
 import io.github.majianzheng.jarboot.common.utils.JsonUtils;
+import io.github.majianzheng.jarboot.common.utils.PathGuard;
 import io.github.majianzheng.jarboot.utils.SettingUtils;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
@@ -109,6 +110,12 @@ public class PreferencesController {
     }
 
     private File getImageFile(String file) {
-        return Paths.get(SettingUtils.getHomePath(), "data", "preferences", file).toFile();
+        // 只允许 data/preferences 目录下的一个文件名，防止 ../ 或绝对路径越界读写其它文件
+        try {
+            String name = PathGuard.checkFileName(file);
+            return Paths.get(SettingUtils.getHomePath(), "data", "preferences", name).toFile();
+        } catch (IllegalArgumentException e) {
+            throw new JarbootException("非法的文件名：" + file);
+        }
     }
 }

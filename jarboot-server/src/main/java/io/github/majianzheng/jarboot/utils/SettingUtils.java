@@ -7,6 +7,7 @@ import io.github.majianzheng.jarboot.common.CacheDirHelper;
 import io.github.majianzheng.jarboot.common.JarbootException;
 import io.github.majianzheng.jarboot.common.pojo.ResultCodeConst;
 import io.github.majianzheng.jarboot.common.utils.OSUtils;
+import io.github.majianzheng.jarboot.common.utils.PathGuard;
 import io.github.majianzheng.jarboot.common.utils.StringUtils;
 import io.github.majianzheng.jarboot.entity.User;
 import io.github.majianzheng.jarboot.security.JwtTokenManager;
@@ -24,6 +25,7 @@ import org.springframework.util.CollectionUtils;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
@@ -293,6 +295,17 @@ public class SettingUtils {
      */
     public static synchronized void updateSystemSetting(SystemSetting setting) {
         String workspace = setting.getWorkspace();
+        try {
+            //工作空间、JDK 路径由管理员配置，必须是合法的绝对路径，不能含控制字符或 .. 段
+            if (StringUtils.isNotEmpty(workspace)) {
+                workspace = checkConfiguredAbsolutePath(workspace);
+            }
+            if (StringUtils.isNotEmpty(setting.getJdkPath())) {
+                setting.setJdkPath(checkConfiguredAbsolutePath(setting.getJdkPath()));
+            }
+        } catch (IllegalArgumentException e) {
+            throw new JarbootException(ResultCodeConst.INVALID_PARAM, e.getMessage());
+        }
         if (StringUtils.isNotEmpty(workspace)) {
             File dir = new File(workspace);
             if (!dir.isDirectory() || !dir.exists()) {
@@ -493,7 +506,7 @@ public class SettingUtils {
      * @return jar包路径
      */
     public static String getJarPath(String servicePath) {
-        File dir = FileUtils.getFile(servicePath);
+        File dir = getServiceDir(servicePath);
         if (!dir.isDirectory() || !dir.exists()) {
             throw new JarbootException(String.format("未找到服务%s的可执行jar包路径", dir.getName()));
         }
@@ -525,7 +538,24 @@ public class SettingUtils {
     }
 
     public static String getServicePath(String userDir, String serviceName) {
-        return FileUtils.getFile(getWorkspace(), userDir, serviceName).getAbsolutePath();
+        //用户目录、服务名只能是一个普通的目录名，不允许分隔符、.. 等造成路径穿越
+        try {
+            Path dir = PathGuard.resolveInside(getWorkspace(), PathGuard.checkFileName(userDir));
+            return PathGuard.resolveInside(dir, PathGuard.checkFileName(serviceName)).toFile().getAbsolutePath();
+        } catch (IllegalArgumentException e) {
+            throw new JarbootException(ResultCodeConst.INVALID_PARAM, "非法的服务路径：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 服务目录必须位于当前工作空间内，返回解析后的目录
+     */
+    public static File getServiceDir(String servicePath) {
+        try {
+            return PathGuard.resolveInside(getWorkspace(), servicePath).toFile();
+        } catch (IllegalArgumentException e) {
+            throw new JarbootException(ResultCodeConst.INVALID_PARAM, "非法的服务路径：" + e.getMessage());
+        }
     }
 
     public static String getCurrentUserDir() {
@@ -556,9 +586,14 @@ public class SettingUtils {
         if (StringUtils.isBlank(file)) {
             file = SettingPropConst.DEFAULT_VM_FILE;
         }
-        Path path = getPath(file);
-        if (!path.isAbsolute()) {
-            path = getPath(servicePath, file);
+        Path path;
+        try {
+            //VM 选项文件：相对路径相对于服务目录，绝对路径必须位于工作空间内
+            path = getPath(file).isAbsolute()
+                    ? PathGuard.resolveInside(getWorkspace(), file)
+                    : PathGuard.resolveInside(servicePath, file);
+        } catch (IllegalArgumentException e) {
+            throw new JarbootException(ResultCodeConst.INVALID_PARAM, "非法的VM选项文件路径：" + e.getMessage());
         }
         File f = path.toFile();
         String vm = StringUtils.EMPTY;
@@ -588,12 +623,44 @@ public class SettingUtils {
     }
 
     /**
+     * 校验管理员配置的绝对路径（工作空间、JDK 路径、服务工作目录等）：
+     * 必须是绝对路径，不能含控制字符，不能含 . 或 .. 段。返回规范化后的路径。
+     * @throws IllegalArgumentException 路径非法
+     */
+    public static String checkConfiguredAbsolutePath(String path) {
+        if (StringUtils.isBlank(path)) {
+            throw new IllegalArgumentException("路径不能为空！");
+        }
+        final String p = path.trim();
+        for (int i = 0; i < p.length(); i++) {
+            final char c = p.charAt(i);
+            if (c < 0x20 || c == 0x7f) {
+                throw new IllegalArgumentException("路径含非法控制字符：" + path);
+            }
+        }
+        final Path abs = getPath(p);
+        if (!abs.isAbsolute()) {
+            throw new IllegalArgumentException("必须是绝对路径：" + path);
+        }
+        if (!abs.normalize().equals(abs)) {
+            throw new IllegalArgumentException("路径不能包含 . 或 .. 段：" + path);
+        }
+        return abs.toString();
+    }
+
+    /**
      * 检查是否绝对路径
      * @param file 文件
      * @return 是否绝对路径
      */
     public static boolean isAbsolutePath(String file) {
-        Path path = getPath(file);
+        Path path;
+        try {
+            path = getPath(file);
+        } catch (InvalidPathException e) {
+            //Windows 下带尾随空格等非法字符的路径会直接抛异常，交由调用方按非法路径处理
+            return false;
+        }
         return path.isAbsolute();
     }
 

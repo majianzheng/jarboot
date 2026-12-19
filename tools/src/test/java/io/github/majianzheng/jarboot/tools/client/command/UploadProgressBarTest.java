@@ -20,7 +20,7 @@ public class UploadProgressBarTest {
     @Test
     public void testRenderContainsNamePercentageAndSizes() {
         final ByteArrayOutputStream sink = new ByteArrayOutputStream();
-        final UploadProgressBar bar = new UploadProgressBar("demo.jar", 200, new PrintStream(sink));
+        final UploadProgressBar bar = new UploadProgressBar("demo.jar", 200, new PrintStream(sink, true, StandardCharsets.UTF_8));
         bar.stepTo(100);
         // render() 是私有方法，通过 close() 触发一次；close 不启动线程
         bar.close();
@@ -36,7 +36,7 @@ public class UploadProgressBarTest {
     @Test
     public void testStepToClampsToRange() {
         final ByteArrayOutputStream sink = new ByteArrayOutputStream();
-        final UploadProgressBar bar = new UploadProgressBar("x", 100, new PrintStream(sink));
+        final UploadProgressBar bar = new UploadProgressBar("x", 100, new PrintStream(sink, true, StandardCharsets.UTF_8));
         bar.stepTo(-5);       // 负数 → 0
         bar.close();
         final String first = text(sink);
@@ -44,7 +44,7 @@ public class UploadProgressBarTest {
         Assert.assertTrue(first, first.contains("0B/100B"));
 
         final ByteArrayOutputStream sink2 = new ByteArrayOutputStream();
-        final UploadProgressBar bar2 = new UploadProgressBar("x", 100, new PrintStream(sink2));
+        final UploadProgressBar bar2 = new UploadProgressBar("x", 100, new PrintStream(sink2, true, StandardCharsets.UTF_8));
         bar2.stepTo(1000);    // 超总量 → 100%
         bar2.close();
         Assert.assertTrue(text(sink2), text(sink2).contains("100%"));
@@ -53,7 +53,7 @@ public class UploadProgressBarTest {
     @Test
     public void testZeroTotalRendersComplete() {
         final ByteArrayOutputStream sink = new ByteArrayOutputStream();
-        final UploadProgressBar bar = new UploadProgressBar("empty", 0, new PrintStream(sink));
+        final UploadProgressBar bar = new UploadProgressBar("empty", 0, new PrintStream(sink, true, StandardCharsets.UTF_8));
         bar.close();
         Assert.assertTrue(text(sink), text(sink).contains("100%"));
         Assert.assertTrue(text(sink), text(sink).contains("0B/0B"));
@@ -62,7 +62,7 @@ public class UploadProgressBarTest {
     @Test
     public void testCloseIsIdempotent() {
         final ByteArrayOutputStream sink = new ByteArrayOutputStream();
-        final UploadProgressBar bar = new UploadProgressBar("x", 10, new PrintStream(sink));
+        final UploadProgressBar bar = new UploadProgressBar("x", 10, new PrintStream(sink, true, StandardCharsets.UTF_8));
         bar.close();
         final int afterFirst = sink.size();
         bar.close();
@@ -73,7 +73,7 @@ public class UploadProgressBarTest {
     public void testLongNameIsTrimmed() {
         final ByteArrayOutputStream sink = new ByteArrayOutputStream();
         final String longName = "a-very-long-file-name-that-should-be-truncated.jar";
-        final UploadProgressBar bar = new UploadProgressBar(longName, 1, new PrintStream(sink));
+        final UploadProgressBar bar = new UploadProgressBar(longName, 1, new PrintStream(sink, true, StandardCharsets.UTF_8));
         bar.close();
         final String out = text(sink);
         Assert.assertFalse(out, out.contains(longName));

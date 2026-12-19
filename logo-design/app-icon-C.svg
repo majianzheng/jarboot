@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0F2B5B"/>
+      <stop offset="0.6" stop-color="#1C4079"/>
+      <stop offset="1" stop-color="#2F5FA6"/>
+    </linearGradient>
+    <linearGradient id="nose" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF6A6E"/>
+      <stop offset="1" stop-color="#E12A44"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DCE6F5"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD166"/>
+      <stop offset="1" stop-color="#FF7A3D"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="24" y="24" width="464" height="464" rx="96" fill="url(#bg)"/>
+
+  <!-- J-shaped rocket mark -->
+  <g>
+    <!-- vertical stem (J main body) -->
+    <path d="M206 108 L206 348 L306 348 L306 108 Z" fill="url(#body)"/>
+    <!-- nose (top-left accent, top of J) -->
+    <path d="M196 118 L256 62 L276 84 L216 140 Z" fill="url(#nose)"/>
+    <!-- porthole -->
+    <circle cx="256" cy="220" r="34" fill="#142D54"/>
+    <circle cx="256" cy="220" r="25" fill="#3E86C9"/>
+    <circle cx="247" cy="211" r="8" fill="#9ED4F6"/>
+    <!-- J hook (bottom curve) -->
+    <path d="M206 348 a50 50 0 0 0 100 0 L250 348 a20 20 0 0 1 -40 0 Z" fill="url(#nose)"/>
+  </g>
+
+  <!-- exhaust flame under J hook -->
+  <g>
+    <path d="M246 366 L256 412 L266 366 Z" fill="url(#flame)"/>
+    <path d="M250 366 L256 390 L262 366 Z" fill="#FFF3C4"/>
+  </g>
+</svg>

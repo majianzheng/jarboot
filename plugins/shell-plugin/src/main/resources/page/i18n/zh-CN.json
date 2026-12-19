@@ -2,7 +2,7 @@
   "name": "Shell 命令",
   "eyebrow": "agent plugin",
   "title": "Jarboot shell 插件",
-  "lead": "插件分为 agent 和 server 两种。每种类型的插件都可以实现个性化的插件界面，在插件包的 resources/page 下使用前端技术实现。",
+  "lead": "插件分为 agent 和 server 两种。每种类型的插件都可以实现个性化的插件界面：页面随插件包发布（page/index.js），由控制台运行期直接加载渲染，不使用 iframe。",
   "types": {
     "title": "插件类型",
     "agent": "用于扩充调试命令。当前插件即 agent 类型，为在线诊断扩充了部分 shell 命令。",
@@ -16,5 +16,6 @@
     "pwd": "获取当前路径。",
     "sh": "执行 shell 脚本，如 <code>sh xxx.sh</code>、<code>sh xxx.bat</code>、<code>sh echo Hello</code>、<code>sh ls</code>。"
   },
-  "note": "页面主题与语言跟随控制台：入口地址带 <code>?theme=dark|light</code> 与 <code>?locale=</code>，未带参数时跟随系统设置。"
+  "note": "本页面随插件 jar 发布（page/index.js），由控制台运行期直接加载渲染，不使用 iframe；主题与语言自动跟随控制台，文案来自 page/i18n/。",
+  "badge": "agent"
 }

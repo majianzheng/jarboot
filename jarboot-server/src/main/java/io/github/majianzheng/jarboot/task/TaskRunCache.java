@@ -11,6 +11,7 @@ import io.github.majianzheng.jarboot.common.JarbootException;
 import io.github.majianzheng.jarboot.api.constant.CommonConst;
 import io.github.majianzheng.jarboot.api.pojo.ServiceInstance;
 import io.github.majianzheng.jarboot.common.notify.NotifyReactor;
+import io.github.majianzheng.jarboot.common.utils.PathGuard;
 import io.github.majianzheng.jarboot.common.utils.StringUtils;
 import io.github.majianzheng.jarboot.utils.PropertyFileUtils;
 import io.github.majianzheng.jarboot.utils.SettingUtils;
@@ -83,8 +84,7 @@ public class TaskRunCache {
      * @return 服务目录
      */
     public File[] getServiceDirs(String userDir) {
-        String workspace = SettingUtils.getWorkspace();
-        File servicesDir = FileUtils.getFile(workspace, userDir);
+        File servicesDir = getUserDir(userDir);
         checkUserDir(servicesDir);
         File[] serviceDirs = servicesDir.listFiles(this::filterExcludeDir);
         if (null == serviceDirs || serviceDirs.length < 1) {
@@ -93,6 +93,17 @@ public class TaskRunCache {
         // 根据名字排序
         Arrays.sort(serviceDirs, Comparator.comparing(File::getName));
         return serviceDirs;
+    }
+
+    /**
+     * userDir 只能是工作空间下的一个普通目录名，不允许分隔符、.. 或绝对路径
+     */
+    private static File getUserDir(String userDir) {
+        try {
+            return PathGuard.resolveInside(SettingUtils.getWorkspace(), PathGuard.checkFileName(userDir)).toFile();
+        } catch (IllegalArgumentException e) {
+            throw new JarbootException(ResultCodeConst.INVALID_PARAM, "非法的用户目录：" + e.getMessage());
+        }
     }
 
     public ServiceInstance getService(String userDir, File serverDir) {

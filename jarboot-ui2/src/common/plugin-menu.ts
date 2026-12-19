@@ -4,7 +4,7 @@ import { useBasicStore } from '@/stores';
 import PluginsService from '@/services/PluginsService';
 import routesConfig from '@/router/routes-config';
 import { i18n, HOST_MESSAGES } from '@/common/i18n-instance';
-import { loadPluginI18n, mergePluginMessagesDeep, resolvePluginIcon } from '@/common/plugin-assets';
+import { loadPluginI18n, mergePluginMessagesDeep, resolvePluginIcon, PLUGIN_I18N_NAME_KEY, PLUGIN_I18N_ROOT } from '@/common/plugin-assets';
 import { pluginPageDir } from '@/views/plugins/plugin-utils';
 
 /** 插件页路由名前缀，保证与静态路由名不冲突 */
@@ -14,8 +14,6 @@ export const PLUGIN_MENU_PREFIX = 'plugin-menu:';
 
 /** 已注册的路置：路由名 -> 所在容器名。用于避免重复 addRoute，并能在插件"换了挂载位置"时重建路由 */
 const registeredRoutes = new Map<string, string>();
-/** 静态菜单的 module 集合，用于区分"插件新建的主菜单"与"内置主菜单" */
-const STATIC_MODULES = new Set(routesConfig.map(r => r.meta?.module).filter(Boolean) as string[]);
 
 /** 插件页路由名：plugin:<name>，name 为插件代号（不含 .jar） */
 export function pluginRouteName(plugin: PluginInfo): string {
@@ -31,13 +29,11 @@ export function pluginMenuRouteName(module: string): string {
 export const ROOT_ROUTE_NAME = 'root';
 
 /**
- * 插件文案在主界面 i18n 中的命名空间：`plugin.<插件代号>.<key>`。
+ * 插件文案在主界面 i18n 中的命名空间：`plugin.<插件代号>.<key>`（定义见 plugin-assets）。
  * 每个插件一个命名空间，插件之间不会互相覆盖；与主界面的 key 也天然不冲突。
  * 插件的 i18n/zh-CN.json 里直接写扁平 key（如 {"name": "演示插件"}），加载时自动挂到该命名空间下。
  */
-export const PLUGIN_I18N_ROOT = 'plugin';
-/** 菜单文案使用的 key（插件 i18n 资源里的字段名） */
-export const PLUGIN_I18N_NAME_KEY = 'name';
+export { PLUGIN_I18N_ROOT, PLUGIN_I18N_NAME_KEY };
 
 /** 取某插件某 key 的完整 i18n key，如 plugin.demo-plugin.name */
 export function pluginI18nKey(pluginName: string, key: string = PLUGIN_I18N_NAME_KEY): string {
@@ -68,13 +64,14 @@ export function parseMenuDecl(plugin: PluginInfo): PluginMenuDecl | null {
       title: str(raw.title),
       icon: str(raw.icon),
       order: typeof raw.order === 'number' && Number.isFinite(raw.order) ? raw.order : undefined,
+      keepAlive: raw.keepAlive === true,
     };
   } catch {
     return null;
   }
 }
 
-/** 插件页组件：统一用 iframe 承载插件自带页面 */
+/** 插件页宿主：运行期加载插件 jar 内的 page/index.js 并直接渲染（不使用 iframe） */
 const pluginPageComponent = () => import('@/views/plugins/plugin-page.vue');
 /** 带左侧子菜单的容器（与"工具""设置"一致） */
 const menuContainerComponent = () => import('@/components/menu-container.vue');
@@ -114,8 +111,11 @@ function addPluginRoute(router: Router, decl: PluginMenuDecl, plugin: PluginInfo
     pagePath = `${parentPath}/plugin-${plugin.name}`;
   } else {
     containerName = pluginMenuRouteName(decl.new!);
-    // 同样用绝对路径，挂在新建的主菜单容器之下
-    pagePath = `/${decl.new!.toLowerCase()}/plugin-${plugin.name}`;
+    // 同样用绝对路径，挂在新建的主菜单容器之下。
+    // 该容器的第一个插件页面直接落在容器路径上（如 /ai，而不是 /ai/plugin-xxx）：
+    // 单插件主菜单的地址更干净，也便于页面自己用 ?query 管理状态；之后再加入的插件才用子路径
+    const existing = [...registeredRoutes.entries()].filter(([n, c]) => n.startsWith(PLUGIN_ROUTE_PREFIX) && c === containerName).length;
+    pagePath = existing === 0 ? '' : `/${decl.new!.toLowerCase()}/plugin-${plugin.name}`;
     if (!registeredRoutes.has(containerName)) {
       // 必须挂到根路由（home.vue）之下，才能保留顶部导航等外壳；
       // addRoute 的第一个参数是 parent 的 name，即 router/index.ts 里根路由的 name
@@ -140,9 +140,11 @@ function addPluginRoute(router: Router, decl: PluginMenuDecl, plugin: PluginInfo
       name: pageName,
       component: pluginPageComponent,
       meta: {
-        keepAlive: false,
+        // menu.keepAlive=true 时页面被 keep-alive 缓存（如 AI 对话页切走再回来不丢流式状态）
+        keepAlive: decl.keepAlive === true,
         hideMenu: true,
         plugin: true,
+        pluginHasPage: true,
         // module 指向所属主菜单，使顶部主菜单正确高亮
         module: decl.parent ?? decl.new,
         // 页面目录与类型透传给 plugin-page（后端落盘目录可能与插件名不同，如带 -agent 后缀）
@@ -155,36 +157,47 @@ function addPluginRoute(router: Router, decl: PluginMenuDecl, plugin: PluginInfo
   return containerName;
 }
 
-/** 按静态路由配置构造菜单项（不做权限过滤，权限由 home.vue 的静态装配负责） */
-function buildStaticMenus(): MenuItem[] {
-  return routesConfig
-    .filter(config => config.meta?.hideMenu !== true)
-    .map(config => {
-      const children = ((config.children || []) as any[]).filter(c => c.meta?.hideMenu !== true);
-      const menu: MenuItem = {
-        name: config.name,
-        path: config.path,
-        module: config.meta.module,
-        icon: config.meta.icon,
-        code: config.meta.code,
-      };
-      if (children.length) {
-        menu.subName = children[0].name;
-        menu.children = children.map(child => ({
-          name: child.name,
-          path: child.path,
-          code: child.meta?.code,
-          icon: child.meta?.icon,
-        }));
-      }
-      return menu;
-    });
-}
-
 /** 把一个插件的国际化资源合并进主界面（主界面优先）。
  * 插件文案挂在 `plugin.<插件代号>` 命名空间下；合并时以主界面【内置】文案为准，插件不能改写主界面文案。
  * 基准取 HOST_MESSAGES（内置文案的原始副本）而不是 i18n 当前状态：
  * 否则第二次注册时，上一轮合并进去的插件文案会被当成"主界面"而压住本轮更新。 */
+/**
+ * 插件是否提供界面：以插件 jar 为准（后端 hasPage = jar 内存在 page/index.js）。
+ * 页面随插件发布，由控制台运行期加载（无 iframe）；控制台自身不内置任何插件代码。
+ */
+export function providesNativePage(plugin: PluginInfo): boolean {
+  return plugin.hasPage !== false;
+}
+
+/**
+ * 插件是否启用：控制台「禁用」后（后端 enabled=false）不注册菜单、页面路由与国际化，
+ * 已注册的路由一并移除；jar 仍在原位，重新启用后恢复。
+ */
+export function isPluginEnabled(plugin: PluginInfo): boolean {
+  return plugin.enabled !== false;
+}
+
+/** 移除某个插件已注册的页面路由（禁用或卸载后调用），返回是否真的移除了 */
+function removePluginRoute(router: Router, plugin: PluginInfo): boolean {
+  const pageName = pluginRouteName(plugin);
+  const container = registeredRoutes.get(pageName);
+  if (!router.hasRoute(pageName)) {
+    registeredRoutes.delete(pageName);
+    return false;
+  }
+  router.removeRoute(pageName);
+  registeredRoutes.delete(pageName);
+  // 插件新建的主菜单容器里已经没有任何页面时，容器路由也一并移除，避免直达 /xxx 落成空壳
+  if (container && container.startsWith(PLUGIN_MENU_PREFIX)) {
+    const stillUsed = [...registeredRoutes.values()].includes(container);
+    if (!stillUsed && router.hasRoute(container)) {
+      router.removeRoute(container);
+      registeredRoutes.delete(container);
+    }
+  }
+  return true;
+}
+
 async function mergePluginI18n(plugin: PluginInfo): Promise<void> {
   const dir = pluginPageDir(plugin);
   await loadPluginI18n(dir, (locale, messages) => {
@@ -196,14 +209,30 @@ async function mergePluginI18n(plugin: PluginInfo): Promise<void> {
 }
 
 /**
+ * 加载插件列表（失败返回空列表，由调用方决定是否告警）。
+ * 同一时刻的并发请求共用一次结果，避免路由守卫与 home.vue 同时触发时重复拉取。
+ */
+let pluginsInflight: Promise<PluginInfo[]> | null = null;
+function loadPlugins(): Promise<PluginInfo[]> {
+  if (!pluginsInflight) {
+    pluginsInflight = PluginsService.getAgentPlugins()
+      .then(list => list || [])
+      .finally(() => {
+        pluginsInflight = null;
+      });
+  }
+  return pluginsInflight;
+}
+
+/**
  * 把插件菜单合并进 basic.menus。
  * 必须在静态菜单装配（updatePrivilegeMenu）之后调用：以当前已装配的菜单为基底追加插件项，
  * 这样权限过滤的结果得以保留，插件只会挂到用户有权访问的主菜单下。
  */
 export async function registerPluginMenus(router: Router): Promise<void> {
-  let plugins: PluginInfo[] = [];
+  let plugins: PluginInfo[];
   try {
-    plugins = (await PluginsService.getAgentPlugins()) || [];
+    plugins = await loadPlugins();
   } catch (e) {
     console.warn('[plugin-menu] load plugins failed', e);
     return;
@@ -225,12 +254,22 @@ export async function registerPluginMenus(router: Router): Promise<void> {
   base.forEach(m => byModule.set(m.module!, m));
 
   // 先并发拉取所有带页面的插件的国际化资源（与路由注册无依赖，放循环外避免串行等待）
-  const withPage = plugins.filter(p => p.hasPage && parseMenuDecl(p));
+  const withPage = plugins.filter(p => isPluginEnabled(p) && providesNativePage(p) && parseMenuDecl(p));
   await Promise.all(withPage.map(p => mergePluginI18n(p)));
 
   for (const plugin of plugins) {
+    if (!isPluginEnabled(plugin)) {
+      // 禁用的插件：菜单项已在上面按路由名过滤掉，这里再把残留的页面路由移除，避免直达 URL 仍能打开
+      if (removePluginRoute(router, plugin)) {
+        console.info(`[plugin-menu] plugin ${plugin.name} is disabled, route removed`);
+      }
+      continue;
+    }
     const decl = parseMenuDecl(plugin);
-    if (!decl || !plugin.hasPage) {
+    if (!decl || !providesNativePage(plugin)) {
+      if (decl) {
+        console.warn(`[plugin-menu] plugin ${plugin.name} declares a menu but has no page/index.js in its jar, skipped`);
+      }
       continue;
     }
     const container = addPluginRoute(router, decl, plugin);
@@ -295,4 +334,38 @@ export async function registerPluginMenus(router: Router): Promise<void> {
     return ia - ib;
   });
   basic.setMenus(base);
+}
+
+/**
+ * 只注册插件页路由，不改动菜单与国际化。
+ *
+ * 用于路由守卫：插件页路由是动态添加的，刷新时守卫先于 home.vue 执行，此时路由还不存在，
+ * 目标地址会匹配不到而落成白屏。守卫据此先把路由补齐，再重新解析目标地址。
+ * 与 registerPluginMenus 共用 registeredRoutes 记录，重复调用不会产生重复路由。
+ *
+ * @returns 是否注册了至少一个插件页路由
+ */
+export async function registerPluginRoutes(router: Router): Promise<boolean> {
+  let plugins: PluginInfo[];
+  try {
+    plugins = await loadPlugins();
+  } catch (e) {
+    console.warn('[plugin-menu] load plugins failed', e);
+    return false;
+  }
+  let registered = false;
+  for (const plugin of plugins) {
+    if (!isPluginEnabled(plugin)) {
+      removePluginRoute(router, plugin);
+      continue;
+    }
+    const decl = parseMenuDecl(plugin);
+    if (!decl || !providesNativePage(plugin)) {
+      continue;
+    }
+    if (addPluginRoute(router, decl, plugin)) {
+      registered = true;
+    }
+  }
+  return registered;
 }

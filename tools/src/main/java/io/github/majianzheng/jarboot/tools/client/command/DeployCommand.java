@@ -92,8 +92,9 @@ public class DeployCommand extends AbstractClientCommand {
             file = FileUtils.getFile(InnerConsole.getInstance().getWordDir(), path);
         }
         if (!file.exists()) {
-            println(file.getAbsolutePath() + " is not exists.");
-            return;
+            // 目标文件/目录不存在：对调用方而言是失败，应以非零退出码结束，
+            // 而不是只打印提示后返回成功（否则程序/AI 会误判部署成功）。
+            throw failed(file.getAbsolutePath() + " is not exists.");
         }
         final String flag = "://";
         if (!loginHost.contains(flag)) {

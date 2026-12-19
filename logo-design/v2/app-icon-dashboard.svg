@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0C2347"/>
+      <stop offset="0.55" stop-color="#153566"/>
+      <stop offset="1" stop-color="#23508F"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D8E5F5"/>
+    </linearGradient>
+    <linearGradient id="c1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8B7CF6"/><stop offset="1" stop-color="#5A46D6"/>
+    </linearGradient>
+    <linearGradient id="c2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFB05C"/><stop offset="1" stop-color="#F07A32"/>
+    </linearGradient>
+    <linearGradient id="c3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FF6E7B"/><stop offset="1" stop-color="#E23A52"/>
+    </linearGradient>
+    <linearGradient id="c4" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4ED8B0"/><stop offset="1" stop-color="#1CA887"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="24" y="24" width="464" height="464" rx="100" fill="url(#bg)"/>
+
+  <!-- control panel -->
+  <rect x="92" y="86" width="328" height="340" rx="30" fill="url(#panel)"/>
+  <!-- top bar -->
+  <circle cx="122" cy="122" r="8" fill="#FF6E7B"/>
+  <circle cx="150" cy="122" r="8" fill="#FFC05C"/>
+  <circle cx="178" cy="122" r="8" fill="#4ED8B0"/>
+  <rect x="210" y="114" width="170" height="16" rx="8" fill="#C7D7EC"/>
+
+  <!-- four process rows with status bars -->
+  <g>
+    <!-- row1 script -->
+    <circle cx="126" cy="194" r="16" fill="url(#c1)"/>
+    <path d="M120 188 L114 194 L120 200 M132 188 L138 194 L132 200" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="158" y="186" width="220" height="16" rx="8" fill="#E2EBF7"/>
+    <rect x="158" y="186" width="168" height="16" rx="8" fill="url(#c1)"/>
+    <!-- row2 exe -->
+    <circle cx="126" cy="250" r="16" fill="url(#c2)"/>
+    <rect x="120" y="244" width="10" height="10" fill="none" stroke="#fff" stroke-width="2.5"/>
+    <rect x="120" y="258" width="10" height="8" fill="none" stroke="#fff" stroke-width="2.5"/>
+    <rect x="158" y="242" width="220" height="16" rx="8" fill="#E2EBF7"/>
+    <rect x="158" y="242" width="200" height="16" rx="8" fill="url(#c2)"/>
+    <!-- row3 java -->
+    <circle cx="126" cy="306" r="16" fill="url(#c3)"/>
+    <path d="M120 298 C120 294 128 294 128 298 L128 308 C128 314 140 314 140 308 L140 298 M140 296 L140 306" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <rect x="158" y="298" width="220" height="16" rx="8" fill="#E2EBF7"/>
+    <rect x="158" y="298" width="130" height="16" rx="8" fill="url(#c3)"/>
+    <!-- row4 guard -->
+    <circle cx="126" cy="362" r="16" fill="url(#c4)"/>
+    <path d="M126 354 L134 357 L134 365 C134 371 130 374 126 376 C122 374 118 371 118 365 L118 357 Z" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
+    <rect x="158" y="354" width="220" height="16" rx="8" fill="#E2EBF7"/>
+    <rect x="158" y="354" width="186" height="16" rx="8" fill="url(#c4)"/>
+  </g>
+</svg>

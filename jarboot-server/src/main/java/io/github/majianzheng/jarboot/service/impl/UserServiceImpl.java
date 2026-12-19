@@ -2,6 +2,7 @@ package io.github.majianzheng.jarboot.service.impl;
 
 import io.github.majianzheng.jarboot.common.JarbootException;
 import io.github.majianzheng.jarboot.common.pojo.PagedList;
+import io.github.majianzheng.jarboot.common.utils.PathGuard;
 import io.github.majianzheng.jarboot.common.utils.StringUtils;
 import io.github.majianzheng.jarboot.constant.AuthConst;
 import io.github.majianzheng.jarboot.dao.PrivilegeDao;
@@ -62,12 +63,7 @@ public class UserServiceImpl implements UserService {
         if (StringUtils.isEmpty(userDir)) {
             user.setUserDir(username);
         } else {
-            if (StringUtils.containsWhitespace(userDir)) {
-                throw new JarbootException("User dir:" + userDir + " contains whitespace!");
-            }
-            if (!Pattern.matches(PATTEN, userDir)) {
-                throw new JarbootException("userDir must be A-Z a-z _ 0-9 length 3 to 18");
-            }
+            checkUserDir(userDir);
             user.setUserDir(userDir);
         }
         user.setPassword(PasswordEncoderUtil.encode(password));
@@ -143,6 +139,8 @@ public class UserServiceImpl implements UserService {
             user.setRoles(roles);
         }
         if (StringUtils.isNotEmpty(userDir)) {
+            // userDir 是工作空间下的目录名，必须是合法的目录名，防止 ../ 等越界
+            checkUserDir(userDir);
             user.setUserDir(userDir);
         }
         user.setFullName(fullName);
@@ -248,7 +246,21 @@ public class UserServiceImpl implements UserService {
                 throw new JarbootException(e.getMessage(), e);
             }
         }
-        return FileUtils.getFile(avatarDir, username);
+        // username 来自接口参数，只允许是一个单纯的文件名（不允许子目录、.. 或绝对路径），防止读取其它文件
+        try {
+            return PathGuard.resolveInside(avatarDir.toPath(), PathGuard.checkFileName(username)).toFile();
+        } catch (IllegalArgumentException e) {
+            throw new JarbootException("Illegal username:" + username);
+        }
+    }
+
+    private void checkUserDir(String userDir) {
+        if (StringUtils.containsWhitespace(userDir)) {
+            throw new JarbootException("User dir:" + userDir + " contains whitespace!");
+        }
+        if (!Pattern.matches(PATTEN, userDir)) {
+            throw new JarbootException("userDir 非法（须为 3-18 位的中英文、数字或下划线）：" + userDir);
+        }
     }
 
     private void checkUsername(String username) {
@@ -259,7 +271,7 @@ public class UserServiceImpl implements UserService {
             throw new JarbootException("User:" + username + " contains whitespace!");
         }
         if (!Pattern.matches(PATTEN, username)) {
-            throw new JarbootException("Username must be A-Z a-z _ 0-9 length 3 to 18");
+            throw new JarbootException("用户名非法（须为 3-18 位的中英文、数字或下划线）：" + username);
         }
     }
 

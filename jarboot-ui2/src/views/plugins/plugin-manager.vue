@@ -2,11 +2,11 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import PluginsService from '@/services/PluginsService';
 import type { PluginInfo } from '@/types';
 import { PLUGIN_PAGE } from '@/common/route-name-constants';
-import { parseMenuDecl, pluginRouteName } from '@/common/plugin-menu';
+import { isPluginEnabled, parseMenuDecl, pluginRouteName, registerPluginMenus } from '@/common/plugin-menu';
 import PluginCard from './components/plugin-card.vue';
 import PluginDrawer from './components/plugin-drawer.vue';
 import PluginUpload from './components/plugin-upload.vue';
@@ -15,7 +15,12 @@ import { DEMO_PLUGINS, MAX_SHOW_NAME_LENGTH, normalizePlugin, pluginCodeName, pl
 
 type TypeFilter = 'all' | 'server' | 'agent';
 
-const { t } = useI18n();
+const { t, tm } = useI18n();
+/** 脚注含 <code> 标记：用 tm 取原始文案再 v-html，避免 vue-i18n 把 HTML/花括号当消息语法编译 */
+const nativePageNote = computed(() => {
+  const value = tm('PLUGIN_NATIVE_PAGE_NOTE');
+  return typeof value === 'string' ? value : '';
+});
 const route = useRoute();
 const router = useRouter();
 
@@ -59,10 +64,10 @@ async function load() {
   state.loading = true;
   try {
     if (mockMode.value) {
-      plugins.value = DEMO_PLUGINS.map(normalizePlugin);
+      plugins.value = DEMO_PLUGINS.map(p => normalizePlugin(p));
     } else {
       const list = await PluginsService.getAgentPlugins();
-      plugins.value = (list ?? []).map(normalizePlugin);
+      plugins.value = (list ?? []).map(p => normalizePlugin(p));
     }
   } catch {
     plugins.value = [];
@@ -84,6 +89,10 @@ function setView(view: 'card' | 'list') {
 
 function openPage(plugin: PluginInfo) {
   drawerVisible.value = false;
+  if (!isPluginEnabled(plugin)) {
+    ElMessage.warning(t('PLUGIN_DISABLED_OPEN_TIP'));
+    return;
+  }
   // 注册了菜单的插件走其动态路由（保持所属主菜单高亮、可返回）；否则走独立的插件页路由
   const decl = parseMenuDecl(plugin);
   if (decl && router.hasRoute(pluginRouteName(plugin))) {
@@ -147,6 +156,48 @@ async function confirmRemove(plugin: PluginInfo) {
   }
 }
 
+/**
+ * 启用/禁用：禁用时确认一次（jar 保留，随时可再启用），成功后立刻重算菜单与页面路由；
+ * 后端 Bean / agent 命令要等 Jarboot（server 插件）或目标进程（agent 插件）重启后才真正加载或卸载
+ */
+async function toggleEnabled(plugin: PluginInfo, enabled: boolean) {
+  if (enabled === isPluginEnabled(plugin)) {
+    return;
+  }
+  if (!enabled) {
+    try {
+      await ElMessageBox.confirm(t('PLUGIN_DISABLE_CONFIRM', { name: pluginName(plugin) }), t('PLUGIN_DISABLE'), {
+        type: 'warning',
+        confirmButtonText: t('PLUGIN_DISABLE_OK'),
+        cancelButtonText: t('CANCEL'),
+      });
+    } catch {
+      return;
+    }
+  }
+  if (!mockMode.value) {
+    try {
+      await PluginsService.setPluginEnabled(plugin.type, plugin.fileName, enabled);
+    } catch {
+      // 失败提示由请求拦截器统一下发
+      return;
+    }
+  }
+  plugin.enabled = enabled;
+  if (current.value && pluginKey(current.value) === pluginKey(plugin)) {
+    current.value.enabled = enabled;
+  }
+  ElMessage.success(
+    enabled ? t('PLUGIN_ENABLE_SUCCESS', { name: pluginName(plugin) }) : t('PLUGIN_DISABLE_SUCCESS', { name: pluginName(plugin) })
+  );
+  // 菜单与页面路由立即跟随：禁用的插件从菜单消失、路由移除；启用的插件重新注册
+  try {
+    await registerPluginMenus(router);
+  } catch (e) {
+    console.warn('[plugins] re-register plugin menus failed', e);
+  }
+}
+
 onMounted(load);
 </script>
 
@@ -158,7 +209,10 @@ onMounted(load);
           <span>{{ t('PLUGINS') }}</span>
           <span class="jp-tag-soft">Plugin</span>
         </h1>
-        <p>{{ t('PLUGIN_INTRO_1') }}<code>plugins/{agent|server}</code>{{ t('PLUGIN_INTRO_2') }}<code>page/</code>{{ t('PLUGIN_INTRO_3') }}</p>
+        <p>
+          {{ t('PLUGIN_INTRO_1') }}<code>plugins/{agent|server}</code>{{ t('PLUGIN_INTRO_2') }}<code>page/index.js</code
+          >{{ t('PLUGIN_INTRO_3') }}
+        </p>
       </div>
       <div class="jp-head-actions">
         <button class="jp-btn" type="button" :disabled="state.loading" @click="refresh">
@@ -271,7 +325,8 @@ onMounted(load);
           @open="openPage"
           @detail="openDetail"
           @remove="askRemove"
-          @rename="renamePlugin" />
+          @rename="renamePlugin"
+          @toggle="toggleEnabled" />
       </div>
       <div v-else class="jp-list">
         <PluginCard
@@ -282,7 +337,8 @@ onMounted(load);
           @open="openPage"
           @detail="openDetail"
           @remove="askRemove"
-          @rename="renamePlugin" />
+          @rename="renamePlugin"
+          @toggle="toggleEnabled" />
       </div>
     </template>
 
@@ -297,17 +353,16 @@ onMounted(load);
         <path d="M12 8h.01" />
         <path d="M11 12h1v4h1" />
       </svg>
-      <span>
-        插件页面访问路径：<code>/{dir}/index.html</code>
-        ，服务端把 jar 内
-        <code>page/</code>
-        资源解包到
-        <code>fe/{dir}</code>
-        后由静态资源直接返回，替换 jar 后需重新上传或重启才会重新解包。
-      </span>
+      <span v-html="nativePageNote" />
     </div>
 
-    <PluginDrawer v-model="drawerVisible" :plugin="current" @open="openPage" @remove="askRemove" @rename="renamePlugin" />
+    <PluginDrawer
+      v-model="drawerVisible"
+      :plugin="current"
+      @open="openPage"
+      @remove="askRemove"
+      @rename="renamePlugin"
+      @toggle="toggleEnabled" />
     <PluginUpload v-model="uploadVisible" @uploaded="load" />
     <PluginRemoveDialog v-model="removeVisible" :plugin="removing" @confirm="confirmRemove" />
   </div>

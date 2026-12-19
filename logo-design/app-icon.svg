@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0F2B5B"/>
+      <stop offset="0.55" stop-color="#1B3E7A"/>
+      <stop offset="1" stop-color="#2A5C9E"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DCE6F5"/>
+    </linearGradient>
+    <linearGradient id="nose" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF5A63"/>
+      <stop offset="1" stop-color="#E0324A"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD166"/>
+      <stop offset="1" stop-color="#FF7A3D"/>
+    </linearGradient>
+  </defs>
+
+  <!-- rounded square bg -->
+  <rect x="24" y="24" width="464" height="464" rx="96" fill="url(#bg)"/>
+
+  <!-- orbit arc / launch trail -->
+  <path d="M96 396 C 220 470, 420 380, 452 236" fill="none"
+        stroke="rgba(255,255,255,0.14)" stroke-width="26" stroke-linecap="round"/>
+
+  <!-- rocket body -->
+  <g>
+    <!-- body (cylinder) -->
+    <path d="M212 128 L212 318 L300 318 L300 128 Z" fill="url(#body)"/>
+    <!-- nose cone -->
+    <path d="M212 128 L256 62 L300 128 Z" fill="url(#nose)"/>
+    <!-- window porthole -->
+    <circle cx="256" cy="210" r="30" fill="#1B3E7A"/>
+    <circle cx="256" cy="210" r="22" fill="#3E86C9"/>
+    <circle cx="249" cy="203" r="7" fill="#8FC8F2" opacity="0.9"/>
+    <!-- fin left -->
+    <path d="M212 250 L180 344 L212 318 Z" fill="#E0324A"/>
+    <!-- fin right -->
+    <path d="M300 250 L332 344 L300 318 Z" fill="#E0324A"/>
+  </g>
+
+  <!-- exhaust flame -->
+  <g>
+    <path d="M238 318 L256 396 L274 318 Z" fill="url(#flame)"/>
+    <path d="M246 318 L256 360 L266 318 Z" fill="#FFF3C4"/>
+  </g>
+</svg>

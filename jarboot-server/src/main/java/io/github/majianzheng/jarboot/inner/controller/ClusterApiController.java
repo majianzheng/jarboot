@@ -13,6 +13,7 @@ import io.github.majianzheng.jarboot.common.pojo.ResponseSimple;
 import io.github.majianzheng.jarboot.common.pojo.ResponseVo;
 import io.github.majianzheng.jarboot.common.utils.HttpResponseUtils;
 import io.github.majianzheng.jarboot.monitor.MonitorService;
+import io.github.majianzheng.jarboot.monitor.vo.MonitMetric;
 import io.github.majianzheng.jarboot.monitor.vo.Server;
 import io.github.majianzheng.jarboot.service.FileService;
 import io.github.majianzheng.jarboot.service.ServerRuntimeService;
@@ -165,6 +166,17 @@ public class ClusterApiController {
     }
 
     /**
+     * 重命名文件或文件夹
+     * @param path 文件相对于工作目录的路径
+     * @param newName 新名称
+     * @return 执行结果
+     */
+    @PostMapping("file/rename")
+    public ResponseVo<String> renameFile(@RequestParam("path") String path, @RequestParam("newName") String newName) {
+        return HttpResponseUtils.success(fileService.renameFile(path, newName));
+    }
+
+    /**
      * 写文件
      * @param path 文件相对于工作目录的路径
      * @param content 文件内容
@@ -243,6 +255,12 @@ public class ClusterApiController {
     @GetMapping("/monitor/server")
     public Server getServerInfo() {
         return monitorService.getServerInfo();
+    }
+
+    @GetMapping("/monitor/history")
+    public List<MonitMetric> getServerHistory(@RequestParam(required = false) Long start,
+                                              @RequestParam(required = false) Long end) {
+        return monitorService.getHistory(null, start, end);
     }
 
     /**

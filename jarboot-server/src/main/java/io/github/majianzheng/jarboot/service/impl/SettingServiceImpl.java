@@ -6,6 +6,7 @@ import io.github.majianzheng.jarboot.base.AgentManager;
 import io.github.majianzheng.jarboot.cluster.ClusterClientManager;
 import io.github.majianzheng.jarboot.common.utils.JsonUtils;
 import io.github.majianzheng.jarboot.common.utils.OSUtils;
+import io.github.majianzheng.jarboot.common.utils.PathGuard;
 import io.github.majianzheng.jarboot.common.pojo.ResultCodeConst;
 import io.github.majianzheng.jarboot.api.constant.CommonConst;
 import io.github.majianzheng.jarboot.api.constant.SettingPropConst;
@@ -17,6 +18,7 @@ import io.github.majianzheng.jarboot.common.utils.StringUtils;
 import io.github.majianzheng.jarboot.common.notify.FrontEndNotifyEventType;
 import io.github.majianzheng.jarboot.task.TaskRunCache;
 import io.github.majianzheng.jarboot.utils.MessageUtils;
+import io.github.majianzheng.jarboot.utils.StartScriptGuard;
 import io.github.majianzheng.jarboot.utils.PropertyFileUtils;
 import io.github.majianzheng.jarboot.utils.SettingUtils;
 import org.apache.commons.io.FileUtils;
@@ -41,6 +43,7 @@ public class SettingServiceImpl implements SettingService {
 
     @Override
     public ServiceSetting getServiceSetting(String serviceName) {
+        checkServiceName(serviceName);
         ServiceSetting setting =  PropertyFileUtils.getServiceSetting(SettingUtils.getCurrentUserDir(), serviceName);
         setting.setVmContent(this.getVmOptions(serviceName, setting.getVm()));
         setting.setHost(ClusterClientManager.getInstance().getSelfHost());
@@ -99,12 +102,19 @@ public class SettingServiceImpl implements SettingService {
         if (StringUtils.isEmpty(setting.getName())) {
             throw new JarbootRunException("名称不可为空！");
         }
+        checkServiceName(setting.getName());
         if (!Arrays.asList(CommonConst.SHELL_TYPE, CommonConst.JAVA_CMD).contains(type)) {
             throw new JarbootRunException("应用类型仅支持java与shell！");
         }
         if (CommonConst.SHELL_TYPE.equals(type) && StringUtils.isEmpty(setting.getCommand())) {
             throw new JarbootRunException("启动命令不可为空！");
         }
+        // 启动命令与 VM 参数最终会被写入生成的启动脚本，禁止换行等控制字符，避免借此注入额外的脚本行。
+        // 启动命令（textarea）与 VM 选项文件内容允许多行：生成脚本时会按空格拼接为单行（见 TaskUtils），其余控制字符仍拒绝
+        StartScriptGuard.checkCommandLine(setting.getCommand(), "启动命令");
+        StartScriptGuard.checkScriptValue(setting.getVm(), "VM 参数");
+        StartScriptGuard.checkScriptValue(setting.getArgs(), "程序参数");
+        StartScriptGuard.checkCommandLine(setting.getVmContent(), "VM 选项文件");
         checkScheduleType(setting);
     }
 
@@ -154,7 +164,7 @@ public class SettingServiceImpl implements SettingService {
             setting.setVm(SettingPropConst.DEFAULT_VM_FILE);
         } else {
             if (!SettingPropConst.DEFAULT_VM_FILE.equals(vm)) {
-                checkFileExist(vm, path);
+                checkVmFileExist(setting.getName(), vm);
             }
         }
         checkAndSet(path, setting);
@@ -239,10 +249,7 @@ public class SettingServiceImpl implements SettingService {
 
     @Override
     public String getVmOptions(String serviceName, String file) {
-        Path path = SettingUtils.getPath(file);
-        if (!path.isAbsolute()) {
-            path = SettingUtils.getPath(SettingUtils.getServicePath(serviceName), file);
-        }
+        Path path = resolveVmFile(serviceName, file);
         File f = path.toFile();
         String content = StringUtils.EMPTY;
         if (f.exists()) {
@@ -260,10 +267,7 @@ public class SettingServiceImpl implements SettingService {
         if (StringUtils.isEmpty(serviceName) || StringUtils.isEmpty(file)) {
             throw new JarbootException("参数为空.");
         }
-        Path path = SettingUtils.getPath(file);
-        if (!path.isAbsolute()) {
-            path = SettingUtils.getPath(SettingUtils.getServicePath(serviceName), file);
-        }
+        Path path = resolveVmFile(serviceName, file);
         File f = path.toFile();
         if (!f.exists()) {
             if (StringUtils.isEmpty(content)) {
@@ -290,6 +294,35 @@ public class SettingServiceImpl implements SettingService {
             return;
         }
         throw new JarbootException(ResultCodeConst.NOT_EXIST, path + "不存在");
+    }
+
+    /**
+     * 服务名即服务目录名，只允许是一个单纯的目录名，防止 ../ 或绝对路径越界访问工作空间之外的目录
+     */
+    private static void checkServiceName(String serviceName) {
+        try {
+            PathGuard.checkFileName(serviceName);
+        } catch (IllegalArgumentException e) {
+            throw new JarbootRunException("非法的服务名称：" + serviceName);
+        }
+    }
+
+    /**
+     * VM 参数文件只允许位于当前服务目录内：相对路径基于服务目录解析，绝对路径也必须落在服务目录内
+     */
+    private static Path resolveVmFile(String serviceName, String file) {
+        checkServiceName(serviceName);
+        try {
+            return PathGuard.resolveInside(SettingUtils.getServicePath(serviceName), file);
+        } catch (IllegalArgumentException e) {
+            throw new JarbootException(ResultCodeConst.VALIDATE_FAILED, "非法的VM参数文件路径：" + file);
+        }
+    }
+
+    private void checkVmFileExist(String serviceName, String file) {
+        if (!Files.isRegularFile(resolveVmFile(serviceName, file))) {
+            throw new JarbootException(ResultCodeConst.NOT_EXIST, file + "不存在");
+        }
     }
 
     private void checkFileExist(String file, String serverPath) {

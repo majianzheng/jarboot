@@ -15,7 +15,9 @@ import io.github.majianzheng.jarboot.tools.client.help.CliExamples;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -156,6 +158,25 @@ public class ServiceCommand extends AbstractClientCommand implements Subscriber<
     private void echoServices() {
         final List<ServiceInstance> matched = new ArrayList<>();
         wrapperList(this.client.getServiceGroup(), matched);
+        if (json) {
+            // 与 list/info 保持一致：--json 时输出结构化数据，供程序/AI 解析
+            final List<Map<String, Object>> rows = new ArrayList<>(matched.size());
+            matched.forEach(service -> {
+                final Map<String, Object> item = new java.util.LinkedHashMap<>(8);
+                item.put("name", service.getName());
+                item.put("sid", service.getSid());
+                item.put("group", service.getGroup());
+                item.put("status", service.getStatus());
+                item.put("host", service.getHost());
+                item.put("online", null != service.getOnline() && service.getOnline());
+                rows.add(item);
+            });
+            final Map<String, Object> result = new java.util.LinkedHashMap<>(4);
+            result.put("count", rows.size());
+            result.put("services", rows);
+            printlnJson(result);
+            return;
+        }
         final List<List<String>> rows = new ArrayList<>(matched.size());
         matched.forEach(service -> rows.add(Arrays.asList(
                 StringUtils.isEmpty(service.getSid()) ? "-" : service.getSid(),

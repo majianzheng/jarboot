@@ -93,6 +93,12 @@ const loadNode = (node: Node, resolve: (data: Tree[]) => void) => {
 };
 
 function getSelectNode(node: Node): Node {
+  // Context-menu / row-tool commands carry the row they were clicked on: act on THAT row (a right click does not
+  // change the tree's current node, otherwise e.g. 删除 would target whichever row was selected before).
+  // Only the root row's own toolbar (no parent) keeps the "current node is the target directory" behaviour.
+  if (node?.data?.parent) {
+    return node;
+  }
   const nodeData = treeRef.value?.getCurrentNode() as FileNode;
   if (nodeData) {
     node = treeRef.value?.getNode(nodeData) as Node;
@@ -222,16 +228,24 @@ function upload(node: Node) {
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = '*/*';
+  input.style.display = 'none';
+  const cleanup = () => input.remove();
   input.onchange = async () => {
-    if (!input.files?.length) {
-      return;
+    try {
+      if (!input.files?.length) {
+        return;
+      }
+      const file = input.files[0];
+      const clusterHost = props.clusterHost || '';
+      await uploadStore.upload(file, 'workspace', '', path, clusterHost, fileInfo => uploadFinished(node, fileInfo.filename));
+    } finally {
+      cleanup();
     }
-    const file = input.files[0];
-    const clusterHost = props.clusterHost || '';
-    await uploadStore.upload(file, 'workspace', '', path, clusterHost, fileInfo => uploadFinished(node, fileInfo.filename));
   };
-  input.dispatchEvent(new MouseEvent('click'));
-  input.remove();
+  input.addEventListener('cancel', cleanup);
+  // 浏览器只允许用户激活的 click() 打开文件选择框；脱离文档的 input 或 dispatchEvent 合成的 click 都可能被忽略。
+  document.body.appendChild(input);
+  input.click();
 }
 
 function uploadFinished(node: Node, filename: string) {

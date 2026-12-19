@@ -3,6 +3,8 @@ package io.github.majianzheng.jarboot.terminal;
 import io.github.majianzheng.jarboot.api.constant.CommonConst;
 import io.github.majianzheng.jarboot.common.JarbootException;
 import io.github.majianzheng.jarboot.common.JarbootThreadFactory;
+import io.github.majianzheng.jarboot.common.pojo.ResultCodeConst;
+import io.github.majianzheng.jarboot.common.utils.PathGuard;
 import io.github.majianzheng.jarboot.common.utils.BannerUtils;
 import io.github.majianzheng.jarboot.common.utils.OSUtils;
 import io.github.majianzheng.jarboot.common.utils.StringUtils;
@@ -68,6 +70,9 @@ public class TerminalProcess {
             readerThread.start();
             logger.info("启动终端session:{}，宽：{}, 高：{}, 工作目录: {}", session.getId(), col, row, directory);
         } catch (Exception e) {
+            if (e instanceof JarbootException) {
+                throw (JarbootException) e;
+            }
             throw new JarbootException(e.getMessage(), e);
         }
     }
@@ -113,13 +118,19 @@ public class TerminalProcess {
     }
 
     private String getWorkDirectory(Session session) {
+        File workspace = new File(SettingUtils.getWorkspace());
         String userDir = getRequestParam(session, CommonConst.USER_DIR);
-        File dir = StringUtils.isEmpty(userDir) ? FileUtils.getFile(SettingUtils.getWorkspace()) : FileUtils.getFile(SettingUtils.getWorkspace(), userDir);
-        if (dir.isDirectory() && dir.exists()) {
-            return dir.getAbsolutePath();
+        if (StringUtils.isEmpty(userDir)) {
+            return workspace.getAbsolutePath();
         }
-        dir = FileUtils.getFile(SettingUtils.getWorkspace());
-        return dir.getAbsolutePath();
+        File dir;
+        try {
+            //userDir 来自前端请求，只能是工作空间下的一个普通目录名，不允许 ../ 或绝对路径
+            dir = PathGuard.resolveInside(workspace.toPath(), PathGuard.checkFileName(userDir)).toFile();
+        } catch (IllegalArgumentException e) {
+            throw new JarbootException(ResultCodeConst.INVALID_PARAM, "非法的工作目录：" + e.getMessage());
+        }
+        return dir.isDirectory() ? dir.getAbsolutePath() : workspace.getAbsolutePath();
     }
 
     private String getRequestParam(Session session, String key) {

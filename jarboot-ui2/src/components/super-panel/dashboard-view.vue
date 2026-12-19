@@ -12,8 +12,8 @@
             <div ref="heapChartRef" :style="{ width: '100%', height: chartHeight }"></div>
             <span class="mem-board-tool">
               <el-radio-group size="small" v-model="state.memType" @change="updateHeapChart(state.history)">
-                <el-radio label="heap" size="small">{{ $t('HEAP') }}</el-radio>
-                <el-radio label="nonheap" size="small">{{ $t('NON_HEAP') }}</el-radio>
+                <el-radio value="heap" size="small">{{ $t('HEAP') }}</el-radio>
+                <el-radio value="nonheap" size="small">{{ $t('NON_HEAP') }}</el-radio>
               </el-radio-group>
               <el-select @change="updateHeapChart(state.history)" size="small" v-if="'heap' === state.memType" v-model="state.heapOption">
                 <el-option v-for="opt in state.heapOptions" :value="opt" :key="opt" :label="opt"></el-option>
@@ -35,8 +35,8 @@
           <div class="board-panel">
             <div class="mem-switch-tool">
               <el-radio-group size="small" v-model="state.memoryType" @change="updateMemChart">
-                <el-radio label="heap" size="small">{{ $t('HEAP') }}</el-radio>
-                <el-radio label="nonheap" size="small">{{ $t('NON_HEAP') }}</el-radio>
+                <el-radio value="heap" size="small">{{ $t('HEAP') }}</el-radio>
+                <el-radio value="nonheap" size="small">{{ $t('NON_HEAP') }}</el-radio>
               </el-radio-group>
             </div>
             <div ref="memChartRef" :style="{ width: '100%', height: chartHeight }"></div>

@@ -41,7 +41,6 @@
                 <includes>
 <!--                    <include>META-INF/services/io.github.majianzheng.jarboot.api.cmd.spi.CommandProcessor</include>-->
                     <include>META-INF/**/*</include>
-<!--                    <include>page/index.html</include>-->
                     <include>page/**/*</include>
                 </includes>
             </resource>

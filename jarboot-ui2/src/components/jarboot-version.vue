@@ -1,9 +1,14 @@
 <template>
   <div class="version-title" v-show="store.version">
-    <el-button link type="warning" @click="state.upgradeDialog = true">
-      <template #icon><icon-pro icon="icon-upgrade" size="18px"></icon-pro></template>
-      {{ $t('UPGRADE') }}
-    </el-button>
+    <el-badge
+      :is-dot="state.hasNewVersion"
+      class="ver-upgrade-badge"
+      :title="state.hasNewVersion ? $t('UPGRADE_NEW_FOUND', { version: state.release?.latestVersion }) : undefined">
+      <el-button link type="warning" @click="openUpgradeDialog">
+        <template #icon><icon-pro icon="icon-upgrade" size="18px"></icon-pro></template>
+        {{ $t('UPGRADE') }}
+      </el-button>
+    </el-badge>
     <el-button link icon="Service" type="primary" @click="state.dialog = true">{{ $t('HELP') }}</el-button>
     <el-dialog v-model="state.dialog" :title="$t('HELP')" width="680px" append-to-body>
       <el-form label-suffix=":" label-width="auto">
@@ -70,20 +75,74 @@
             </div>
           </el-form-item>
         </template>
+        <!-- 开发 / 调试模式：源码或 IDE 启动，不是发行包，安装包升级没有意义（后端也会拒绝） -->
+        <template v-else-if="store.dev">
+          <el-alert :title="$t('UPGRADE_DEV_MODE')" :description="$t('UPGRADE_DEV_MODE_DESC')" type="warning" show-icon :closable="false" />
+        </template>
         <template v-else>
           <el-form-item :label="$t('INSTALL_PACKAGE')" v-if="!store.upgradeLoading">
             <el-radio-group v-model="state.upgradeForm.upgradePackage" :disabled="store.upgradeLoading">
-              <el-radio :label="$t('PACKAGE_FROM_URL')" :value="0"></el-radio>
-              <el-radio :label="$t('PACKAGE_FROM_LOCAL')" :value="1"></el-radio>
+              <el-radio :label="$t('PACKAGE_ONLINE')" :value="0"></el-radio>
+              <el-radio :label="$t('PACKAGE_FROM_URL')" :value="1"></el-radio>
+              <el-radio :label="$t('PACKAGE_FROM_LOCAL')" :value="2"></el-radio>
             </el-radio-group>
           </el-form-item>
-          <el-form-item v-if="!store.upgradeLoading && state.upgradeForm.upgradePackage === 0" :label="$t('PACKAGE_FROM_URL')">
+          <!-- ---------------------------------------------- 在线升级：自动检查新版本、从 Gitee / GitHub 下载安装 ---------------------------------------------- -->
+          <template v-if="!store.upgradeLoading && state.upgradeForm.upgradePackage === 0">
+            <el-form-item :label="$t('CURRENT_VER')">
+              <span>v{{ store.version }}</span>
+            </el-form-item>
+            <el-form-item :label="$t('LATEST_VER')">
+              <div class="ver-check">
+                <div v-if="state.checking" class="ver-check-line">
+                  <el-text type="info">{{ $t('CHECKING') }}</el-text>
+                </div>
+                <div v-else-if="state.release?.latestVersion" class="ver-check-line">
+                  <b>v{{ state.release.latestVersion }}</b>
+                  <el-tag v-if="state.release.hasNewVersion" type="success" size="small" effect="plain">{{ $t('HAS_NEW_VERSION') }}</el-tag>
+                  <el-tag v-else type="info" size="small" effect="plain">{{ $t('ALREADY_LATEST') }}</el-tag>
+                  <el-link v-if="preferredRelease?.releaseNotesUrl" :href="preferredRelease.releaseNotesUrl" type="primary" target="_blank">
+                    {{ $t('RELEASE_NOTES') }}
+                  </el-link>
+                  <el-button link type="primary" size="small" @click="checkUpdate(true)">{{ $t('RECHECK') }}</el-button>
+                </div>
+                <div v-else class="ver-check-line">
+                  <el-text type="danger">{{ $t('CHECK_FAILED') }}</el-text>
+                  <el-button link type="primary" size="small" @click="checkUpdate(true)">{{ $t('RETRY') }}</el-button>
+                </div>
+                <div v-if="state.release?.sources?.length" class="ver-sources">
+                  <span v-for="s in state.release.sources" :key="s.source" class="ver-source" :class="{ ok: s.ok, bad: !s.ok }">
+                    <i></i>
+                    <span>{{ sourceLabel(s.source) }}</span>
+                    <template v-if="s.ok">
+                      <span>v{{ s.version }}</span>
+                      <span v-if="s.assetName" class="ver-source-asset"
+                        >{{ s.assetName }}{{ s.assetSize ? ` · ${formatSize(s.assetSize)}` : '' }}</span
+                      >
+                    </template>
+                    <span v-else class="ver-source-err">{{ s.error || $t('CHECK_FAILED') }}</span>
+                  </span>
+                </div>
+              </div>
+            </el-form-item>
+            <el-form-item :label="$t('UPGRADE_SOURCE')">
+              <el-radio-group v-model="state.upgradeForm.source">
+                <el-radio :label="$t('SOURCE_AUTO')" value="auto"></el-radio>
+                <el-radio label="Gitee" value="gitee"></el-radio>
+                <el-radio label="GitHub" value="github"></el-radio>
+              </el-radio-group>
+            </el-form-item>
+            <el-form-item>
+              <el-text type="info" size="small">{{ $t('ONLINE_UPGRADE_TIP', { name: onlineAssetName }) }}</el-text>
+            </el-form-item>
+          </template>
+          <el-form-item v-if="!store.upgradeLoading && state.upgradeForm.upgradePackage === 1" :label="$t('PACKAGE_FROM_URL')">
             <el-input
               v-model="state.upgradeForm.url"
               placeholder="https:// ... /jarboot/releases/ ......  /jarboot-bin-v*.*.*.zip"
               :disabled="store.upgradeLoading"></el-input>
           </el-form-item>
-          <el-form-item v-if="!store.upgradeLoading && state.upgradeForm.upgradePackage === 1" :label="$t('PACKAGE_FROM_LOCAL')">
+          <el-form-item v-if="!store.upgradeLoading && state.upgradeForm.upgradePackage === 2" :label="$t('PACKAGE_FROM_LOCAL')">
             <el-upload
               drag
               ref="uploadRef"
@@ -127,7 +186,7 @@
       </el-form>
       <template #footer>
         <el-button @click="state.upgradeDialog = false" :loading="store.upgradeLoading">{{ $t('CLOSE') }}</el-button>
-        <el-button v-if="!store.inDocker" type="primary" :loading="store.upgradeLoading" @click="upgrade">
+        <el-button v-if="!store.inDocker && !store.dev" type="primary" :loading="store.upgradeLoading" @click="upgrade">
           {{ $t('SUBMIT_BTN') }}
         </el-button>
       </template>
@@ -167,7 +226,7 @@
 
 <script setup lang="ts">
 import { useBasicStore } from '@/stores';
-import { nextTick, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { DOCS_URL } from '@/common/CommonConst';
 import type { UploadInstance, UploadUserFile } from 'element-plus';
 import CommonNotice from '@/common/CommonNotice';
@@ -176,6 +235,8 @@ import { MSG_EVENT } from '@/common/EventConst';
 import type { MsgData } from '@/types';
 import CommonUtils from '@/common/CommonUtils';
 import Request from '@/common/Request';
+import UpgradeService from '@/services/UpgradeService';
+import type { ReleaseInfo, ReleaseSource } from '@/types';
 
 type UpgradeProgress = {
   host: string;
@@ -190,9 +251,16 @@ const state = reactive({
   cliDownloadUrl: `${window.location.protocol}//${window.location.host}/api/jarboot/public/serverRuntime/client-tools.zip`,
   upgradeForm: {
     upgradePackage: 0,
+    /** 在线升级的下载源：auto（Gitee 优先）/ gitee / github */
+    source: 'auto',
     url: '',
     file: [] as UploadUserFile[],
   },
+  /** 检查更新结果（null 表示尚未检查或检查失败） */
+  release: null as ReleaseInfo | null,
+  checking: false,
+  /** 有新版本时升级按钮右上角显示红点 */
+  hasNewVersion: false,
   process: {} as UpgradeProgress,
   processInfo: [] as string[],
   upgradeSuccessDialog: false,
@@ -234,14 +302,90 @@ function clearForm() {
   state.process = {} as UpgradeProgress;
 }
 
+const SOURCE_LABELS: Record<string, string> = { gitee: 'Gitee', github: 'GitHub' };
+
+function sourceLabel(source?: string | null) {
+  return SOURCE_LABELS[source || ''] || source || '-';
+}
+
+/** 首选来源（Gitee 优先）的发布信息，用于发布说明链接 */
+const preferredRelease = computed<ReleaseSource | null>(() => {
+  const info = state.release;
+  if (!info?.sources?.length) {
+    return null;
+  }
+  return info.sources.find(s => s.ok && s.source === info.source) || info.sources.find(s => s.ok) || null;
+});
+
+/** 在线升级将要下载的安装包名：按所选来源取，auto 时取首选来源 */
+const onlineAssetName = computed(() => {
+  const info = state.release;
+  if (!info?.sources?.length) {
+    return 'jarboot-bin-v*.zip';
+  }
+  const pick =
+    state.upgradeForm.source === 'auto' ? preferredRelease.value : info.sources.find(s => s.ok && s.source === state.upgradeForm.source) || null;
+  return pick?.assetName || `jarboot-bin-v${info.latestVersion || '*'}.zip`;
+});
+
+function formatSize(size: number) {
+  if (size < 1024 * 1024) {
+    return `${(size / 1024).toFixed(0)} KB`;
+  }
+  return `${(size / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/**
+ * 检查更新：后端同时查询 Gitee 与 GitHub（各 5 秒连接超时，结果缓存 5 分钟），不会卡住界面
+ */
+async function checkUpdate(force = false) {
+  if (state.checking) {
+    return;
+  }
+  state.checking = true;
+  try {
+    const info = await UpgradeService.checkLatest(force);
+    state.release = info ?? null;
+    state.hasNewVersion = !!info?.hasNewVersion;
+  } catch {
+    state.release = null;
+    state.hasNewVersion = false;
+  } finally {
+    state.checking = false;
+  }
+}
+
+function openUpgradeDialog() {
+  state.upgradeDialog = true;
+  // 打开时还没检查过（或上次检查失败）就自动查一次；dev（源码 / IDE 启动）不支持升级，不查
+  if (!state.release && !state.checking && !store.dev) {
+    checkUpdate(false);
+  }
+}
+
 function formatVerTitle() {
   const mode = store.host ? CommonUtils.translate('CLUSTER_MODE') : CommonUtils.translate('STANDALONE');
   const inDocker = store.inDocker ? '(Docker)' : '';
-  return `v${store.version} - ${mode} ${inDocker}`;
+  const dev = store.dev ? '(Dev)' : '';
+  return `v${store.version} - ${mode} ${inDocker} ${dev}`.trim();
 }
 
 function upgrade() {
-  if (1 === state.upgradeForm.upgradePackage) {
+  if (0 === state.upgradeForm.upgradePackage) {
+    if (!state.release) {
+      CommonNotice.warn(CommonUtils.translate('CHECK_UPDATE'));
+      checkUpdate(true);
+      return;
+    }
+    WsManager.upgrading = true;
+    store.upgradeLoading = true;
+    const version = state.release.latestVersion || undefined;
+    UpgradeService.upgradeOnline(state.upgradeForm.source, version).catch(() => {
+      // 失败提示由请求拦截器统一下发；恢复按钮状态
+      store.upgradeLoading = false;
+      WsManager.upgrading = false;
+    });
+  } else if (2 === state.upgradeForm.upgradePackage) {
     if (state.upgradeForm.file.length < 1) {
       CommonNotice.warn(CommonUtils.translate('SELECT_UPGRADE_PACKAGE'));
       return;
@@ -316,6 +460,8 @@ async function reconnectHandler() {
     WsManager.upgrading = false;
     await store.init();
     state.reloadTime = Date.now() + 10000;
+    state.release = null;
+    state.hasNewVersion = false;
     state.upgradeSuccessDialog = true;
   }
 }
@@ -328,6 +474,10 @@ function reloadPage() {
 onMounted(() => {
   WsManager.addMessageHandler(MSG_EVENT.UPGRADE_PROGRESS, upgradeProgress);
   WsManager.addReconnectSuccessHandler('upgrade', reconnectHandler);
+  // 静默检查一次新版本：有新版本时升级按钮上显示红点，不打扰用户；docker 走镜像升级、dev 是源码启动，都不检查
+  if (!store.inDocker && !store.dev) {
+    checkUpdate(false);
+  }
 });
 
 onUnmounted(() => {
@@ -348,5 +498,55 @@ onUnmounted(() => {
   color: var(--el-text-color-regular);
   display: inline-block;
   font-size: var(--el-font-size-small);
+}
+.ver-upgrade-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 12px;
+}
+.ver-check {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.ver-check-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ver-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.ver-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--el-text-color-placeholder);
+  }
+
+  &.ok i {
+    background: var(--el-color-success);
+  }
+
+  &.bad i {
+    background: var(--el-color-danger);
+  }
+}
+.ver-source-asset {
+  color: var(--el-text-color-placeholder);
+}
+.ver-source-err {
+  color: var(--el-color-danger);
 }
 </style>

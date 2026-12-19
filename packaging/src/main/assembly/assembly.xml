@@ -3,6 +3,8 @@
   xsi:schemaLocation="http://maven.apache.org/plugins/maven-assembly-plugin/assembly/1.1.1 http://maven.apache.org/xsd/assembly-1.1.1.xsd">
   <id>bin</id>
   <includeBaseDirectory>true</includeBaseDirectory>
+  <!-- 解压后的根目录固定叫 jarboot/（升级脚本与用户习惯都依赖它），不随发布包文件名变化 -->
+  <baseDirectory>jarboot</baseDirectory>
   <formats>
     <format>dir</format>
     <format>zip</format>
@@ -25,6 +27,11 @@
     <fileSet>
       <directory>../jarboot-ui2/dist</directory>
       <outputDirectory>fe/jarboot</outputDirectory>
+    </fileSet>
+    <!-- 移动端控制台：服务端识别触屏设备后 302 到 /jarboot/m/ -->
+    <fileSet>
+      <directory>../jarboot-mobile/dist</directory>
+      <outputDirectory>fe/jarboot/m</outputDirectory>
     </fileSet>
     <fileSet>
       <directory>../jarboot-server/target/smart-doc</directory>
@@ -69,12 +76,16 @@
       <destName>plugins/agent/shell-plugin.jar</destName>
     </file>
     <file>
-      <source>../plugins/demo-server-plugin/target/demo-server-plugin.jar</source>
-      <destName>plugins/server/demo-server-plugin.jar</destName>
+      <source>../plugins/develop-help-plugin/target/develop-help-plugin.jar</source>
+      <destName>plugins/server/develop-help-plugin.jar</destName>
     </file>
     <file>
       <source>../plugins/mcp-plugin/target/mcp-plugin.jar</source>
       <destName>plugins/server/mcp-plugin.jar</destName>
+    </file>
+    <file>
+      <source>../plugins/ai-chat-plugin/target/ai-chat-plugin.jar</source>
+      <destName>plugins/server/ai-chat-plugin.jar</destName>
     </file>
     <file>
       <source>src/main/conf/cluster.conf</source>

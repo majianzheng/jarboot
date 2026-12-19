@@ -2,7 +2,7 @@
 import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { PluginInfo } from '@/types';
-import { formatSize, formatTime, pluginName } from '../plugin-utils';
+import { formatSize, formatTime, pluginEnabled, pluginName } from '../plugin-utils';
 
 const props = withDefaults(
   defineProps<{
@@ -18,12 +18,14 @@ const emit = defineEmits<{
   (e: 'detail', plugin: PluginInfo): void;
   (e: 'remove', plugin: PluginInfo): void;
   (e: 'rename', plugin: PluginInfo, showName: string): void;
+  (e: 'toggle', plugin: PluginInfo, enabled: boolean): void;
 }>();
 
 const { t } = useI18n();
 
 const isServer = computed(() => props.plugin.type === 'server');
 const hasPage = computed(() => props.plugin.hasPage !== false);
+const enabled = computed(() => pluginEnabled(props.plugin));
 const displayName = computed(() => pluginName(props.plugin));
 const sizeText = computed(() => formatSize(props.plugin.size));
 const timeText = computed(() => formatTime(props.plugin.lastModified));
@@ -31,6 +33,17 @@ const timeText = computed(() => formatTime(props.plugin.lastModified));
 const editing = ref(false);
 const draft = ref('');
 const inputRef = ref<HTMLInputElement | null>(null);
+const toggling = ref(false);
+
+/** 防止连点；实际请求由父组件处理 */
+function onToggle() {
+  if (toggling.value) {
+    return;
+  }
+  toggling.value = true;
+  emit('toggle', props.plugin, !enabled.value);
+  setTimeout(() => (toggling.value = false), 500);
+}
 
 function startRename() {
   editing.value = true;
@@ -94,8 +107,9 @@ function commitRename() {
             @keydown.enter.prevent="commitRename"
             @keydown.esc.prevent="cancelRename"
             @blur="cancelRename" />
-          <span v-else class="jp-name">{{ displayName }}</span>
+          <span v-else class="jp-name" :class="{ 'jp-off-name': !enabled }">{{ displayName }}</span>
           <span class="jp-tag" :class="isServer ? 'jp-srv' : 'jp-agt'">{{ isServer ? 'Server' : 'Agent' }}</span>
+          <span v-if="!enabled" class="jp-tag jp-off">{{ t('PLUGIN_DISABLED_STATE') }}</span>
         </div>
         <div class="jp-fileline">
           <span>{{ plugin.fileName }}</span>
@@ -116,6 +130,17 @@ function commitRename() {
         <span>{{ timeText }}</span>
       </span>
       <div class="jp-acts">
+        <button
+          class="jp-switch"
+          :class="{ 'jp-on': enabled }"
+          type="button"
+          role="switch"
+          :aria-checked="enabled"
+          :disabled="toggling"
+          :title="enabled ? t('PLUGIN_DISABLE_TIP') : t('PLUGIN_ENABLE_TIP')"
+          @click.stop="onToggle">
+          <i></i>
+        </button>
         <button class="jp-icon-act" type="button" :title="t('PLUGIN_RENAME')" @click.stop="startRename">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 20h4l10-10a2.1 2.1 0 0 0-3-3L5 17v3z" />
@@ -135,7 +160,10 @@ function commitRename() {
             <path d="M6.5 7l.9 12a1 1 0 0 0 1 1h7.2a1 1 0 0 0 1-1l.9-12" />
           </svg>
         </button>
-        <button v-if="hasPage" class="jp-btn jp-sm jp-primary" type="button" @click.stop="emit('open', plugin)">
+        <button v-if="hasPage && enabled" class="jp-btn jp-sm jp-primary" type="button" @click.stop="emit('open', plugin)">
+          {{ t('PLUGIN_OPEN') }}
+        </button>
+        <button v-else-if="hasPage" class="jp-btn jp-sm" type="button" disabled :title="t('PLUGIN_DISABLED_OPEN_TIP')">
           {{ t('PLUGIN_OPEN') }}
         </button>
         <button v-else class="jp-btn jp-sm" type="button" disabled :title="t('PLUGIN_NO_PAGE_TIP')">
@@ -178,7 +206,7 @@ function commitRename() {
         @keydown.enter.prevent="commitRename"
         @keydown.esc.prevent="cancelRename"
         @blur="cancelRename" />
-      <b v-else>{{ displayName }}</b>
+      <b v-else :class="{ 'jp-off-name': !enabled }">{{ displayName }}</b>
       <span>{{ plugin.fileName }} · {{ sizeText }}</span>
     </div>
 
@@ -186,10 +214,22 @@ function commitRename() {
 
     <div class="jp-lmeta">
       <span class="jp-tag" :class="isServer ? 'jp-srv' : 'jp-agt'">{{ isServer ? 'Server' : 'Agent' }}</span>
+      <span v-if="!enabled" class="jp-tag jp-off">{{ t('PLUGIN_DISABLED_STATE') }}</span>
       <span>{{ timeText }}</span>
     </div>
 
     <div class="jp-acts">
+      <button
+        class="jp-switch"
+        :class="{ 'jp-on': enabled }"
+        type="button"
+        role="switch"
+        :aria-checked="enabled"
+        :disabled="toggling"
+        :title="enabled ? t('PLUGIN_DISABLE_TIP') : t('PLUGIN_ENABLE_TIP')"
+        @click.stop="onToggle">
+        <i></i>
+      </button>
       <button class="jp-icon-act" type="button" :title="t('PLUGIN_RENAME')" @click.stop="startRename">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4 20h4l10-10a2.1 2.1 0 0 0-3-3L5 17v3z" />
@@ -213,8 +253,9 @@ function commitRename() {
         class="jp-btn jp-sm"
         :class="{ 'jp-primary': hasPage }"
         type="button"
-        :disabled="!hasPage"
-        @click.stop="hasPage && emit('open', plugin)">
+        :disabled="!hasPage || !enabled"
+        :title="hasPage && !enabled ? t('PLUGIN_DISABLED_OPEN_TIP') : undefined"
+        @click.stop="hasPage && enabled && emit('open', plugin)">
         {{ t('PLUGIN_UI_SHORT') }}
       </button>
     </div>

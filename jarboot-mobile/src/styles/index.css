@@ -1,0 +1,506 @@
+/* ==========================================================================
+   JarBoot Mobile · 设计系统
+   品牌色：靛蓝 → 青绿 渐变；浅色为默认，深色为深海军蓝（不是纯黑）
+   ========================================================================== */
+:root {
+  --jb-brand: #4f6ef7;
+  --jb-brand-2: #22c1c3;
+  --jb-brand-soft: rgba(79, 110, 247, 0.1);
+  --jb-gradient: linear-gradient(135deg, #5b7cfa 0%, #22c1c3 100%);
+
+  --jb-page-bg: #f2f4f9;
+  --jb-card-bg: #ffffff;
+  --jb-card-bg-2: #f7f8fc;
+  --jb-header-bg: #ffffff;
+  --jb-text: #1b2430;
+  --jb-text-2: #5f6b7a;
+  --jb-text-3: #9aa3b2;
+  --jb-line: #e9edf3;
+  --jb-fill: #eef1f6;
+  --jb-shadow: 0 2px 14px rgba(29, 41, 66, 0.06);
+  --jb-shadow-lg: 0 10px 30px rgba(29, 41, 66, 0.1);
+
+  --jb-ok: #10b981;
+  --jb-warn: #f59e0b;
+  --jb-danger: #ef4444;
+  --jb-info: #64748b;
+
+  --jb-term-bg: #fbfcfe;
+  --jb-term-fg: #2a3340;
+
+  /* 输入框占位符：比 --jb-text-3 更深，看起来是“可输入”而不是禁用 */
+  --jb-input-ph: #8a93a3;
+  --jb-input-focus: rgba(79, 110, 247, 0.12);
+
+  --jb-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --van-tabbar-height: 56px;
+
+  color-scheme: light;
+}
+
+html.dark {
+  --jb-brand: #6f8bff;
+  --jb-brand-2: #2fd4d6;
+  --jb-brand-soft: rgba(111, 139, 255, 0.14);
+  --jb-gradient: linear-gradient(135deg, #4c6bf0 0%, #1fb0b2 100%);
+
+  --jb-page-bg: #0e1320;
+  --jb-card-bg: #182032;
+  --jb-card-bg-2: #1e2740;
+  --jb-header-bg: #0e1320;
+  --jb-text: #e8ecf3;
+  --jb-text-2: #a3adbf;
+  --jb-text-3: #6f7a8e;
+  --jb-line: #263046;
+  --jb-fill: #222c44;
+  --jb-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+  --jb-shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.45);
+
+  --jb-ok: #34d399;
+  --jb-warn: #fbbf24;
+  --jb-danger: #f87171;
+
+  --jb-term-bg: #121a2c;
+  --jb-term-fg: #d5dce8;
+
+  --jb-input-ph: #7f8a9c;
+  --jb-input-focus: rgba(111, 139, 255, 0.18);
+
+  color-scheme: dark;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--jb-page-bg);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+body {
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  color: var(--jb-text);
+}
+
+/* ---------- 页面骨架 ---------- */
+.jb-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--jb-page-bg);
+}
+
+.jb-page__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 底栏自带 placeholder 占位，内容区不需要再预留底栏高度 */
+.jb-page__body--with-tabbar {
+  padding-bottom: 8px;
+}
+
+.jb-pad {
+  padding: 0 16px;
+}
+
+/* ---------- 导航栏：与页面同色、无分割线、毛玻璃 ---------- */
+.jb-page .van-nav-bar {
+  background: var(--jb-header-bg);
+}
+
+/* ---------- 触控：去掉双击缩放等待，按下立即响应 ---------- */
+html,
+body {
+  touch-action: manipulation;
+}
+.jb-page .van-nav-bar__title {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.jb-page .van-nav-bar .van-icon {
+  color: var(--jb-text);
+}
+
+/* ---------- 卡片 ---------- */
+.jb-card {
+  background: var(--jb-card-bg);
+  border-radius: 18px;
+  box-shadow: var(--jb-shadow);
+}
+.jb-card + .jb-card {
+  margin-top: 12px;
+}
+.jb-card--flat {
+  box-shadow: none;
+  border: 1px solid var(--jb-line);
+}
+
+/* 区块标题 */
+.jb-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 4px 10px;
+}
+.jb-section__title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--jb-text);
+}
+.jb-section__sub {
+  font-size: 12px;
+  color: var(--jb-text-3);
+  margin-left: 8px;
+  font-weight: 500;
+}
+.jb-section__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--jb-text-2);
+  background: none;
+  border: none;
+  padding: 6px;
+  cursor: pointer;
+}
+
+/* 圆形图标按钮（列表右侧的主操作） */
+.jb-fab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: var(--jb-brand-soft);
+  color: var(--jb-brand);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease;
+}
+.jb-fab:active {
+  transform: scale(0.92);
+}
+.jb-fab--ok {
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--jb-ok);
+}
+.jb-fab--danger {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--jb-danger);
+}
+.jb-fab--warn {
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--jb-warn);
+}
+
+/* 主按钮：品牌渐变、大圆角 */
+.jb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  background: var(--jb-gradient);
+  color: #fff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.15s ease, transform 0.12s ease;
+}
+.jb-btn:active {
+  transform: scale(0.98);
+}
+.jb-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.jb-btn--block {
+  width: 100%;
+}
+.jb-btn--ghost {
+  background: var(--jb-card-bg-2);
+  color: var(--jb-text);
+  box-shadow: inset 0 0 0 1px var(--jb-line);
+}
+.jb-btn--ghost:disabled {
+  opacity: 0.4;
+}
+.jb-btn--danger {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--jb-danger);
+  box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.25);
+}
+
+/* 状态点 */
+.jb-dot {
+  position: relative;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--jb-text-3);
+  flex: none;
+}
+.jb-dot--running,
+.jb-dot--attached,
+.jb-dot--trusted {
+  background: var(--jb-ok);
+}
+.jb-dot--running::after,
+.jb-dot--attached::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: var(--jb-ok);
+  opacity: 0.25;
+  will-change: transform, opacity;
+  animation: jb-pulse 1.8s ease-out infinite;
+}
+.jb-dot--starting,
+.jb-dot--attaching,
+.jb-dot--schedule_task_running {
+  background: var(--jb-warn);
+}
+.jb-dot--stopping {
+  background: var(--jb-danger);
+}
+.jb-dot--exited {
+  background: var(--jb-danger);
+}
+@keyframes jb-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* 状态胶囊 */
+.jb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--jb-fill);
+  color: var(--jb-text-2);
+  white-space: nowrap;
+}
+.jb-pill--ok {
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--jb-ok);
+}
+.jb-pill--warn {
+  background: rgba(245, 158, 11, 0.14);
+  color: var(--jb-warn);
+}
+.jb-pill--danger {
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--jb-danger);
+}
+.jb-pill--brand {
+  background: var(--jb-brand-soft);
+  color: var(--jb-brand);
+}
+
+/* 输入框 */
+.jb-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--jb-line);
+  border-radius: 12px;
+  background: var(--jb-card-bg);
+  color: var(--jb-text);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.jb-input::placeholder {
+  color: var(--jb-input-ph);
+  opacity: 1;
+}
+.jb-input:focus,
+.jb-input:focus-within {
+  border-color: var(--jb-brand);
+  box-shadow: 0 0 0 3px var(--jb-input-focus);
+}
+.jb-input:disabled {
+  opacity: 0.55;
+}
+
+/* 页面内原生 / Vant 输入控件：文字与占位符统一用可读颜色（不动 Vant 白色 cell 背景） */
+.jb-page input::placeholder,
+.jb-page textarea::placeholder {
+  color: var(--jb-input-ph);
+  opacity: 1;
+}
+.jb-page input,
+.jb-page textarea {
+  font-size: 14px;
+}
+.jb-page .van-field__control {
+  color: var(--jb-text);
+}
+.jb-page .van-field__control::placeholder,
+.jb-page .van-search .van-field__control::placeholder {
+  color: var(--jb-input-ph);
+  opacity: 1;
+}
+
+/* 小操作芯片 */
+.jb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--jb-line);
+  background: var(--jb-card-bg);
+  color: var(--jb-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.jb-chip:active {
+  background: var(--jb-fill);
+}
+.jb-chip--danger {
+  color: var(--jb-danger);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+/* ---------- xterm ---------- */
+.jb-terminal {
+  height: 100%;
+}
+.jb-terminal .xterm {
+  height: 100%;
+  /* FitAddon 会扣掉这里的 padding 再算列数，手机上尽量少留白 */
+  padding: 6px 4px 6px 6px;
+}
+.jb-terminal .xterm-viewport {
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  background: transparent !important;
+}
+/* ---------- Vant 细节微调 ---------- */
+.van-cell-group--inset {
+  border-radius: 18px !important;
+  overflow: hidden;
+  box-shadow: var(--jb-shadow);
+}
+.van-tabbar {
+  height: calc(var(--van-tabbar-height) + var(--jb-safe-bottom)) !important;
+  padding-bottom: var(--jb-safe-bottom) !important;
+  background: var(--jb-card-bg) !important;
+  box-shadow: 0 -1px 0 var(--jb-line), 0 -6px 20px rgba(29, 41, 66, 0.04);
+}
+.van-tabbar-item {
+  font-size: 11px;
+}
+.van-tabbar-item__icon {
+  font-size: 22px;
+  margin-bottom: 2px;
+}
+.van-tabbar-item--active {
+  color: var(--jb-brand) !important;
+  background: none !important;
+}
+.van-pull-refresh__track {
+  min-height: 70vh;
+}
+.van-empty__description {
+  color: var(--jb-text-3);
+}
+
+/* ---------- PC 插件兼容模式：把 PC 控制台的 --jb-* 变量映射到移动端主题 ---------- */
+.jb-pc-compat {
+  --jb-brand-1: var(--jb-brand);
+  --jb-brand-soft: rgba(79, 110, 247, 0.12);
+  --jb-brand-bg: rgba(79, 110, 247, 0.1);
+  --jb-brand-2: var(--jb-brand-2);
+  --jb-gradient: var(--jb-gradient);
+  --jb-server: #4f6ef7;
+  --jb-server-bg: rgba(79, 110, 247, 0.1);
+  --jb-agent: #10b981;
+  --jb-agent-bg: rgba(16, 185, 129, 0.12);
+  --jb-ok: var(--jb-ok);
+  --jb-warn: var(--jb-warn);
+  --jb-danger: var(--jb-danger);
+  --jb-panel: var(--jb-card-bg);
+  --jb-panel-2: var(--jb-card-bg-2);
+  --jb-panel-3: var(--jb-fill);
+  --jb-line: var(--jb-line);
+  --jb-line-soft: var(--jb-line);
+  --jb-text: var(--jb-text);
+  --jb-text-2: var(--jb-text-2);
+  --jb-text-3: var(--jb-text-3);
+  --jb-fill: var(--jb-fill);
+  --jb-fill-hover: var(--jb-line);
+  --jb-card-grad: var(--jb-card-bg);
+  color: var(--jb-text);
+  font-size: 14px;
+}
+/* PC 页面自带按类名的字号/布局，这里只防横向溢出，不覆盖其排版 */
+.jb-pc-compat img,
+.jb-pc-compat table,
+.jb-pc-compat pre {
+  max-width: 100%;
+}
+.jb-pc-compat pre {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.jb-pc-compat table {
+  display: block;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.jb-pc-compat .el-button {
+  --el-font-size-base: 13px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+}
+.jb-pc-compat .el-input__wrapper {
+  border-radius: 10px;
+}
+.jb-pc-compat .el-table {
+  font-size: 12px;
+}
+.jb-pc-compat .el-message {
+  max-width: 86vw;
+}

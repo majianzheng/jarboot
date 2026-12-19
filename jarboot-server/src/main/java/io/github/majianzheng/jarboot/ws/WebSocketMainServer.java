@@ -7,7 +7,9 @@ import io.github.majianzheng.jarboot.cluster.ClusterClientManager;
 import io.github.majianzheng.jarboot.config.WsConfigurator;
 import io.github.majianzheng.jarboot.dao.UserDao;
 import io.github.majianzheng.jarboot.event.FromOtherClusterServerMessageEvent;
+import io.github.majianzheng.jarboot.base.ConsoleHistoryCache;
 import io.github.majianzheng.jarboot.common.notify.DefaultPublisher;
+import io.github.majianzheng.jarboot.common.notify.FrontEndNotifyEventType;
 import io.github.majianzheng.jarboot.common.notify.NotifyReactor;
 import io.github.majianzheng.jarboot.common.utils.JsonUtils;
 import io.github.majianzheng.jarboot.common.utils.StringUtils;
@@ -20,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RestController;
 import javax.websocket.*;
 import javax.websocket.server.ServerEndpoint;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -138,6 +141,7 @@ public class WebSocketMainServer {
         NotifyReactor.getInstance().registerSubscriber(new Subscriber<BroadcastMessageEvent>() {
             @Override
             public void onEvent(BroadcastMessageEvent event) {
+                cacheConsole(event);
                 if (event.getSessionIds().isEmpty()) {
                     SESSIONS.values().forEach(operator -> operator.newMessage(event));
                     FromOtherClusterServerMessageEvent messageEvent = new FromOtherClusterServerMessageEvent();
@@ -174,6 +178,52 @@ public class WebSocketMainServer {
                 return FromOtherClusterServerMessageEvent.class;
             }
         }, PUBLISHER);
+    }
+
+    /**
+     * 缓存某服务的控制台输出历史，用于浏览器刷新后回放。
+     * 仅缓存控制台类消息（STD_PRINT 标准输出流、NOTIFY 中的 CONSOLE 行），
+     * 避免缓存状态、Loading、结果等一次性事件导致刷新后误回放。
+     * @param event 广播消息
+     */
+    private static void cacheConsole(BroadcastMessageEvent event) {
+        final String sid = event.getSid();
+        if (StringUtils.isEmpty(sid)) {
+            return;
+        }
+        if (FrontEndNotifyEventType.STD_PRINT == event.getType()) {
+            ConsoleHistoryCache.getInstance().add(sid, event.message());
+            return;
+        }
+        if (FrontEndNotifyEventType.NOTIFY == event.getType()) {
+            // NOTIFY 需判断是否为控制台打印（NotifyType.CONSOLE）。
+            // 前端解析协议：body = flag(0/1) + type(数字) + "," + msg，CONSOLE 的 type=3。
+            // 因此 body 形如 "03,文本"（success）或 "13,文本"（失败）。
+            final String body = event.getBody();
+            if (null != body && body.length() > 2 && '3' == body.charAt(1) && ',' == body.charAt(2)) {
+                ConsoleHistoryCache.getInstance().add(sid, event.message());
+            }
+        }
+    }
+
+    /**
+     * 回放某服务的控制台历史给指定会话（浏览器刷新后重新打开窗口时调用）。
+     * @param sid 服务唯一id
+     * @param sessionId 目标浏览器会话
+     */
+    public static void replayConsole(String sid, String sessionId) {
+        if (StringUtils.isEmpty(sid) || StringUtils.isEmpty(sessionId)) {
+            return;
+        }
+        List<String> history = ConsoleHistoryCache.getInstance().getHistory(sid);
+        if (history.isEmpty()) {
+            return;
+        }
+        SessionOperator operator = SESSIONS.getOrDefault(sessionId, null);
+        if (null == operator) {
+            return;
+        }
+        history.forEach(operator::newMessage);
     }
 
     private static void handleClusterEvent(MessageEvent event, String sessionId, String host) {

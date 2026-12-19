@@ -33,6 +33,8 @@ public class JarbootShell {
     private String pid;
     /** 启动Java进程命令行 */
     private List<String> command;
+    /** 是否使用了 -sync/-async/-c 等"执行命令"选项（即使命令列表为空也记为用了，用于与 -pid 冲突检测） */
+    private boolean commandOptionUsed;
     /** 显示帮助信息 */
     private Boolean help;
     /** 是否是同步执行命令 */
@@ -90,16 +92,19 @@ public class JarbootShell {
                     verifyField(CMD_ARG, optionHash);
                     this.sync = true;
                     command = new ArrayList<>();
+                    commandOptionUsed = true;
                     break;
                 case "-async", "--async":
                     verifyField(CMD_ARG, optionHash);
                     command = new ArrayList<>();
+                    commandOptionUsed = true;
                     break;
                 case "-c", "--command":
                     verifyField(CMD_ARG, optionHash);
                     this.shell = true;
                     this.sync = true;
                     command = new ArrayList<>();
+                    commandOptionUsed = true;
                     break;
                 case "-help", "--help":
                     this.help = true;
@@ -191,7 +196,7 @@ public class JarbootShell {
             return;
         }
 
-        if (null != command && !command.isEmpty()) {
+        if (commandOptionUsed) {
             if (null != pid && !pid.isEmpty()) {
                 AnsiLog.error("command and pid can not use in the same time.");
                 printHelp();

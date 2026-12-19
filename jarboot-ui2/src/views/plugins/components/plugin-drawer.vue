@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { PluginDetail, PluginInfo } from '@/types';
 import PluginsService from '@/services/PluginsService';
-import { PLUGIN_PLACEHOLDER, formatSize, formatTime, pluginName, pluginPageUrl } from '../plugin-utils';
+import { PLUGIN_PLACEHOLDER, formatSize, formatTime, pluginEnabled, pluginHasPage, pluginName, pluginPageDir } from '../plugin-utils';
 
 const props = defineProps<{
   modelValue: boolean;
@@ -15,6 +15,7 @@ const emit = defineEmits<{
   (e: 'open', plugin: PluginInfo): void;
   (e: 'remove', plugin: PluginInfo): void;
   (e: 'rename', plugin: PluginInfo, showName: string): void;
+  (e: 'toggle', plugin: PluginInfo, enabled: boolean): void;
 }>();
 
 const { t } = useI18n();
@@ -32,11 +33,21 @@ const sizeText = computed(() => formatSize(detail.value?.size ?? props.plugin?.s
 const timeText = computed(() => formatTime(detail.value?.lastModified ?? props.plugin?.lastModified));
 const descriptionText = computed(() => detail.value?.description || props.plugin?.description || PLUGIN_PLACEHOLDER);
 const authorText = computed(() => detail.value?.author || props.plugin?.author || PLUGIN_PLACEHOLDER);
-const hasPage = computed(() => (detail.value?.hasPage ?? props.plugin?.hasPage) !== false);
+/** 有无界面以插件包为准：jar 内存在 page/index.js（见 plugin-utils.pluginHasPage） */
+const hasPage = computed(() => !!props.plugin && pluginHasPage(props.plugin));
+/** 启用状态以列表项为准（切换后由父组件同步），详情接口的 enabled 仅作兜底 */
+const enabled = computed(() => {
+  if (!props.plugin) {
+    return true;
+  }
+  return pluginEnabled({ ...props.plugin, enabled: props.plugin.enabled ?? detail.value?.enabled });
+});
 const pageFiles = computed(() => detail.value?.pageFiles ?? 0);
 const loadStateText = computed(() => (detailLoading.value ? t('PLUGIN_LOADING') : detail.value?.loadStateText || PLUGIN_PLACEHOLDER));
-const loadOk = computed(() => detail.value?.loadState === 'LOADED');
-const entryUrl = computed(() => detail.value?.pageEntry || (props.plugin ? pluginPageUrl(props.plugin) : ''));
+const loadOk = computed(() => detail.value?.loadState === 'LOADED' && enabled.value);
+const loadDisabled = computed(() => detail.value?.loadState === 'DISABLED' || !enabled.value);
+/** 页面脚本随插件包发布：fe/{dir}/index.js（jar 内 page/index.js 解包而来） */
+const pagePath = computed(() => `fe/${props.plugin ? pluginPageDir(props.plugin) : '{dir}'}/index.js`);
 const versionText = computed(() => {
   const version = detail.value?.version || props.plugin?.version;
   return version && version !== PLUGIN_PLACEHOLDER ? `v${version}` : PLUGIN_PLACEHOLDER;
@@ -48,15 +59,15 @@ const rows = computed(() => {
     return [];
   }
   const list = [
-    { label: t('FILE'), value: plugin.fileName, ok: false },
-    { label: t('PLUGIN_TYPE'), value: isServer.value ? t('PLUGIN_TYPE_SERVER_FULL') : t('PLUGIN_TYPE_AGENT_FULL'), ok: false },
-    { label: t('PLUGIN_SIZE'), value: sizeText.value, ok: false },
-    { label: t('PLUGIN_UPDATED'), value: timeText.value, ok: false },
-    { label: t('PLUGIN_STATUS'), value: loadStateText.value, ok: loadOk.value },
-    { label: t('PLUGIN_PERMISSION'), value: isServer.value ? t('PLUGIN_PERM_SERVER') : t('PLUGIN_PERM_AGENT'), ok: false },
+    { label: t('FILE'), value: plugin.fileName, ok: false, off: false },
+    { label: t('PLUGIN_TYPE'), value: isServer.value ? t('PLUGIN_TYPE_SERVER_FULL') : t('PLUGIN_TYPE_AGENT_FULL'), ok: false, off: false },
+    { label: t('PLUGIN_SIZE'), value: sizeText.value, ok: false, off: false },
+    { label: t('PLUGIN_UPDATED'), value: timeText.value, ok: false, off: false },
+    { label: t('PLUGIN_STATUS'), value: loadStateText.value, ok: loadOk.value, off: loadDisabled.value },
+    { label: t('PLUGIN_PERMISSION'), value: isServer.value ? t('PLUGIN_PERM_SERVER') : t('PLUGIN_PERM_AGENT'), ok: false, off: false },
   ];
   if (hasPage.value && pageFiles.value > 0) {
-    list.push({ label: t('PLUGIN_PAGE_FILES'), value: t('PLUGIN_PAGE_FILES_VALUE', { count: pageFiles.value }), ok: false });
+    list.push({ label: t('PLUGIN_PAGE_FILES'), value: t('PLUGIN_PAGE_FILES_VALUE', { count: pageFiles.value }), ok: false, off: false });
   }
   return list;
 });
@@ -228,7 +239,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
             <template v-for="row in rows" :key="row.label">
               <dt>{{ row.label }}</dt>
               <dd>
-                <span v-if="row.ok" :style="{ color: 'var(--jb-ok)' }">{{ row.value }}</span>
+                <span v-if="row.off" class="jp-off-text">{{ row.value }}</span>
+                <span v-else-if="row.ok" :style="{ color: 'var(--jb-ok)' }">{{ row.value }}</span>
                 <span v-else>{{ row.value }}</span>
               </dd>
             </template>
@@ -241,17 +253,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
           </div>
           <template v-if="hasPage">
             <div class="jp-mini-frame">
-              <div class="jp-mini-bar">
-                <span class="jp-d"></span><span class="jp-d"></span><span class="jp-d"></span>
-                <span class="jp-u">{{ entryUrl }}</span>
-              </div>
               <div class="jp-mini-body">
-                <h4>{{ displayName }} · 自定义界面</h4>
+                <h4>{{ displayName }} · {{ t('PLUGIN_NATIVE_PAGE_TITLE') }}</h4>
                 <p>{{ t('PLUGIN_SELF_UI_HINT') }}</p>
               </div>
             </div>
             <div class="jp-entry-line">
-              入口：<code>{{ entryUrl }}</code>
+              {{ t('PLUGIN_PAGE_PATH') }}<code>{{ pagePath }}</code>
             </div>
           </template>
           <div v-else class="jp-mini-frame">
@@ -264,13 +272,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
       </div>
 
       <div class="jp-drawer-foot">
+        <button
+          v-if="plugin"
+          class="jp-btn"
+          :class="enabled ? 'jp-ghost' : 'jp-primary'"
+          type="button"
+          @click="emit('toggle', plugin, !enabled)">
+          {{ enabled ? t('PLUGIN_DISABLE') : t('PLUGIN_ENABLE') }}
+        </button>
         <button v-if="plugin" class="jp-btn jp-danger" type="button" @click="emit('remove', plugin)">
           {{ t('PLUGIN_REMOVE') }}
         </button>
         <button class="jp-btn jp-ghost" type="button" style="margin-left: auto" @click="close">
           {{ t('CLOSE') }}
         </button>
-        <button v-if="plugin && hasPage" class="jp-btn jp-primary" type="button" @click="emit('open', plugin)">
+        <button v-if="plugin && hasPage && enabled" class="jp-btn jp-primary" type="button" @click="emit('open', plugin)">
           {{ t('PLUGIN_OPEN_PAGE') }}
         </button>
       </div>

@@ -31,6 +31,17 @@ public class CliHelpTest {
     }
 
     @Test
+    public void testJsonFlagInsideCommandString() {
+        // 命令整体作为一个参数传入时，内部 --json 应被识别（hasFlag 只按参数前缀，无法命中）
+        Assert.assertTrue(CliMain.jsonFlagInsideCommand(new String[]{"service status --json"}));
+        Assert.assertTrue(CliMain.jsonFlagInsideCommand(new String[]{"list --json"}));
+        // --json 作为独立参数时由 hasFlag 命中，jsonFlagInsideCommand 不应误认命令字符串
+        Assert.assertFalse(CliMain.jsonFlagInsideCommand(new String[]{"service", "--json"}));
+        Assert.assertFalse(CliMain.jsonFlagInsideCommand(new String[]{"service"}));
+        Assert.assertFalse(CliMain.jsonFlagInsideCommand(null));
+    }
+
+    @Test
     public void testRemoveFlagKeepsEverythingElseInOrder() {
         final String[] kept = CliMain.removeFlag(new String[]{"--json", "-h", "10.0.0.1:9899", "list"}, "json");
         Assert.assertArrayEquals(new String[]{"-h", "10.0.0.1:9899", "list"}, kept);

@@ -211,6 +211,21 @@ public class JsonUtils {
     }
 
     /**
+     * 将JsonNode按TypeReference反序列化为对象
+     * @param content json节点
+     * @param type 类型引用
+     * @param <T> 类型
+     * @return 对象，失败返回 null
+     */
+    public static <T> T treeToValue(JsonNode content, com.fasterxml.jackson.core.type.TypeReference<T> type) {
+        try {
+            return MAPPER.readValue(content.traverse(), type);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
      * 对象序列化为字符串
      * @param obj 对象
      * @return json字符串

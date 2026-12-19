@@ -12,7 +12,7 @@
 
     <artifactId>mcp-plugin</artifactId>
     <name>Jarboot mcp plugin</name>
-    <description>将 MCP over HTTP（JSON-RPC 2.0）作为 server 插件提供：协议层与 `page/` 说明文档页面都在插件内，宿主通过 McpToolProvider / McpDiagnoseExecutor SPI 注入工具与诊断能力。</description>
+    <description>将 MCP over HTTP（JSON-RPC 2.0）作为 server 插件提供：协议层在插件内，说明页面为控制台原生页面（views/plugins/pages/mcp-plugin），宿主通过 McpToolProvider / McpDiagnoseExecutor SPI 注入工具与诊断能力。</description>
 
     <properties>
         <maven.deploy.skip>true</maven.deploy.skip>
