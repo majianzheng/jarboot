@@ -32,6 +32,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * AI 对话服务：会话管理、上下文窗口规划与压缩、调用 LLM，并把流式事件推给 Controller。
@@ -151,10 +152,8 @@ public class AiChatService {
      * @return 会话；不存在返回 null
      */
     public AiSession getSession(String id) {
-        if (null == id || id.isBlank() || id.contains("..") || id.contains("/") || id.contains("\\")) {
-            return null;
-        }
-        return readSessionFile(getSessionFile(id));
+        File file = getSessionFile(id);
+        return null == file ? null : readSessionFile(file);
     }
 
     /**
@@ -183,12 +182,11 @@ public class AiChatService {
      * @return 是否成功
      */
     public boolean deleteSession(String id) {
-        if (null == id || id.isBlank() || id.contains("..") || id.contains("/") || id.contains("\\")
-                || isMainSession(id)) {
+        if (isMainSession(id)) {
             return false;
         }
         File file = getSessionFile(id);
-        if (file.isFile()) {
+        if (null != file && file.isFile()) {
             return file.delete();
         }
         return false;
@@ -603,7 +601,11 @@ public class AiChatService {
         try {
             File dir = getSessionDir();
             FileUtils.forceMkdir(dir);
-            File file = new File(dir, session.getId() + ".json");
+            File file = newSessionFile(dir, session.getId());
+            if (null == file) {
+                log.warn("拒绝写入非法会话 id");
+                return;
+            }
             FileUtils.writeStringToFile(file, JsonUtils.toPrettyJsonString(session),
                     StandardCharsets.UTF_8, false);
         } catch (Exception e) {
@@ -615,8 +617,34 @@ public class AiChatService {
         return FileUtils.getFile(jarbootHome, "data", "ai-chat", SESSION_DIR);
     }
 
+    /** 会话 id 白名单：只允许服务端生成的字符集（字母、数字、下划线、连字符），最长 64 位 */
+    private static final Pattern SESSION_ID_PATTERN = Pattern.compile("[A-Za-z0-9_-]{1,64}");
+
+    /**
+     * 定位已有会话的文件。
+     *
+     * <p>请求里的 id 永远不直接拼进路径：先按白名单校验，再到会话目录里按文件名精确匹配，
+     * 因此无法把读取/删除导向会话目录之外（例如 {@code ..\..\x}、{@code C:\x}、{@code /etc/x}）。</p>
+     *
+     * @param id 会话 id，可能来自请求
+     * @return 会话文件；id 非法或文件不存在时返回 {@code null}
+     */
     private File getSessionFile(String id) {
-        return new File(getSessionDir(), id + ".json");
+        if (!isValidSessionId(id)) {
+            return null;
+        }
+        File dir = getSessionDir();
+        File[] matches = dir.isDirectory() ? dir.listFiles((d, name) -> name.equals(id + ".json")) : null;
+        return null == matches || 0 == matches.length ? null : matches[0];
+    }
+
+    /** 新建/覆盖会话文件用的路径，id 同样先过白名单；非法时返回 {@code null} */
+    private static File newSessionFile(File dir, String id) {
+        return isValidSessionId(id) ? new File(dir, id + ".json") : null;
+    }
+
+    private static boolean isValidSessionId(String id) {
+        return null != id && SESSION_ID_PATTERN.matcher(id).matches();
     }
 
     private static String newSessionId() {
@@ -630,6 +658,8 @@ public class AiChatService {
     }
 
     private static String nvl(String s) {
-        return null == s || s.isBlank() ? newSessionId() : s;
+        // 请求带来的 sessionId 只有在符合白名单时才会被采用，否则换一个服务端生成的 id，
+        // 避免把请求体里的任意字符串当成会话文件名写盘
+        return isValidSessionId(s) ? s : newSessionId();
     }
 }
