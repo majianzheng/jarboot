@@ -436,7 +436,7 @@ public class BuiltinToolsProvider {
     }
 
     private ScriptTool scriptTool() {
-        return new ScriptTool(workspaceRoot());
+        return new ScriptTool(workspaceRoot(), new File(jarbootHome, "data" + File.separator + "ai-chat" + File.separator + "tmp"));
     }
 
     private static String getString(JsonNode params, String name, String defaultValue) {

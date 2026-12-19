@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -26,9 +27,12 @@ public class ScriptTool {
     private static final boolean WINDOWS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
 
     private final File workspaceRoot;
+    /** Jarboot 自己的数据目录（非系统临时目录），用于存放临时脚本 */
+    private final File tmpRoot;
 
-    public ScriptTool(File workspaceRoot) {
+    public ScriptTool(File workspaceRoot, File tmpRoot) {
         this.workspaceRoot = canonical(workspaceRoot);
+        this.tmpRoot = tmpRoot;
     }
 
     /**
@@ -57,9 +61,9 @@ public class ScriptTool {
         try {
             switch (type) {
                 case "powershell": {
-                    // 不把可执行脚本直接放在公共可写的系统临时目录里（防止被其他用户替换/抢先创建），
-                    // 而是先建一个仅本用户可访问的私有目录再写入
-                    tempDir = Files.createTempDirectory("jarboot-ai-").toFile();
+                    // 不把可执行脚本放在公共可写的系统临时目录里（防止被其他用户替换/抢先创建），
+                    // 而是放在 Jarboot 自己的数据目录下每次调用独立的新建子目录里
+                    tempDir = new File(tmpRoot, "ps-" + UUID.randomUUID());
                     tempScript = new File(tempDir, "script.ps1");
                     Files.write(tempScript.toPath(), script.getBytes(StandardCharsets.UTF_8));
                     cmd.add("powershell.exe");
