@@ -93,7 +93,7 @@
 		<central-publishing-maven-plugin.version>0.8.0</central-publishing-maven-plugin.version>
 		<findbugs-maven-plugin.version>3.0.5</findbugs-maven-plugin.version>
 		<sonar-maven-plugin.version>3.9.1.2184</sonar-maven-plugin.version>
-		<smart-doc-maven-plugin.version>2.6.7</smart-doc-maven-plugin.version>
+		<smart-doc-maven-plugin.version>4.0.2</smart-doc-maven-plugin.version>
 		<maven-dependency-plugin.version>3.1.1</maven-dependency-plugin.version>
 		<!-- dependency version related to plugin -->
 		<extra-enforcer-rules.version>1.0-beta-4</extra-enforcer-rules.version>
