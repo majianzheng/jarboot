@@ -22,6 +22,9 @@ import java.nio.file.Paths;
  */
 public final class PathGuard {
 
+    /** Windows 文件名里不允许出现的字符（不含 / 和 \，这两个在所有平台都拒绝） */
+    private static final String WINDOWS_INVALID = "<>:\"|?*";
+
     private PathGuard() {
     }
 
@@ -103,17 +106,26 @@ public final class PathGuard {
         if (n.isEmpty() || ".".equals(n) || "..".equals(n)) {
             throw new IllegalArgumentException("invalid file name: " + name);
         }
+        if (n.length() > 255) {
+            throw new IllegalArgumentException("file name too long: " + name);
+        }
         if (n.indexOf('/') >= 0 || n.indexOf('\\') >= 0) {
             throw new IllegalArgumentException("invalid file name: " + name);
         }
-        for (int i = 0; i < n.length(); i++) {
-            //换行、制表符等控制字符在 Linux 上是合法文件名字符，这里统一拒绝
-            if (Character.isISOControl(n.charAt(i))) {
-                throw new IllegalArgumentException("invalid file name: " + name);
+        if (OSUtils.isWindows()) {
+            for (int i = 0; i < n.length(); i++) {
+                char c = n.charAt(i);
+                //换行、制表符等控制字符在 Linux 上是合法文件名字符，这里统一拒绝
+                if (Character.isISOControl(c) || WINDOWS_INVALID.indexOf(c) >= 0) {
+                    throw new IllegalArgumentException("invalid file name: " + name);
+                }
             }
-        }
-        if (OSUtils.isWindows() && n.matches(".*[<>:\"|?*].*")) {
-            throw new IllegalArgumentException("invalid file name: " + name);
+        } else {
+            for (int i = 0; i < n.length(); i++) {
+                if (Character.isISOControl(n.charAt(i))) {
+                    throw new IllegalArgumentException("invalid file name: " + name);
+                }
+            }
         }
         return n;
     }

@@ -1,5 +1,9 @@
 package io.github.majianzheng.jarboot.plugin.ai.tools;
 
+import java.lang.reflect.Method;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -13,6 +17,45 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @author majianzheng
  */
 class WebFetchToolTest {
+
+    private static String extract(String html) throws Exception {
+        Method m = WebFetchTool.class.getDeclaredMethod("extract", String.class, String.class);
+        m.setAccessible(true);
+        return (String) m.invoke(null, html, "http://example.com/x");
+    }
+
+    @Test
+    void extractKeepsTitleAndParagraphsAndDropsScripts() throws Exception {
+        String html = "<html><head><title>Hello &amp; Welcome</title><style>p{}</style></head><body>"
+                + "<p>first</p><script>var x = 1;</script><p>second</p></body></html>";
+        String out = extract(html);
+        // 标题不做实体解码，与原实现一致
+        assertTrue(out.contains("标题：Hello &amp; Welcome\n"), out);
+        assertFalse(out.contains("var x"), out);
+        assertTrue(out.contains("first\nsecond"), out);
+    }
+
+    @Test
+    void extractStaysLinearOnUnclosedTags() throws Exception {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 400_000; i++) {
+            sb.append("<script");
+        }
+        sb.append("<title>t");
+        long start = System.nanoTime();
+        String out = extract(sb.toString());
+        long ms = (System.nanoTime() - start) / 1_000_000;
+        assertTrue(ms < 2000, "took " + ms + " ms");
+        // 没有闭合标签：内容原样保留（随后被长度截断），标题取不到闭合也算空
+        assertTrue(out.length() <= 24000 + 64, "length=" + out.length());
+    }
+
+    @Test
+    void extractHandlesOrphanLessThanSigns() throws Exception {
+        String out = extract("a <<<< b <b>bold</b> c");
+        // 与原正则 <[^>]+> 的行为一致：<<<< b <b 整体被当成一个标签
+        assertEquals("地址：http://example.com/x\n\na bold c", out);
+    }
 
     @Test
     void blocksLoopbackAndLinkLocalAddresses() {

@@ -5,6 +5,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -25,7 +27,6 @@ public final class WebFetchTool {
     private static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
             "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
     private static final Pattern CHARSET = Pattern.compile("(?i)charset=[\"']?([A-Za-z0-9_-]+)");
-    private static final Pattern TITLE = Pattern.compile("(?is)<title[^>]*>(.*?)</title>");
 
     private WebFetchTool() {
     }
@@ -171,21 +172,17 @@ public final class WebFetchTool {
     }
 
     private static String extract(String html, String url) {
-        String title = "";
-        Matcher tm = TITLE.matcher(html);
-        if (tm.find()) {
-            title = clean(tm.group(1), 200);
-        }
-        String s = html
-                .replaceAll("(?is)<script[\\s\\S]*?</script>", " ")
-                .replaceAll("(?is)<style[\\s\\S]*?</style>", " ")
-                .replaceAll("(?is)<noscript[\\s\\S]*?</noscript>", " ")
-                .replaceAll("(?is)<!--[\\s\\S]*?-->", " ")
-                .replaceAll("(?is)<head[\\s\\S]*?</head>", " ")
-                .replaceAll("(?is)<svg[\\s\\S]*?</svg>", " ");
-        // 块级标签转换为换行，保留段落结构
-        s = s.replaceAll("(?i)</?(?:br|p|div|li|tr|h[1-6]|section|article|blockquote|pre|table|thead|tbody|ul|ol|dl|dt|dd|hr)\\b[^>]*>", "\n");
-        s = s.replaceAll("<[^>]+>", " ");
+        // 页面内容来自任意网址，可达数 MB。这里全部用 indexOf 的线性扫描而不是 [\s\S]*? 这类
+        // 懒惰量词正则：后者遇到大量未闭合的起始标签时每个位置都要重新扫到结尾，是 O(n²)。
+        String title = extractTitle(html);
+        String s = cut(html, "<script", "</script>");
+        s = cut(s, "<style", "</style>");
+        s = cut(s, "<noscript", "</noscript>");
+        s = cut(s, "<!--", "-->");
+        s = cut(s, "<head", "</head>");
+        s = cut(s, "<svg", "</svg>");
+        // 删除所有标签；块级标签换成换行以保留段落结构
+        s = stripTags(s);
         s = s.replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
                 .replace("&quot;", "\"").replace("&#39;", "'").replace("&ldquo;", "“").replace("&rdquo;", "”")
                 .replace("&middot;", "·").replace("&hellip;", "…");
@@ -203,11 +200,81 @@ public final class WebFetchTool {
         return out.toString();
     }
 
+    /** <title>…</title> 之间的内容（忽略大小写）；没有闭合的 </title> 时返回空串 */
+    private static String extractTitle(String html) {
+        String low = html.toLowerCase(Locale.ROOT);
+        int b = low.indexOf("<title");
+        if (b < 0) {
+            return "";
+        }
+        int open = low.indexOf('>', b);
+        int close = low.indexOf("</title", open);
+        if (open < 0 || close < 0) {
+            return "";
+        }
+        return clean(html.substring(open + 1, close), 200);
+    }
+
+    /**
+     * 删除 {@code <open …> … </close>} 片段（忽略大小写），整体 O(n)。
+     * 没有闭合标签时从那里开始原样保留，不删除。
+     */
+    private static String cut(String s, String open, String close) {
+        String low = s.toLowerCase(Locale.ROOT);
+        StringBuilder sb = new StringBuilder(s.length());
+        int from = 0;
+        for (int i = low.indexOf(open); i >= 0; i = low.indexOf(open, from)) {
+            int e = low.indexOf(close, i + open.length());
+            if (e < 0) {
+                break;
+            }
+            sb.append(s, from, i).append(' ');
+            from = e + close.length();
+        }
+        return sb.append(s, from, s.length()).toString();
+    }
+
+    private static final Set<String> BLOCK_TAGS = Set.of("br", "p", "div", "li", "tr", "h1", "h2", "h3", "h4", "h5",
+            "h6", "section", "article", "blockquote", "pre", "table", "thead", "tbody", "ul", "ol", "dl", "dt", "dd", "hr");
+
+    /** 删除所有 {@code <…>} 标签，O(n)；块级标签换成换行；后面没有 &gt; 的孤立 &lt; 按普通字符保留 */
+    private static String stripTags(String s) {
+        StringBuilder sb = new StringBuilder(s.length());
+        int n = s.length();
+        for (int i = 0; i < n; i++) {
+            char c = s.charAt(i);
+            if (c == '<') {
+                int e = s.indexOf('>', i + 1);
+                if (e < 0) {
+                    sb.append(c);
+                    continue;
+                }
+                sb.append(isBlockTag(s, i + 1, e) ? '\n' : ' ');
+                i = e;
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
+    private static boolean isBlockTag(String s, int begin, int end) {
+        if (begin < end && s.charAt(begin) == '/') {
+            ++begin;
+        }
+        int nameEnd = begin;
+        while (nameEnd < end && Character.isLetterOrDigit(s.charAt(nameEnd))) {
+            ++nameEnd;
+        }
+        return nameEnd > begin && BLOCK_TAGS.contains(s.substring(begin, nameEnd).toLowerCase(Locale.ROOT));
+    }
+
     private static String clean(String s, int max) {
         if (null == s) {
             return "";
         }
-        String t = s.replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim();
+        // 先截断再清理，避免对超长标题做后续处理
+        String t = stripTags(s.length() > max * 8 ? s.substring(0, max * 8) : s).replaceAll("\\s+", " ").trim();
         return t.length() > max ? t.substring(0, max) : t;
     }
 }
