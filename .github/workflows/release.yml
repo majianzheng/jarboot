@@ -224,7 +224,10 @@ jobs:
           username: ${{ secrets.ALIYUN_ACR_USERNAME }}
           password: ${{ secrets.ALIYUN_ACR_PASSWORD }}
 
-      # 未配置 Docker Hub 时把 docker.io 的 tag 去掉，只推已登录的仓库
+      # 未配置 Docker Hub 时把 docker.io 的 tag 去掉，只推已登录的仓库。
+      # 阿里云 ACR 的 tag 单独输出：ACR 不接受 buildx 默认附带的 provenance 证明清单
+      # （报 denied: unknown manifest class for application/vnd.oci.empty.v1+json），
+      # 需要在关闭 provenance 的另一次构建里推送。
       - name: Filter tags by logged-in registries
         id: tags
         shell: bash
@@ -240,15 +243,19 @@ jobs:
             esac
           done <<< "$TAGS"
           if [ -n "$ALIYUN_ACR_REGISTRY" ] && [ -n "$ALIYUN_ACR_NAMESPACE" ]; then
-            filtered="${filtered}${ALIYUN_ACR_REGISTRY}/${ALIYUN_ACR_NAMESPACE}/jarboot:${JARBOOT_VERSION}"$'\n'
-            filtered="${filtered}${ALIYUN_ACR_REGISTRY}/${ALIYUN_ACR_NAMESPACE}/jarboot:latest"$'\n'
+            acr="${ALIYUN_ACR_REGISTRY}/${ALIYUN_ACR_NAMESPACE}/jarboot:${JARBOOT_VERSION}"$'\n'
+            acr="${acr}${ALIYUN_ACR_REGISTRY}/${ALIYUN_ACR_NAMESPACE}/jarboot:latest"$'\n'
           fi
           filtered="$(printf '%s' "$filtered" | sed '/^$/d')"
-          [ -n "$filtered" ] || { echo "::error::no image tags to push"; exit 1; }
+          acr="$(printf '%s' "$acr" | sed '/^$/d')"
+          [ -n "$filtered$acr" ] || { echo "::error::no image tags to push"; exit 1; }
           printf '%s\n' "$filtered"
           {
             echo 'tags<<EOF'
             printf '%s\n' "$filtered"
+            echo 'EOF'
+            echo 'acr_tags<<EOF'
+            printf '%s\n' "$acr"
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
 
@@ -263,5 +270,21 @@ jobs:
           build-args: |
             VERSION=${{ env.JARBOOT_VERSION }}
           labels: ${{ steps.meta.outputs.labels }}
+
+      # 阿里云 ACR：同样的内容再推一次，但关闭 provenance/SBOM 证明清单
+      - name: Build and push image to Aliyun ACR
+        if: ${{ env.ALIYUN_ACR_REGISTRY != '' && steps.tags.outputs.acr_tags != '' }}
+        uses: docker/build-push-action@v6
+        with:
+          context: docker-context
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          sbom: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          tags: ${{ steps.tags.outputs.acr_tags }}
+          build-args: |
+            VERSION=${{ env.JARBOOT_VERSION }}
+          labels: ${{ steps.meta.outputs.labels }}

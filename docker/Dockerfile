@@ -2,23 +2,23 @@ FROM anolis-registry.cn-zhangjiakou.cr.aliyuncs.com/openanolis/openjdk:17-8.6
 
 # 设置时区为东八区 (上海)
 RUN ln -sf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
-    && echo "Asia/Shanghai" > /etc/timezone \
+    && echo "Asia/Shanghai" > /etc/timezone
 
 EXPOSE 9899
 
 ARG VERSION
 
-ENV LANG C.UTF-8
-ENV LANGUAGE C.UTF-8
-ENV LC_ALL C.UTF-8
-ENV JARBOOT_DOCKER true
-ENV VERSION $VERSION
+ENV LANG=C.UTF-8 \
+    LANGUAGE=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    JARBOOT_DOCKER=true \
+    VERSION=$VERSION
 
 COPY jarboot /jarboot
 
-WORKDIR jarboot
+WORKDIR /jarboot
 
-ENV JARBOOT_HOME /jarboot
+ENV JARBOOT_HOME=/jarboot
 
 VOLUME ["/jarboot/conf","/jarboot/workspace","/jarboot/logs","/jarboot/data", "/jarboot/plugins"]
 
