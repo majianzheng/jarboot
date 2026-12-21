@@ -16,8 +16,12 @@ import org.apache.commons.io.FileUtils;
 import java.io.File;
 import java.io.InputStream;
 import java.security.CodeSource;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Properties;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 /**
  * @author majianzheng
@@ -134,7 +138,12 @@ public class Utils {
     }
 
     /**
-     * 进程终止（Windows: taskkill 进程树; Linux: kill -> kill -9）
+     * 进程终止。
+     * <p>Windows：终止目标及其后代（进程树），但<b>保留当前进程及其全部祖先</b>。
+     * 在线升级时本工具由服务端派生（server -> 升级助手 -> cmd -> 本进程），不能用 taskkill /T，
+     * 否则升级脚本会在"关闭系统"这一步被连带杀掉，系统再也起不来。
+     * <p>Linux：kill -TERM / kill -9（仅目标进程，子进程会被 init 接管，升级脚本得以继续）。
+     *
      * @param pid 进程PID
      * @param force 是否强制
      * @return 执行是否成功
@@ -144,17 +153,10 @@ public class Utils {
             return false;
         }
         try {
-            String[] command;
             if (OSUtils.isWindows()) {
-                command = force ? new String[]{"taskkill", "/F", "/T", "/PID", pid} : new String[]{ "taskkill", "/T", "/PID", pid};
-            } else {
-                command = new String[]{"kill", force ? "-9" : "-TERM", pid};
+                return killTreeExceptSelf(pid.trim(), force);
             }
-            Process process = new ProcessBuilder().command(command).start();
-            if (!process.waitFor(30, TimeUnit.SECONDS)) {
-                process.destroyForcibly();
-            }
-            return true;
+            return runCommand(new String[]{"kill", force ? "-9" : "-TERM", pid.trim()});
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return false;
@@ -162,6 +164,55 @@ public class Utils {
             log.error("kill process {} failed: {}", pid, e.getMessage());
             return false;
         }
+    }
+
+    /**
+     * Windows：终止进程树，但跳过当前进程及其祖先链（即本工具所在的进程链）。
+     * 不使用 taskkill /T，因为它会把整棵树（含正在执行的本进程及其 cmd 包装层）一起杀掉。
+     *
+     * @param pid   根进程PID
+     * @param force 是否强制
+     * @return 根进程是否已终止
+     */
+    private static boolean killTreeExceptSelf(String pid, boolean force) throws Exception {
+        ProcessHandle root = null;
+        try {
+            root = ProcessHandle.of(Long.parseLong(pid)).orElse(null);
+        } catch (NumberFormatException e) {
+            // 非数字PID，走 taskkill 兜底（不带 /T）
+        }
+        if (null == root) {
+            String[] command = force ? new String[]{"taskkill", "/F", "/PID", pid} : new String[]{"taskkill", "/PID", pid};
+            return runCommand(command);
+        }
+        // 当前进程及其全部祖先：升级链（server -> 升级助手 -> cmd -> 本进程）必须存活
+        Set<Long> keep = new HashSet<>();
+        ProcessHandle cur = ProcessHandle.current();
+        while (null != cur && keep.add(cur.pid())) {
+            cur = cur.parent().orElse(null);
+        }
+        // 先快照后代：根进程终止后父子关系可能无法再获取
+        List<ProcessHandle> descendants = root.descendants().collect(Collectors.toList());
+        boolean stopped = root.destroyForcibly() || !root.isAlive();
+        for (ProcessHandle child : descendants) {
+            if (keep.contains(child.pid()) || !child.isAlive()) {
+                continue;
+            }
+            if (force) {
+                child.destroyForcibly();
+            } else {
+                child.destroy();
+            }
+        }
+        return stopped;
+    }
+
+    private static boolean runCommand(String[] command) throws Exception {
+        Process process = new ProcessBuilder().command(command).start();
+        if (!process.waitFor(30, TimeUnit.SECONDS)) {
+            process.destroyForcibly();
+        }
+        return true;
     }
 
     /**

@@ -60,17 +60,47 @@ if "!autoConfirm!"=="false" (
     echo 自动确认模式：正在关闭系统...
 )
 
-@rem 调用安装目录下的shutdown.cmd脚本关闭软件
-set "shutdownScript=!installDir!\bin\windows\shutdown.cmd"
-if exist "!shutdownScript!" (
-    echo 正在关闭系统...
-    echo. | call "!shutdownScript!"
+@rem 关闭系统。优先用升级包里的新 tools jar（含进程树终止修复、带退出码），JARBOOT_HOME 指向安装目录；
+@rem 安装目录里旧的 shutdown.cmd 会用旧版 taskkill /T 把升级脚本自己杀掉。
+set "SHUTDOWN_FAILED=false"
+set "NEW_TOOLS_JAR=%sourceDir%\components\jarboot-tools.jar"
+set "SHUTDOWN_VM=-Xms50m -Xmx100m -XX:+UseG1GC -XX:MaxGCPauseMillis=5000 -Dfile.encoding=UTF-8 -Djava.io.tmpdir=.cache"
+if exist "!NEW_TOOLS_JAR!" (
+    if not exist "%JAVA_HOME%\bin\java.exe" (
+        echo 错误: 未设置 JAVA_HOME，无法关闭系统。
+        set "SHUTDOWN_FAILED=true"
+    ) else (
+        echo 正在关闭系统...
+        pushd "!installDir!"
+        if not exist ".cache" mkdir ".cache"
+        rem JARBOOT_HOME 必须指向安装目录：pid 文件、daemon.lock、shutdown 标志都在安装目录的 .cache 下
+        set "JARBOOT_HOME=!installDir!"
+        "%JAVA_HOME%\bin\java.exe" !SHUTDOWN_VM! -DJARBOOT_HOME="!installDir!" -cp "!NEW_TOOLS_JAR!" io.github.majianzheng.jarboot.tools.shell.Shutdown
+        if errorlevel 1 set "SHUTDOWN_FAILED=true"
+        popd
+    )
 ) else (
-    echo 警告: shutdown.cmd 脚本未找到: !shutdownScript!
+    set "shutdownScript=!installDir!\bin\windows\shutdown.cmd"
+    if exist "!shutdownScript!" (
+        echo 正在关闭系统...
+        call "!shutdownScript!" < nul
+        if errorlevel 1 set "SHUTDOWN_FAILED=true"
+    ) else (
+        echo 警告: shutdown.cmd 脚本未找到: !shutdownScript!
+    )
+)
+
+@rem 关闭失败时必须中止：服务仍在运行时替换 components 会把安装目录弄坏，且新版本也起不来
+if "!SHUTDOWN_FAILED!"=="true" (
+    echo 错误: 关闭系统失败，服务端或守护进程仍在运行，升级已中止，未修改任何文件。
+    echo 请查看 !installDir!\logs\jarboot.log 后重试，或手动执行 shutdown.cmd 后再升级。
+    if "!autoConfirm!"=="false" pause
+    exit /b 1
 )
 
 @rem 等待一段时间确保系统完全关闭
-timeout /t 5 /nobreak >nul
+@rem 用绝对路径，避免 PATH 里 git/msys 的 GNU timeout 抢先（它不认识 /t 参数）
+"%SystemRoot%\System32\timeout.exe" /t 5 /nobreak >nul
 
 @rem 步骤2 删除安装目录下的components、fe目录
 echo 正在删除旧文件...

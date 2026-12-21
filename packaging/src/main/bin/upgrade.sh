@@ -57,11 +57,37 @@ fi
 
 # 调用安装目录下的shutdown.sh脚本关闭软件
 shutdownScript="$installDir/bin/shutdown.sh"
-if [ -f "$shutdownScript" ]; then
+# 关闭系统。优先用升级包里的新 tools jar（带退出码），JARBOOT_HOME 指向安装目录；找不到时退回安装目录里的 shutdown.sh
+NEW_TOOLS_JAR="$sourceDir/components/jarboot-tools.jar"
+SHUTDOWN_VM="-Xms50m -Xmx100m -XX:+UseG1GC -XX:MaxGCPauseMillis=5000 -Dfile.encoding=UTF-8 -Djava.io.tmpdir=.cache"
+shutdownFailed=0
+JAVA=""
+if [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/java" ]; then
+  JAVA="$JAVA_HOME/bin/java"
+else
+  JAVA=$(command -v java 2>/dev/null)
+fi
+if [ -f "$NEW_TOOLS_JAR" ] && [ -n "$JAVA" ]; then
   echo "正在关闭系统..."
-  bash "$shutdownScript"
+  (
+    cd "$installDir" || exit 1
+    mkdir -p .cache
+    JARBOOT_HOME="$installDir" "$JAVA" $SHUTDOWN_VM -cp "$NEW_TOOLS_JAR" io.github.majianzheng.jarboot.tools.shell.Shutdown
+  ) || shutdownFailed=1
+elif [ -f "$shutdownScript" ]; then
+  echo "正在关闭系统..."
+  if ! bash "$shutdownScript"; then
+    shutdownFailed=1
+  fi
 else
   echo "警告: shutdown.sh 脚本未找到: $shutdownScript"
+fi
+
+# 关闭失败时必须中止：服务仍在运行时替换 components 会把安装目录弄坏，且新版本也起不来
+if [ "$shutdownFailed" -ne 0 ]; then
+  echo "错误: 关闭系统失败，服务端或守护进程仍在运行，升级已中止，未修改任何文件。"
+  echo "请查看 $installDir/logs/jarboot.log 后重试，或手动执行 shutdown.sh 后再升级。"
+  exit 1
 fi
 
 # 等待一段时间确保系统完全关闭

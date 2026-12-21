@@ -51,4 +51,6 @@ DAEMON_VM="-Xms50m -Xmx100m -XX:+UseG1GC -XX:MaxGCPauseMillis=5000 -Dfile.encodi
 
 # shutdown-all：终止daemon与server（含进程树），与shutdown.sh行为一致
 $JAVA $DAEMON_VM -cp ${TOOL_JAR} io.github.majianzheng.jarboot.tools.shell.Shutdown
+rc=$?
 echo "Done."
+exit $rc

@@ -182,13 +182,16 @@ public class UpgradeServiceImpl implements UpgradeService {
         File workDir;
         File upgradeLog = null;
         List<String> cmd;
+        String jdkHome = null;
         if (OSUtils.isWindows()) {
             workDir = FileUtils.getFile(distDir, "bin", "windows");
-            String jdkPath = SettingUtils.getJdkPath();
-            String javaw = FileUtils.getFile(jdkPath, "bin", "javaw.exe").getAbsolutePath();
+            // 升级助手及其调用的 shutdown.cmd/startup.cmd 都依赖 JAVA_HOME，沿用服务端当前使用的 JDK，避免环境里没有 JAVA_HOME 时关不了/起不来
+            jdkHome = new File(SettingUtils.getJdkPath()).getAbsolutePath();
+            String javaw = FileUtils.getFile(jdkHome, "bin", "javaw.exe").getAbsolutePath();
             cmd = Arrays.asList(javaw, "WinUpgradeSilent", workDir.getAbsolutePath(), home);
         } else {
             workDir = FileUtils.getFile(distDir, "bin");
+            jdkHome = SettingUtils.getJdkPath();
             //以参数数组方式启动升级脚本，不再把路径拼成字符串交给 bash -c 执行；home 由服务端决定且必须是规范的绝对路径
             String checkedHome = SettingUtils.checkConfiguredAbsolutePath(home);
             upgradeLog = FileUtils.getFile(checkedHome, "logs", "upgrade.log");
@@ -196,6 +199,12 @@ public class UpgradeServiceImpl implements UpgradeService {
         }
         updateProgress("即将开始执行升级脚本，系统将会关闭！", CommonConst.STEP_START_UPGRADE);
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(workDir);
+        if (StringUtils.isNotEmpty(jdkHome)) {
+            pb.environment().putIfAbsent("JAVA_HOME", jdkHome);
+        }
+        // 把服务端自身 PID 传给升级链（升级助手 -> upgrade 脚本 -> Shutdown）。
+        // Windows 上 ProcessHandle 拿不到命令行，按关键字找服务端不可靠；HTTP 探活失败时 Shutdown 以此为准。
+        pb.environment().put(CommonConst.JARBOOT_SERVER_PID, String.valueOf(ProcessHandle.current().pid()));
         if (null != upgradeLog) {
             //等价于原来 nohup ... > upgrade.log 2>&1 &
             FileUtils.forceMkdirParent(upgradeLog);

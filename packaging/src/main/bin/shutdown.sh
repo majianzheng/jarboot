@@ -52,4 +52,6 @@ TOOL_JAR="components/jarboot-tools.jar"
 DAEMON_VM="-Xms50m -Xmx100m -XX:+UseG1GC -XX:MaxGCPauseMillis=5000 -Dfile.encoding=UTF-8 -Djava.io.tmpdir=.cache"
 
 $JAVA $DAEMON_VM -cp ${TOOL_JAR} io.github.majianzheng.jarboot.tools.shell.Shutdown
+rc=$?
 echo "Done."
+exit $rc

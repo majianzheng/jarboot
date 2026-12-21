@@ -6,6 +6,8 @@ package io.github.majianzheng.jarboot.api.constant;
  */
 public class CommonConst {
     public static final String JARBOOT_HOME= "JARBOOT_HOME";
+    /** 在线升级时服务端通过该环境变量把自身 PID 传给升级链（升级助手 -> upgrade 脚本 -> Shutdown） */
+    public static final String JARBOOT_SERVER_PID = "JARBOOT_SERVER_PID";
     public static final String REMOTE_PROP = "jarboot.remote";
     public static final String SERVER_NAME_PROP = "jarboot.name";
     public static final String JARBOOT_HOST_ENV = "JARBOOT_HOST";
