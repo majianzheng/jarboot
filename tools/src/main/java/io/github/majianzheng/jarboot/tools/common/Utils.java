@@ -138,11 +138,10 @@ public class Utils {
     }
 
     /**
-     * 进程终止。
-     * <p>Windows：终止目标及其后代（进程树），但<b>保留当前进程及其全部祖先</b>。
-     * 在线升级时本工具由服务端派生（server -> 升级助手 -> cmd -> 本进程），不能用 taskkill /T，
-     * 否则升级脚本会在"关闭系统"这一步被连带杀掉，系统再也起不来。
-     * <p>Linux：kill -TERM / kill -9（仅目标进程，子进程会被 init 接管，升级脚本得以继续）。
+     * 进程终止（所有平台行为一致）：终止目标及其后代（进程树，含服务端拉起的服务进程），
+     * 但<b>保留当前进程及其全部祖先</b>。在线升级时本工具由服务端派生
+     * （server -> 升级助手 -> 脚本 -> 本进程），整树终止会连带杀掉升级链，系统再也起不来，
+     * 所以 Windows 不能用 taskkill /T，Unix 也不能只 kill 目标进程（否则服务进程成为孤儿继续运行）。
      *
      * @param pid 进程PID
      * @param force 是否强制
@@ -153,10 +152,7 @@ public class Utils {
             return false;
         }
         try {
-            if (OSUtils.isWindows()) {
-                return killTreeExceptSelf(pid.trim(), force);
-            }
-            return runCommand(new String[]{"kill", force ? "-9" : "-TERM", pid.trim()});
+            return killTreeExceptSelf(pid.trim(), force);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return false;
@@ -167,8 +163,7 @@ public class Utils {
     }
 
     /**
-     * Windows：终止进程树，但跳过当前进程及其祖先链（即本工具所在的进程链）。
-     * 不使用 taskkill /T，因为它会把整棵树（含正在执行的本进程及其 cmd 包装层）一起杀掉。
+     * 终止进程树，但跳过当前进程及其祖先链（即本工具所在的进程链）。基于 ProcessHandle，各平台通用。
      *
      * @param pid   根进程PID
      * @param force 是否强制
@@ -179,10 +174,15 @@ public class Utils {
         try {
             root = ProcessHandle.of(Long.parseLong(pid)).orElse(null);
         } catch (NumberFormatException e) {
-            // 非数字PID，走 taskkill 兜底（不带 /T）
+            // 非数字PID，按平台兜底（不带进程树）
         }
         if (null == root) {
-            String[] command = force ? new String[]{"taskkill", "/F", "/PID", pid} : new String[]{"taskkill", "/PID", pid};
+            String[] command;
+            if (OSUtils.isWindows()) {
+                command = force ? new String[]{"taskkill", "/F", "/PID", pid} : new String[]{"taskkill", "/PID", pid};
+            } else {
+                command = new String[]{"kill", force ? "-9" : "-TERM", pid};
+            }
             return runCommand(command);
         }
         // 当前进程及其全部祖先：升级链（server -> 升级助手 -> cmd -> 本进程）必须存活
