@@ -41,7 +41,7 @@ if [ ! -d "$installDir" ]; then
   exit 1
 fi
 
-echo "Install directory $installDir}"
+echo "Install directory: $installDir"
 
 # 步骤1: 提示是否继续（将关闭系统）
 if [ "$autoConfirm" = false ]; then
