@@ -1,3 +1,13 @@
+## 3.5.4（12，2026）
+热修复版本：解决 agent 包混入 jackson 导致宿主应用接口报错、demo-server 在无桌面服务器上无法启动的问题，并让服务启动失败时在控制台直接看到报错原因。
+### bug修复
+- 修复 jarboot-agent.jar 打入了 jackson-databind / slf4j-api 的问题：agent 通过 -javaagent 挂在宿主应用 system classpath 上，重复的 jackson 会导致宿主应用接口报 `IncompatibleClassChangeError: AnnotationCollector$OneAnnotation does not implement Annotations`（此前的临时方案为重新打包 agent），现 agent 包仅保留自身与 jarboot-api 的类（2.0M → 约 50K）
+- jarboot-agent 的普通 jar 也写入 Premain-Class / Agent-Class 等 manifest 属性，避免误用不带这些属性的 jar 时报 `Failed to find Premain-Class manifest attribute`
+- demo-server 自动检测桌面环境：无 DISPLAY / 无图形库 / 设置了 java.awt.headless 时与 Docker 模式一致，仅运行控制台逻辑，不再抛 `HeadlessException`
+- Linux 下服务进程的 stderr 不再直接丢弃，而是写入 `$JARBOOT_HOME/logs/<服务sid>.startup.log`；等待连接超时时控制台回显该日志与 jarboot-agent.log 的末尾内容，不再只提示 `connect timeout!`。同时也避免了后台进程 stderr 写入无人读取的管道、输出过多时被阻塞的问题
+### 安全加固
+- 服务启动日志路径中的服务 sid 改为白名单校验（与启动脚本一致），拒绝 `../`、分隔符、控制字符等非法值
+
 ## 3.5.3（12，2026）
 全新的移动端控制台与 AI 助手：手机、Pad 访问时自动切换到专属移动界面，功能与 PC 端对齐；内置 AI 助手插件，支持接入任意 OpenAI 兼容/Anthropic 模型；MCP 服务改为独立插件；新增在线升级、资源监控历史图表与控制台输出回放；启用全新 Logo。
 ### 新特性

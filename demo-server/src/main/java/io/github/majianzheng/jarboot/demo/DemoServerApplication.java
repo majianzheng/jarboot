@@ -39,14 +39,19 @@ public class DemoServerApplication implements Runnable {
         //打印banner
         printBanner();
         String ver = System.getenv("JARBOOT_DOCKER");
-        if (null == ver || ver.isEmpty()) {
+        boolean dockerMode = null != ver && !ver.isEmpty();
+        if (!dockerMode && !isHeadless()) {
             //启动界面
             new DemoServerApplication();
             log("\033[4;95m启动进度\033[0m模拟中\033[5m...\033[0m");
             finish();
         } else {
-            //docker模式下
-            log("当前正在使用\033[1;36mDocker\033[0m，\033[4;95m启动进度\033[0m模拟中\033[5m...\033[0m");
+            //docker模式或无桌面环境（如Linux服务器未设置DISPLAY）下，不启动Swing界面，仅运行控制台逻辑
+            if (!dockerMode) {
+                log("当前\033[1;33m无桌面环境\033[0m，以\033[1;36mHeadless\033[0m模式启动，\033[4;95m启动进度\033[0m模拟中\033[5m...\033[0m");
+            } else {
+                log("当前正在使用\033[1;36mDocker\033[0m，\033[4;95m启动进度\033[0m模拟中\033[5m...\033[0m");
+            }
             finish();
             try {
                 TimeUnit.DAYS.sleep(1);
@@ -54,6 +59,19 @@ public class DemoServerApplication implements Runnable {
                 log(e.getMessage());
                 Thread.currentThread().interrupt();
             }
+        }
+    }
+
+    /**
+     * 判断当前是否存在可用的桌面环境。
+     * 无DISPLAY（如Linux服务器）、或JDK缺少图形库、或显式设置了java.awt.headless=true 时均返回true。
+     */
+    private static boolean isHeadless() {
+        try {
+            return GraphicsEnvironment.isHeadless();
+        } catch (Throwable e) {
+            // 无法获取图形环境时，按无桌面处理，避免启动失败
+            return true;
         }
     }
 

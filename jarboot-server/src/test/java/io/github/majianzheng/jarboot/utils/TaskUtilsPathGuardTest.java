@@ -86,6 +86,20 @@ class TaskUtilsPathGuardTest {
     }
 
     @Test
+    void startupLogPathIsInsideJarbootLogsAndRejectsIllegalSid() {
+        // 正常 sid：位于 $JARBOOT_HOME/logs 下，且目录会被自动创建
+        String path = TaskUtils.getStartupLogPath("demo-1_abc");
+        assertEquals(new File(env.home, "logs" + File.separator + "demo-1_abc.startup.log").getPath(), path);
+        assertTrue(Files.isDirectory(new File(path).toPath().getParent()));
+
+        // 非法 sid 不能拼进重定向目标
+        for (String bad : new String[]{"../x", "a/b", "a\nx", "a\"x", "a b"}) {
+            JarbootException e = assertThrows(JarbootException.class, () -> TaskUtils.getStartupLogPath(bad), bad);
+            assertEquals(ResultCodeConst.INVALID_PARAM, e.getErrorCode(), bad);
+        }
+    }
+
+    @Test
     void startScriptRejectsIllegalSidEvenWhenServerPathIsSafe() {
         for (String bad : new String[]{"../x", "a/b", "a\\b", "..", "", "a b", "x.y", "中", "a".repeat(65), "\u0000"}) {
             JarbootException e = assertThrows(JarbootException.class, () -> invoke(startBashFile, bad, serverPath.getPath()), bad);

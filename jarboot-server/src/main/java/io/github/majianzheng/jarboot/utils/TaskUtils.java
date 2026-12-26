@@ -132,7 +132,7 @@ public class TaskUtils {
                         setting,
                         // 启动、等待启动完成，最长2分钟（可配置）
                         SettingUtils.getSystemSetting().getMaxStartTime(),
-                        () -> startTask(cmd, setting.getEnvs(), workHome, bashFile, jdkPath));
+                        () -> startTask(cmd, setting.getEnvs(), workHome, bashFile, jdkPath, sid));
     }
 
     private static void initServiceEnv(ServiceSetting setting, File bashFile) {
@@ -250,7 +250,7 @@ public class TaskUtils {
         String jdkPath = SettingUtils.getJdkPath();
         try {
             initServiceEnv(setting, bashFile);
-            startTask(cmdBuilder.toString(), setting.getEnvs(), serverPath, bashFile, jdkPath).waitFor();
+            startTask(cmdBuilder.toString(), setting.getEnvs(), serverPath, bashFile, jdkPath, setting.getSid()).waitFor();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } finally {
@@ -363,6 +363,20 @@ public class TaskUtils {
      * @param jdkPath jdk路径
      */
     public static Process startTask(String command, List<String> environment, String workHome, File bashFile, String jdkPath) {
+        return startTask(command, environment, workHome, bashFile, jdkPath, null);
+    }
+
+    /**
+     * 启动进程
+     * @param command 命令
+     * @param environment 环境变量
+     * @param workHome 工作目录
+     * @param bashFile 临时生成的bash可执行文件
+     * @param jdkPath jdk路径
+     * @param sid 服务唯一id，非空时（Linux）将进程启动早期的 stderr 记录到启动日志，便于启动失败时排查
+     */
+    public static Process startTask(String command, List<String> environment, String workHome, File bashFile,
+                                    String jdkPath, String sid) {
         StringBuilder sb = new StringBuilder();
         try {
             //写入脚本的命令行、JDK 路径不能含换行等控制字符
@@ -377,8 +391,13 @@ public class TaskUtils {
                         .append("timeout /t 1 > NUL").append(StringUtils.LINE_BREAK)
                         .append("echo started!").append(StringUtils.LINE_BREAK);
             } else {
+                // Linux 下进程在后台运行，stdout 由 agent 通过 websocket 推送到控制台；
+                // 而 JVM 初始化阶段的报错（如 -javaagent 的 Premain-Class 缺失、HeadlessException 等）只会输出到 stderr，
+                // 若直接丢弃则页面只能看到 "connect timeout!"，因此将 stderr 落到启动日志，等待超时时回显到控制台。
+                String stderrRedirect = StringUtils.isEmpty(sid) ? "/dev/null"
+                        : "\"" + getStartupLogPath(sid) + "\"";
                 sb.append(StringUtils.LINE_BREAK)
-                        .append(command).append(" >/dev/null &").append(StringUtils.LINE_BREAK)
+                        .append(command).append(" >/dev/null 2>").append(stderrRedirect).append(" &").append(StringUtils.LINE_BREAK)
                         .append("sleep 1").append(StringUtils.LINE_BREAK)
                         .append("echo started!").append(StringUtils.LINE_BREAK);
             }
@@ -392,6 +411,20 @@ public class TaskUtils {
         } catch (Exception e) {
             throw new JarbootException(e.getMessage(), e);
         }
+    }
+
+    /** 启动早期 stderr 日志文件（仅 Linux 使用），位于 $JARBOOT_HOME/logs 下 */
+    public static String getStartupLogPath(String sid) {
+        if (null == sid || !SID_PATTERN.matcher(sid).matches()) {
+            throw new JarbootException(ResultCodeConst.INVALID_PARAM, "非法的服务sid：" + sid);
+        }
+        File logDir = new File(SettingUtils.getHomePath(), "logs");
+        if (!logDir.isDirectory() && !logDir.mkdirs()) {
+            logger.warn("create logs dir failed: {}", logDir.getAbsolutePath());
+        }
+        //该路径会写入启动脚本的重定向行，不能含引号、换行等控制字符
+        File logFile = new File(logDir, sid + ".startup.log");
+        return StartScriptGuard.checkScriptValue(logFile.getAbsolutePath(), "启动日志路径");
     }
 
     private static void initEnv(List<String> envs, String workHome, StringBuilder sb) {

@@ -12,6 +12,7 @@ import io.github.majianzheng.jarboot.api.constant.CommonConst;
 import io.github.majianzheng.jarboot.common.protocol.CommandConst;
 import io.github.majianzheng.jarboot.common.protocol.CommandResponse;
 import io.github.majianzheng.jarboot.common.protocol.ResponseType;
+import io.github.majianzheng.jarboot.common.utils.OSUtils;
 import io.github.majianzheng.jarboot.common.utils.StringUtils;
 import io.github.majianzheng.jarboot.task.AttachStatus;
 import io.github.majianzheng.jarboot.utils.MessageUtils;
@@ -22,6 +23,10 @@ import io.github.majianzheng.jarboot.event.*;
 import io.github.majianzheng.jarboot.ws.WebSocketMainServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import javax.websocket.Session;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -318,6 +323,7 @@ public class AgentManager {
             if (null == client) {
                 String msg = formatErrorMsg(sid, "connect timeout!");
                 MessageUtils.console(sid, msg);
+                printStartupDiagnosis(sid);
                 return;
             }
         } else {
@@ -340,6 +346,44 @@ public class AgentManager {
                 Thread.currentThread().interrupt();
             }
             logger.debug("{}等待启动完成！", client.getName());
+        }
+    }
+
+    /**
+     * 服务启动后等待 agent 连接超时时，将启动早期的报错回显到控制台，避免只看到 "connect timeout!" 而无从排查。
+     * 依次输出：进程 stderr 启动日志（JVM 初始化/agent 加载阶段的报错）、jarboot-agent.log 的末尾若干行。
+     * @param sid 服务唯一id
+     */
+    private void printStartupDiagnosis(String sid) {
+        if (OSUtils.isWindows()) {
+            //Windows 下进程在独立窗口启动，报错可直接在窗口中看到
+            return;
+        }
+        final int maxLines = 30;
+        MessageUtils.console(sid, formatErrorMsg(sid, "启动失败或未连上 Jarboot，相关日志如下（最多显示最近 " + maxLines + " 行）："));
+        printLogTail(sid, "进程启动日志", TaskUtils.getStartupLogPath(sid), maxLines);
+        File agentLog = new File(new File(SettingUtils.getHomePath(), "logs"), "jarboot-agent.log");
+        printLogTail(sid, "jarboot-agent.log", agentLog.getAbsolutePath(), maxLines);
+    }
+
+    private void printLogTail(String sid, String title, String path, int maxLines) {
+        File file = new File(path);
+        if (!file.isFile()) {
+            MessageUtils.console(sid, "--- " + title + "（" + path + "）不存在 ---");
+            return;
+        }
+        try {
+            List<String> lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
+            if (lines.isEmpty()) {
+                MessageUtils.console(sid, "--- " + title + "（" + path + "）为空 ---");
+                return;
+            }
+            int from = Math.max(0, lines.size() - maxLines);
+            List<String> tail = new ArrayList<>(lines.subList(from, lines.size()));
+            tail.add(0, "--- " + title + "（" + path + "）---");
+            MessageUtils.console(sid, String.join(StringUtils.LINE_BREAK, tail));
+        } catch (IOException e) {
+            logger.warn("read log {} failed: {}", path, e.getMessage());
         }
     }
 

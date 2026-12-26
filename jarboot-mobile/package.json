@@ -1,6 +1,6 @@
 {
   "name": "jarboot-mobile",
-  "version": "3.5.3",
+  "version": "3.5.4",
   "private": true,
   "description": "JarBoot 移动端控制台（手机 / Pad 触屏设备）",
   "type": "module",

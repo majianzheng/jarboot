@@ -25,12 +25,47 @@
         <dependency>
             <groupId>io.github.majianzheng</groupId>
             <artifactId>jarboot-api</artifactId>
+            <!--
+                agent 通过 -javaagent 挂在宿主应用的 system classpath 上，jar 内的所有类对宿主应用可见。
+                jarboot-api 自 MCP 协议层引入的 jackson/slf4j 只是给 server/plugin 用的，
+                若一并打进 jarboot-agent.jar，会与宿主应用自身的 jackson 冲突
+                （IncompatibleClassChangeError: AnnotationCollector$OneAnnotation does not implement Annotations），
+                因此这里排除，仅保留 jarboot-api 自身的类。
+            -->
+            <exclusions>
+                <exclusion>
+                    <groupId>com.fasterxml.jackson.core</groupId>
+                    <artifactId>jackson-databind</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.slf4j</groupId>
+                    <artifactId>slf4j-api</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
     </dependencies>
 
     <build>
         <finalName>jarboot-agent</finalName>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <!--
+                        普通 jar 也写入 agent 相关 manifest 属性，避免误把不带 Premain-Class 的瘦 jar
+                        当作 javaagent 使用时报 "Failed to find Premain-Class manifest attribute"
+                    -->
+                    <archive>
+                        <manifestEntries>
+                            <Premain-Class>io.github.majianzheng.jarboot.agent.JarbootAgent</Premain-Class>
+                            <Agent-Class>io.github.majianzheng.jarboot.agent.JarbootAgent</Agent-Class>
+                            <Can-Redefine-Classes>true</Can-Redefine-Classes>
+                            <Can-Retransform-Classes>true</Can-Retransform-Classes>
+                        </manifestEntries>
+                    </archive>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
